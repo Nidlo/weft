@@ -85,6 +85,14 @@ export function DesignerProfileView({ designer }: Props) {
   const showStats = vis?.stats !== false;
   const hasWorkshop = !!(profile?.workshopName || profile?.workshopAddress);
 
+  // The designer's public-visibility choices. Backend already scrubs the
+  // hidden field data for non-owners; this map lets the page also skip
+  // rendering whole sections (so a hidden "stats" doesn't show an empty
+  // 0 / 0% / - block). Missing map (older API) -> treat as all-visible.
+  const vis = profile?.publicVisibility;
+  const showStats = vis?.stats !== false;
+  const hasWorkshop = !!(profile?.workshopName || profile?.workshopAddress);
+
   // Fire-and-forget profile view tracking. Silent-swallow is intentional:
   // a failed view-count increment is cosmetic and must not surface to the
   // viewer (the page renders fine without it). (Q-02)
