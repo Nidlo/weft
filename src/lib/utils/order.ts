@@ -85,6 +85,25 @@ export const ACTIVE_STATUSES = [
   "ready",
 ];
 
+/**
+ * Statuses where the order is done from the deadline's point of view -
+ * "overdue" no longer applies. `delivered` is the happy path; `cancelled`
+ * and `declined` end the engagement entirely. `ready` is intentionally
+ * NOT terminal: the garment is finished but the client hasn't received
+ * it yet, so a missed deadline is still meaningful information.
+ */
+export const TERMINAL_STATUSES: OrderStatusKey[] = [
+  "delivered",
+  "cancelled",
+  "declined",
+];
+
+export function isTerminalStatus(status: string | null | undefined): boolean {
+  return (
+    status != null && (TERMINAL_STATUSES as readonly string[]).includes(status)
+  );
+}
+
 export function getStatusConfig(status: string) {
   return (
     ORDER_STATUS_CONFIG[status as OrderStatusKey] ?? {
@@ -120,7 +139,16 @@ export function pesewasToGhs(pesewas: number): string {
   return (pesewas / 100).toFixed(2);
 }
 
-export function getDeadlineColor(deadline: string): string {
+export function getDeadlineColor(
+  deadline: string,
+  status?: string | null
+): string {
+  // Once the order is delivered (or cancelled / declined), the deadline
+  // clock stops. Without this guard a delivered order whose deadline has
+  // passed renders in red as "overdue" forever - which is what was being
+  // reported in production.
+  if (isTerminalStatus(status)) return "text-muted-foreground";
+
   const days = Math.ceil(
     (new Date(deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
   );
@@ -130,7 +158,16 @@ export function getDeadlineColor(deadline: string): string {
   return "text-muted-foreground";
 }
 
-export function getDaysUntilDeadline(deadline: string): string {
+export function getDaysUntilDeadline(
+  deadline: string,
+  status?: string | null
+): string {
+  // Suppress the countdown / "Nd overdue" label entirely once the order
+  // is in a terminal state. The badge alongside already shows
+  // "Delivered" / "Cancelled" / "Declined", so duplicating the status
+  // here would be noise.
+  if (isTerminalStatus(status)) return "";
+
   const days = Math.ceil(
     (new Date(deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
   );

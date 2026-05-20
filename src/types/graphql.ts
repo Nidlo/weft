@@ -147,6 +147,7 @@ export interface GqlDesignerProfile {
   ratingAvg: number;
   totalReviews: number;
   ordersCompleted: number;
+  activeOrders: number;
   onTimeRate: number;
   responseTimeAvg: number | null;
   isAcceptingOrders: boolean;
