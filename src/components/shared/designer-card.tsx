@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { formatPesewasShort } from "@/lib/utils/order";
-import { getImageKitThumbnail } from "@/lib/utils/imagekit";
+import { useImageThumbnail } from "@/lib/utils/imagekit";
 import { cn } from "@/lib/utils";
 import type { DesignerCard as DesignerCardType } from "@/types/graphql";
 
@@ -33,6 +33,7 @@ export function DesignerCard({ designer }: Props) {
       : [];
 
   const name = designer.displayName ?? designer.fullName ?? "Designer";
+  const designerAvatar = useImageThumbnail(designer.avatarUrl, 112);
 
   return (
     <Link
@@ -42,14 +43,7 @@ export function DesignerCard({ designer }: Props) {
       <GlassCard variant="solid" interactive glow="copper" className="p-5">
         <div className="flex items-start gap-4">
           <Avatar className="ring-border h-14 w-14 ring-1">
-            <AvatarImage
-              src={
-                designer.avatarUrl
-                  ? getImageKitThumbnail(designer.avatarUrl, 112)
-                  : undefined
-              }
-              alt={name}
-            />
+            <AvatarImage src={designerAvatar} alt={name} />
             <AvatarFallback className="bg-secondary font-medium">
               {getInitials(designer.displayName ?? designer.fullName)}
             </AvatarFallback>
