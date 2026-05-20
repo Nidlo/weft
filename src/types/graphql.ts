@@ -877,12 +877,19 @@ export interface RemoveItemData {
 // --- Client Search ---
 
 export interface ClientSearchResult {
-  id: string;
+  /** Null for walk-in rows (orders the designer parked with no linked user yet). */
+  id: string | null;
+  /** "user" for rows backed by a real users record, "walkin" for parked external orders. */
+  kind: "user" | "walkin";
   fullName: string | null;
   phone: string | null;
   email: string | null;
   avatarUrl: string | null;
   city: string | null;
+  /** Parked phone for walk-ins; null for linked users. */
+  pendingPhone: string | null;
+  /** Parked email for walk-ins; null for linked users. */
+  pendingEmail: string | null;
 }
 
 export interface SearchClientsData {
@@ -895,6 +902,7 @@ export interface CreateInternalOrderInput {
   garmentType: string;
   clientId?: string;
   clientPhone?: string;
+  clientEmail?: string;
   clientName?: string;
   budgetMin: number;
   budgetMax: number;
