@@ -8,6 +8,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock,
+  Hammer,
   MapPin,
   MessageSquare,
   Package,
@@ -41,6 +42,16 @@ function getInitials(name: string | null): string {
     .join("")
     .toUpperCase()
     .slice(0, 2);
+}
+
+// "Avg response" tile formatter. Backend reports in minutes; we render
+// the most useful unit so a 25-minute average reads as "25m" instead of
+// "0h" (the old `/60 -> h` rounded sub-hour replies to nothing) and a
+// 6-hour average as "6h". Null = no measurable replies yet -> "-".
+function formatResponseTime(minutes: number | null): string {
+  if (minutes === null || minutes <= 0) return "-";
+  if (minutes < 60) return `${minutes}m`;
+  return `${Math.round(minutes / 60)}h`;
 }
 
 function parseImages(raw: unknown): PortfolioImage[] {
@@ -269,24 +280,25 @@ export function DesignerProfileView({ designer }: Props) {
 
         {showStats && (
           <SectionBlock eyebrow="Performance" title="Track record">
-            <div className="grid grid-cols-3 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
               <PerformanceStat
                 icon={Package}
                 value={`${profile?.ordersCompleted ?? 0}`}
-                label="Orders"
+                label="Completed"
+              />
+              <PerformanceStat
+                icon={Hammer}
+                value={`${profile?.activeOrders ?? 0}`}
+                label="In progress"
               />
               <PerformanceStat
                 icon={CheckCircle2}
-                value={`${((profile?.onTimeRate ?? 0) as number).toFixed(0)}%`}
+                value={`${Math.round((profile?.onTimeRate ?? 0) * 100)}%`}
                 label="On time"
               />
               <PerformanceStat
                 icon={Clock}
-                value={
-                  profile?.responseTimeAvg
-                    ? `${Math.round(profile.responseTimeAvg / 60)}h`
-                    : "-"
-                }
+                value={formatResponseTime(profile?.responseTimeAvg ?? null)}
                 label="Avg response"
               />
             </div>

@@ -109,6 +109,40 @@ describe("getDaysUntilDeadline / getDeadlineColor", () => {
   it("falls back to muted for distant deadlines", () => {
     expect(getDeadlineColor(inDays(30))).toBe("text-muted-foreground");
   });
+
+  // Production bug regression: a delivered (or cancelled / declined)
+  // order whose deadline has passed was rendering "Nd overdue" in red
+  // forever. Terminal statuses must stop the clock.
+  describe("terminal statuses stop the overdue clock", () => {
+    it.each(["delivered", "cancelled", "declined"])(
+      "suppresses the countdown label for %s",
+      (status) => {
+        expect(getDaysUntilDeadline(inDays(-30), status)).toBe("");
+        expect(getDaysUntilDeadline(inDays(5), status)).toBe("");
+      }
+    );
+
+    it.each(["delivered", "cancelled", "declined"])(
+      "uses muted (not error) styling for %s, even when the deadline is in the past",
+      (status) => {
+        expect(getDeadlineColor(inDays(-30), status)).toBe(
+          "text-muted-foreground"
+        );
+      }
+    );
+
+    it("still flags overdue for 'ready' - the garment exists but the client doesn't have it yet", () => {
+      expect(getDaysUntilDeadline(inDays(-3), "ready")).toBe("3d overdue");
+      expect(getDeadlineColor(inDays(-1), "ready")).toBe("text-status-error");
+    });
+
+    it("preserves the legacy behaviour when status isn't passed", () => {
+      // Existing callers that haven't been updated yet still see the
+      // same output. The fix is opt-in via the new second argument.
+      expect(getDaysUntilDeadline(inDays(-3))).toBe("3d overdue");
+      expect(getDeadlineColor(inDays(-1))).toBe("text-status-error");
+    });
+  });
 });
 
 describe("getResponseTimeLeft / getResponseTimeColor", () => {
