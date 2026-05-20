@@ -37,6 +37,7 @@ import {
 import { GlassCard } from "@/components/ui/glass-card";
 import { StyleProfileCard } from "@/components/profile/style-profile-card";
 import { ReplayMenu } from "@/lib/tour/replay-menu";
+import { getImageKitThumbnail } from "@/lib/utils/imagekit";
 import { cn } from "@/lib/utils";
 
 interface QuickLink {
@@ -134,7 +135,7 @@ export default function ProfilePage() {
             <div className="bg-secondary ring-background flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full ring-2 sm:size-24">
               {user.avatarUrl ? (
                 <Image
-                  src={user.avatarUrl}
+                  src={getImageKitThumbnail(user.avatarUrl, 192)}
                   alt={user.fullName || "Profile"}
                   width={96}
                   height={96}

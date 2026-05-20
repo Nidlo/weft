@@ -27,6 +27,7 @@ import { ReviewsSection } from "@/components/reviews/reviews-section";
 import { ShareButtons } from "@/components/shared/share-buttons";
 import { parseStringList } from "@/lib/utils/parse-list";
 import { formatPesewasShort } from "@/lib/utils/order";
+import { getImageKitThumbnail } from "@/lib/utils/imagekit";
 import { cn } from "@/lib/utils";
 import type { GqlUserWithProfile, PortfolioImage } from "@/types/graphql";
 
@@ -111,7 +112,11 @@ export function DesignerProfileView({ designer }: Props) {
           <div className="mt-4 flex flex-col gap-6 sm:flex-row sm:items-end sm:gap-8">
             <Avatar className="ring-background size-24 shrink-0 ring-2 sm:size-28">
               <AvatarImage
-                src={designer.avatarUrl ?? undefined}
+                src={
+                  designer.avatarUrl
+                    ? getImageKitThumbnail(designer.avatarUrl, 224)
+                    : undefined
+                }
                 alt={displayName}
               />
               <AvatarFallback className="bg-secondary text-2xl font-semibold">

@@ -10,6 +10,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Section } from "@/components/ui/section";
 import { formatPesewasShort } from "@/lib/utils/order";
+import { getImageKitThumbnail } from "@/lib/utils/imagekit";
 import { cn } from "@/lib/utils";
 import type { DesignerCard } from "@/types/graphql";
 
@@ -100,7 +101,14 @@ function MiniDesignerCard({ designer }: { designer: DesignerCard }) {
       <GlassCard variant="solid" interactive glow="copper" className="w-55 p-4">
         <div className="flex items-center gap-3">
           <Avatar className="ring-border h-11 w-11 ring-1">
-            <AvatarImage src={designer.avatarUrl ?? undefined} alt={name} />
+            <AvatarImage
+              src={
+                designer.avatarUrl
+                  ? getImageKitThumbnail(designer.avatarUrl, 112)
+                  : undefined
+              }
+              alt={name}
+            />
             <AvatarFallback className="bg-secondary text-xs font-medium">
               {getInitials(designer.displayName ?? designer.fullName)}
             </AvatarFallback>
