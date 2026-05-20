@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { getImageKitThumbnail } from "@/lib/utils/imagekit";
+import { useImageThumbnail } from "@/lib/utils/imagekit";
 import { StarRating } from "./star-rating";
 import { DesignerResponseForm } from "./designer-response-form";
 import type { GqlReview } from "@/types/graphql";
@@ -45,19 +45,14 @@ export function ReviewCard({
   onResponseSubmitted,
 }: ReviewCardProps) {
   const [showResponseForm, setShowResponseForm] = useState(false);
+  const reviewerAvatar = useImageThumbnail(review.reviewer.avatarUrl, 80);
 
   return (
     <div className="space-y-3 py-4">
       {/* Reviewer info + rating */}
       <div className="flex items-start gap-3">
         <Avatar className="h-9 w-9">
-          <AvatarImage
-            src={
-              review.reviewer.avatarUrl
-                ? getImageKitThumbnail(review.reviewer.avatarUrl, 80)
-                : undefined
-            }
-          />
+          <AvatarImage src={reviewerAvatar} />
           <AvatarFallback className="text-xs">
             {getInitials(review.reviewer.fullName)}
           </AvatarFallback>

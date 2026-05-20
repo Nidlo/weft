@@ -27,7 +27,7 @@ import { ReviewsSection } from "@/components/reviews/reviews-section";
 import { ShareButtons } from "@/components/shared/share-buttons";
 import { parseStringList } from "@/lib/utils/parse-list";
 import { formatPesewasShort } from "@/lib/utils/order";
-import { getImageKitThumbnail } from "@/lib/utils/imagekit";
+import { useImageThumbnail } from "@/lib/utils/imagekit";
 import { cn } from "@/lib/utils";
 import type { GqlUserWithProfile, PortfolioImage } from "@/types/graphql";
 
@@ -75,6 +75,7 @@ export function DesignerProfileView({ designer }: Props) {
   const images = parseImages(profile?.portfolioImages);
   const specs = parseStringList(profile?.specializations);
   const displayName = profile?.displayName ?? designer.fullName ?? "Designer";
+  const designerAvatar = useImageThumbnail(designer.avatarUrl, 224);
 
   // The designer's public-visibility choices. Backend already scrubs the
   // hidden field data for non-owners; this map lets the page also skip
@@ -111,14 +112,7 @@ export function DesignerProfileView({ designer }: Props) {
 
           <div className="mt-4 flex flex-col gap-6 sm:flex-row sm:items-end sm:gap-8">
             <Avatar className="ring-background size-24 shrink-0 ring-2 sm:size-28">
-              <AvatarImage
-                src={
-                  designer.avatarUrl
-                    ? getImageKitThumbnail(designer.avatarUrl, 224)
-                    : undefined
-                }
-                alt={displayName}
-              />
+              <AvatarImage src={designerAvatar} alt={displayName} />
               <AvatarFallback className="bg-secondary text-2xl font-semibold">
                 {getInitials(profile?.displayName ?? designer.fullName)}
               </AvatarFallback>
