@@ -16,16 +16,28 @@ const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 interface ReferenceImageUploadProps {
   images: string[];
   onChange: (urls: string[]) => void;
+  /**
+   * Parallel array of ImageKit publicIds matched index-by-index with
+   * `images`. Together they let the server delete the asset when the
+   * user removes a reference (without the publicId the URL was stuck
+   * on ImageKit forever). Optional so existing callers that only need
+   * URLs keep working unchanged.
+   */
+  publicIds?: string[];
+  onPublicIdsChange?: (ids: string[]) => void;
 }
 
 export function ReferenceImageUpload({
   images,
   onChange,
+  publicIds,
+  onPublicIdsChange,
 }: ReferenceImageUploadProps) {
   const [uploading, setUploading] = useState(false);
   const [uploadMutation] = useMutation<UploadReferenceImageData>(
     UPLOAD_REFERENCE_IMAGE
   );
+  const ids = publicIds ?? [];
 
   const handleFiles = useCallback(
     async (files: FileList | null) => {
@@ -55,12 +67,14 @@ export function ReferenceImageUpload({
 
       setUploading(true);
       const newUrls: string[] = [];
+      const newIds: string[] = [];
 
       for (const file of validFiles) {
         try {
           const { data } = await uploadMutation({ variables: { file } });
           if (data?.uploadReferenceImage) {
             newUrls.push(data.uploadReferenceImage.url);
+            newIds.push(data.uploadReferenceImage.publicId);
           }
         } catch {
           toast.error(`Failed to upload ${file.name}.`);
@@ -69,14 +83,16 @@ export function ReferenceImageUpload({
 
       if (newUrls.length > 0) {
         onChange([...images, ...newUrls]);
+        onPublicIdsChange?.([...ids, ...newIds]);
       }
       setUploading(false);
     },
-    [images, onChange, uploadMutation]
+    [images, ids, onChange, onPublicIdsChange, uploadMutation]
   );
 
   const handleRemove = (index: number) => {
     onChange(images.filter((_, i) => i !== index));
+    onPublicIdsChange?.(ids.filter((_, i) => i !== index));
   };
 
   const handleDrop = useCallback(
