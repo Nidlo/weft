@@ -25,6 +25,7 @@ import {
   useCreateInternalOrder,
   useSearchClients,
 } from "@/lib/hooks/use-orders";
+import { extractErrorMessage } from "@/lib/graphql/error-code";
 import type { ClientSearchResult } from "@/types/graphql";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -114,6 +115,11 @@ export default function NewOrderPage() {
     undefined
   );
 
+  // Idempotency: one UUID per form mount so the 419/CSRF retryLink and any
+  // accidental double-submission re-hits the same row server-side instead
+  // of creating duplicate orders. Re-minted only after a successful nav.
+  const clientRequestIdRef = useRef<string>(crypto.randomUUID());
+
   // Debounce client search
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handleClientSearch = useCallback(
@@ -179,35 +185,57 @@ export default function NewOrderPage() {
     const budgetMinPesewas = Math.round(parseFloat(budgetMinGhs) * 100);
     const budgetMaxPesewas = Math.round(parseFloat(budgetMaxGhs) * 100);
 
-    const result = await createInternalOrder({
-      garmentType,
-      clientId: selectedClient?.id ?? undefined,
-      clientName:
-        clientMode === "external" && clientName.trim()
-          ? clientName.trim()
-          : undefined,
-      clientPhone:
-        clientMode === "external" && clientPhone.trim()
-          ? clientPhone.trim()
-          : undefined,
-      budgetMin: budgetMinPesewas,
-      budgetMax: budgetMaxPesewas,
-      deadline: deadline!.toISOString(),
-      deadlineStart: deadlineStart?.toISOString(),
-      notes: notes.trim() || undefined,
-      fabricTypes: selectedFabrics.length > 0 ? selectedFabrics : undefined,
-      additionalDetails:
-        selectedDetails.length > 0 ? selectedDetails : undefined,
-      description: description.trim() || undefined,
-      referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
-      measurementId: measurementId ?? undefined,
-    });
+    try {
+      const result = await createInternalOrder({
+        garmentType,
+        clientId: selectedClient?.id ?? undefined,
+        clientName:
+          clientMode === "external" && clientName.trim()
+            ? clientName.trim()
+            : undefined,
+        clientPhone:
+          clientMode === "external" && clientPhone.trim()
+            ? clientPhone.trim()
+            : undefined,
+        budgetMin: budgetMinPesewas,
+        budgetMax: budgetMaxPesewas,
+        deadline: deadline!.toISOString(),
+        deadlineStart: deadlineStart?.toISOString(),
+        notes: notes.trim() || undefined,
+        fabricTypes: selectedFabrics.length > 0 ? selectedFabrics : undefined,
+        additionalDetails:
+          selectedDetails.length > 0 ? selectedDetails : undefined,
+        description: description.trim() || undefined,
+        referenceImages:
+          referenceImages.length > 0 ? referenceImages : undefined,
+        measurementId: measurementId ?? undefined,
+        clientRequestId: clientRequestIdRef.current,
+      });
 
-    if (result) {
+      // Guard: a truthy result with no id means the server response was
+      // malformed (cache hydration miss, schema drift, partial payload).
+      // Surface that as an error instead of routing to /orders/undefined,
+      // which is what designers reported as "nothing happens".
+      if (!result?.id) {
+        toast.error(
+          "Order was sent but the server response was incomplete. Please check your orders list before retrying."
+        );
+        return;
+      }
+
       toast.success("Order created successfully");
+      // Rotate the idempotency key only after we know the order landed,
+      // so a 419-retry on a slow network still hits the same row.
+      clientRequestIdRef.current = crypto.randomUUID();
       router.push(`/orders/${result.id}`);
-    } else {
-      toast.error("Failed to create order. Please try again.");
+    } catch (err) {
+      // S-13: show the backend's friendly validation message ("Enter the
+      // client's phone in full international format...") instead of the
+      // old generic "Failed to create order" copy. Network errors fall
+      // back to a friendly default.
+      toast.error(
+        extractErrorMessage(err, "Couldn't create the order. Please try again.")
+      );
     }
   };
 
