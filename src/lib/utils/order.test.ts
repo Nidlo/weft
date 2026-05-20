@@ -8,6 +8,8 @@ import {
   getResponseTimeLeft,
   getReviewDeadlineLabel,
   getStatusConfig,
+  isDesignerComplete,
+  isTerminalStatus,
   pesewasToGhs,
 } from "./order";
 
@@ -131,9 +133,38 @@ describe("getDaysUntilDeadline / getDeadlineColor", () => {
       }
     );
 
-    it("still flags overdue for 'ready' - the garment exists but the client doesn't have it yet", () => {
-      expect(getDaysUntilDeadline(inDays(-3), "ready")).toBe("3d overdue");
-      expect(getDeadlineColor(inDays(-1), "ready")).toBe("text-status-error");
+    it("stops the clock at 'ready' too - the designer is done, only client confirmation is missing", () => {
+      // Old semantic said the deadline still mattered at ready. The
+      // designer is the only party with the dial here; once the garment
+      // is finished, penalising them in red for a delay they can't
+      // influence (waiting on client to confirm) is wrong. Callers swap
+      // in an "Awaiting client confirmation" cue instead.
+      expect(getDaysUntilDeadline(inDays(-3), "ready")).toBe("");
+      expect(getDeadlineColor(inDays(-1), "ready")).toBe(
+        "text-muted-foreground"
+      );
+    });
+
+    it("isDesignerComplete covers ready + every terminal status", () => {
+      expect(isDesignerComplete("ready")).toBe(true);
+      expect(isDesignerComplete("delivered")).toBe(true);
+      expect(isDesignerComplete("cancelled")).toBe(true);
+      expect(isDesignerComplete("declined")).toBe(true);
+      // Active production stages must NOT be designer-complete.
+      expect(isDesignerComplete("pending")).toBe(false);
+      expect(isDesignerComplete("confirmed")).toBe(false);
+      expect(isDesignerComplete("finishing")).toBe(false);
+      expect(isDesignerComplete(null)).toBe(false);
+      expect(isDesignerComplete(undefined)).toBe(false);
+    });
+
+    it("isTerminalStatus stays the narrow set - ready is NOT terminal", () => {
+      // ready is designer-complete but the order itself hasn't ended;
+      // the client confirmation is still pending.
+      expect(isTerminalStatus("ready")).toBe(false);
+      expect(isTerminalStatus("delivered")).toBe(true);
+      expect(isTerminalStatus("cancelled")).toBe(true);
+      expect(isTerminalStatus("declined")).toBe(true);
     });
 
     it("preserves the legacy behaviour when status isn't passed", () => {
