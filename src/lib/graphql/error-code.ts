@@ -17,3 +17,41 @@ export function extractErrorCode(error: unknown): string | null {
   }
   return null;
 }
+
+/**
+ * Pull the most user-facing message out of an Apollo mutation/query
+ * rejection. Prefers a Laravel validation message (which Lighthouse nests
+ * under `extensions.validation`) over the generic top-level message, falls
+ * back to network-error / generic-Error messages, and finally to a friendly
+ * default so callers never have to show "[object Object]" to a user (S-13).
+ */
+export function extractErrorMessage(
+  error: unknown,
+  fallback = "Something went wrong. Please try again."
+): string {
+  if (CombinedGraphQLErrors.is(error)) {
+    for (const gqlError of error.errors) {
+      const validation = gqlError.extensions?.validation;
+      if (validation && typeof validation === "object") {
+        for (const messages of Object.values(
+          validation as Record<string, unknown>
+        )) {
+          if (Array.isArray(messages) && typeof messages[0] === "string") {
+            return messages[0];
+          }
+        }
+      }
+    }
+    const first = error.errors[0]?.message;
+    if (typeof first === "string" && first.length > 0) return first;
+  }
+  if (error instanceof Error && error.message) {
+    // Strip Apollo's noisy "ApolloError: " / "Network error: " prefixes.
+    const cleaned = error.message.replace(
+      /^(ApolloError|Network error):\s*/i,
+      ""
+    );
+    if (cleaned.length > 0) return cleaned;
+  }
+  return fallback;
+}
