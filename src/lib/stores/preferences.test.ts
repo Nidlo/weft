@@ -5,6 +5,7 @@ describe("usePreferencesStore", () => {
   beforeEach(() => {
     usePreferencesStore.setState({
       measurementUnit: "inches",
+      imageQuality: "standard",
       _hasHydrated: false,
     });
   });
@@ -24,5 +25,16 @@ describe("usePreferencesStore", () => {
     expect(usePreferencesStore.getState().measurementUnit).toBe("cm");
     usePreferencesStore.getState().toggleMeasurementUnit();
     expect(usePreferencesStore.getState().measurementUnit).toBe("inches");
+  });
+
+  it("defaults imageQuality to standard", () => {
+    expect(usePreferencesStore.getState().imageQuality).toBe("standard");
+  });
+
+  it("sets the image quality preference", () => {
+    usePreferencesStore.getState().setImageQuality("saver");
+    expect(usePreferencesStore.getState().imageQuality).toBe("saver");
+    usePreferencesStore.getState().setImageQuality("high");
+    expect(usePreferencesStore.getState().imageQuality).toBe("high");
   });
 });

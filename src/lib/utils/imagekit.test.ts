@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getImageKitThumbnail } from "./imagekit";
+import { getImageKitThumbnail, scaleWidthForQuality } from "./imagekit";
 
 const ENDPOINT = "https://ik.imagekit.io/snad";
 
@@ -49,5 +49,27 @@ describe("getImageKitThumbnail", () => {
   it("uses default width 400 when omitted", () => {
     const url = `${ENDPOINT}/foo.jpg`;
     expect(getImageKitThumbnail(url)).toContain("tr:w-400,h-400");
+  });
+});
+
+describe("scaleWidthForQuality", () => {
+  it("keeps the base width on standard", () => {
+    expect(scaleWidthForQuality(112, "standard")).toBe(112);
+    expect(scaleWidthForQuality(400, "standard")).toBe(400);
+  });
+
+  it("halves the base width on saver mode", () => {
+    expect(scaleWidthForQuality(112, "saver")).toBe(56);
+    expect(scaleWidthForQuality(400, "saver")).toBe(200);
+  });
+
+  it("scales up by 1.5x on high quality", () => {
+    expect(scaleWidthForQuality(112, "high")).toBe(168);
+    expect(scaleWidthForQuality(400, "high")).toBe(600);
+  });
+
+  it("rounds to integers and never returns below 1", () => {
+    expect(scaleWidthForQuality(1, "saver")).toBe(1);
+    expect(scaleWidthForQuality(3, "saver")).toBe(2);
   });
 });
