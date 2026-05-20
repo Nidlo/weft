@@ -47,6 +47,9 @@ export function OrderEditSheet({
   const [additionalDetails, setAdditionalDetails] = useState<string[]>([]);
   const [description, setDescription] = useState("");
   const [referenceImages, setReferenceImages] = useState<string[]>([]);
+  const [referenceImagePublicIds, setReferenceImagePublicIds] = useState<
+    string[]
+  >([]);
   const [budgetMinGhs, setBudgetMinGhs] = useState("");
   const [budgetMaxGhs, setBudgetMaxGhs] = useState("");
   const [notes, setNotes] = useState("");
@@ -69,6 +72,9 @@ export function OrderEditSheet({
     );
     setDescription((bp?.description as string | undefined) ?? "");
     setReferenceImages((bp?.reference_images as string[] | undefined) ?? []);
+    setReferenceImagePublicIds(
+      (bp?.reference_image_public_ids as string[] | undefined) ?? []
+    );
     setBudgetMinGhs(pesewasToGhs(order.budgetMin));
     setBudgetMaxGhs(pesewasToGhs(order.budgetMax));
     setNotes(order.notes ?? "");
@@ -106,6 +112,13 @@ export function OrderEditSheet({
         description: description.trim() || undefined,
         referenceImages:
           referenceImages.length > 0 ? referenceImages : undefined,
+        // Sent only when we actually have publicIds - sending undefined
+        // skips the diff/delete logic on the server, preserving legacy
+        // rows (those have no publicIds and don't need cleanup).
+        referenceImagePublicIds:
+          referenceImagePublicIds.length > 0
+            ? referenceImagePublicIds
+            : undefined,
         fabricTypes: fabricTypes.length > 0 ? fabricTypes : undefined,
         additionalDetails:
           additionalDetails.length > 0 ? additionalDetails : undefined,
@@ -205,6 +218,8 @@ export function OrderEditSheet({
                 <ReferenceImageUpload
                   images={referenceImages}
                   onChange={setReferenceImages}
+                  publicIds={referenceImagePublicIds}
+                  onPublicIdsChange={setReferenceImagePublicIds}
                 />
               </div>
 
