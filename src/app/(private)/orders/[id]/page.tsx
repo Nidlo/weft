@@ -35,6 +35,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { ThreadDivider } from "@/components/ui/thread-divider";
+import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -65,9 +66,9 @@ import {
   getDeadlineColor,
   getReviewDeadlineLabel,
   getStatusConfig,
+  isTerminalStatus,
   PRODUCTION_STAGES,
 } from "@/lib/utils/order";
-import { TourAutoFire } from "@/lib/tour/auto-fire";
 import { cn } from "@/lib/utils";
 
 export default function OrderDetailPage({
@@ -95,6 +96,10 @@ export default function OrderDetailPage({
   const [updateNotes, setUpdateNotes] = useState("");
   const [showUpdate, setShowUpdate] = useState(false);
   const [showReviewPrompt, setShowReviewPrompt] = useState(false);
+  const [reviewLightboxIndex, setReviewLightboxIndex] = useState<number | null>(
+    null
+  );
+  const [refLightboxIndex, setRefLightboxIndex] = useState<number | null>(null);
   // Soft payment gate: the BE returns DEPOSIT_NOT_PAID when the designer
   // tries to advance to fabric_ready without a recorded deposit. We catch
   // it here and surface the dialog (instead of a red error toast); on
@@ -125,7 +130,10 @@ export default function OrderDetailPage({
           variant="solid"
           className="mx-auto max-w-md py-12 text-center"
         >
-          <h2 className="text-display text-2xl font-semibold tracking-tight">
+          {/* Match the app's responsive heading pair - every other
+              heading on this page already conforms to the canonical
+              scale, this lone fallback was a flat non-responsive size. */}
+          <h2 className="text-display text-xl font-semibold tracking-tight sm:text-2xl">
             Order not found.
           </h2>
           <p className="text-muted-foreground mt-2 text-sm">
@@ -238,7 +246,6 @@ export default function OrderDetailPage({
 
   return (
     <AppShell>
-      <TourAutoFire tour="orderDetail" />
       <div className="space-y-8">
         <Link
           href="/orders"
@@ -285,14 +292,19 @@ export default function OrderDetailPage({
                 </Badge>
               )}
             </span>
-            <span className="flex items-center gap-1">
-              <Calendar className="h-3.5 w-3.5" aria-hidden />
-              <span
-                className={cn("font-medium", getDeadlineColor(order.deadline))}
-              >
-                {getDaysUntilDeadline(order.deadline)}
+            {!isTerminalStatus(order.status) && (
+              <span className="flex items-center gap-1">
+                <Calendar className="h-3.5 w-3.5" aria-hidden />
+                <span
+                  className={cn(
+                    "font-medium",
+                    getDeadlineColor(order.deadline, order.status)
+                  )}
+                >
+                  {getDaysUntilDeadline(order.deadline, order.status)}
+                </span>
               </span>
-            </span>
+            )}
             {order.status === "pending" && (
               <ResponseCountdown createdAt={order.createdAt} />
             )}
@@ -470,7 +482,7 @@ export default function OrderDetailPage({
                         <div className="mt-3 flex gap-2">
                           <Button
                             variant="luxe"
-                            size="sm"
+                            size="lg"
                             onClick={handleUpdateStatus}
                             loading={updating}
                             loadingLabel="Updating..."
@@ -479,7 +491,7 @@ export default function OrderDetailPage({
                           </Button>
                           <Button
                             variant="ghost"
-                            size="sm"
+                            size="lg"
                             onClick={() => setShowUpdate(false)}
                           >
                             Cancel
@@ -574,7 +586,7 @@ export default function OrderDetailPage({
                     <div className="mt-3 flex gap-2">
                       <Button
                         variant="destructive"
-                        size="sm"
+                        size="lg"
                         onClick={handleCancel}
                         disabled={
                           cancelReasonCategory === "other" &&
@@ -587,7 +599,7 @@ export default function OrderDetailPage({
                       </Button>
                       <Button
                         variant="ghost"
-                        size="sm"
+                        size="lg"
                         onClick={() => setShowCancel(false)}
                       >
                         Never mind
@@ -611,26 +623,33 @@ export default function OrderDetailPage({
                 </p>
               )}
               {order.review.photos && order.review.photos.length > 0 && (
-                <div className="flex gap-2 overflow-x-auto">
-                  {order.review.photos.map((photo, i) => (
-                    <a
-                      key={i}
-                      href={photo.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Open review photo ${i + 1} full size`}
-                      className="ring-border relative h-16 w-16 shrink-0 overflow-hidden rounded-xl ring-1"
-                    >
-                      <Image
-                        src={photo.thumbnail_url}
-                        alt={`Review photo ${i + 1}`}
-                        fill
-                        sizes="64px"
-                        className="object-cover"
-                      />
-                    </a>
-                  ))}
-                </div>
+                <>
+                  <div className="flex gap-2 overflow-x-auto">
+                    {order.review.photos.map((photo, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => setReviewLightboxIndex(i)}
+                        aria-label={`View review photo ${i + 1}`}
+                        className="ring-border focus-visible:ring-ring relative h-16 w-16 shrink-0 overflow-hidden rounded-xl ring-1 focus:outline-none focus-visible:ring-2"
+                      >
+                        <Image
+                          src={photo.thumbnail_url}
+                          alt={`Review photo ${i + 1}`}
+                          fill
+                          sizes="64px"
+                          className="object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                  <ImageLightbox
+                    images={order.review.photos.map((p) => ({ url: p.url }))}
+                    index={reviewLightboxIndex}
+                    onIndexChange={setReviewLightboxIndex}
+                    onClose={() => setReviewLightboxIndex(null)}
+                  />
+                </>
               )}
               {order.review.designerResponse && (
                 <div className="border-border/60 bg-card/40 rounded-xl border p-3">
@@ -878,13 +897,12 @@ export default function OrderDetailPage({
                   </p>
                   <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
                     {bpReferenceImages.map((url, i) => (
-                      <a
+                      <button
                         key={i}
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Open reference image ${i + 1} full size`}
-                        className="group ring-border relative aspect-square overflow-hidden rounded-xl ring-1"
+                        type="button"
+                        onClick={() => setRefLightboxIndex(i)}
+                        aria-label={`View reference image ${i + 1}`}
+                        className="group ring-border focus-visible:ring-ring relative aspect-square overflow-hidden rounded-xl ring-1 focus:outline-none focus-visible:ring-2"
                       >
                         <Image
                           src={url}
@@ -893,9 +911,15 @@ export default function OrderDetailPage({
                           sizes="(max-width: 640px) 33vw, 200px"
                           className="object-cover transition-transform duration-500 group-hover:scale-110"
                         />
-                      </a>
+                      </button>
                     ))}
                   </div>
+                  <ImageLightbox
+                    images={bpReferenceImages.map((url) => ({ url }))}
+                    index={refLightboxIndex}
+                    onIndexChange={setRefLightboxIndex}
+                    onClose={() => setRefLightboxIndex(null)}
+                  />
                 </div>
               )}
 

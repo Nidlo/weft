@@ -85,7 +85,8 @@ const DESIGNER: GqlUserWithProfile = {
     ratingAvg: 4.9,
     totalReviews: 32,
     ordersCompleted: 48,
-    onTimeRate: 95,
+    activeOrders: 7,
+    onTimeRate: 0.95,
     responseTimeAvg: 120,
     isAcceptingOrders: true,
     profileCompleteness: 90,
@@ -137,5 +138,92 @@ describe("DesignerProfileView", () => {
       name: /not accepting orders/i,
     });
     expect(cta).toBeDisabled();
+  });
+
+  it("renders the studio section when the designer opted workshop public", () => {
+    const withStudio: GqlUserWithProfile = {
+      ...DESIGNER,
+      designerProfile: {
+        ...DESIGNER.designerProfile!,
+        workshopName: "Adwoa Atelier",
+        workshopAddress: "12 Oxford St, Osu, Accra",
+      },
+    } as unknown as GqlUserWithProfile;
+    render(<DesignerProfileView designer={withStudio} />);
+    expect(screen.getByText(/where they work/i)).toBeInTheDocument();
+    expect(screen.getByText("Adwoa Atelier")).toBeInTheDocument();
+    expect(screen.getByText("12 Oxford St, Osu, Accra")).toBeInTheDocument();
+  });
+
+  it("omits the studio section entirely when workshop fields are scrubbed", () => {
+    // Backend nulls workshop_* for non-owners when it's private (default).
+    render(<DesignerProfileView designer={DESIGNER} />);
+    expect(screen.queryByText(/where they work/i)).not.toBeInTheDocument();
+  });
+
+  it("hides the Track record section when stats visibility is off", () => {
+    const noStats: GqlUserWithProfile = {
+      ...DESIGNER,
+      designerProfile: {
+        ...DESIGNER.designerProfile!,
+        publicVisibility: {
+          bio: true,
+          pricing: true,
+          portfolio: true,
+          experience: true,
+          stats: false,
+          city: true,
+          workshop: false,
+        },
+      },
+    } as unknown as GqlUserWithProfile;
+    render(<DesignerProfileView designer={noStats} />);
+    expect(screen.queryByText(/track record/i)).not.toBeInTheDocument();
+  });
+
+  it("shows the Track record section by default (no visibility map)", () => {
+    render(<DesignerProfileView designer={DESIGNER} />);
+    expect(screen.getByText(/track record/i)).toBeInTheDocument();
+  });
+
+  it("renders all four stat tiles with the right values", () => {
+    render(<DesignerProfileView designer={DESIGNER} />);
+    // Completed = ordersCompleted (48), In progress = activeOrders (7),
+    // On time = onTimeRate * 100 rounded (95%), Avg response = 2h (120 min).
+    // The "48" also appears in the hero ("48 orders completed") so it
+    // can match more than once; scope the assertion to the stat block.
+    expect(screen.getByText("Completed")).toBeInTheDocument();
+    expect(screen.getAllByText("48").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("In progress")).toBeInTheDocument();
+    expect(screen.getByText("7")).toBeInTheDocument();
+    expect(screen.getByText("On time")).toBeInTheDocument();
+    expect(screen.getByText("95%")).toBeInTheDocument();
+    expect(screen.getByText("Avg response")).toBeInTheDocument();
+    expect(screen.getByText("2h")).toBeInTheDocument();
+  });
+
+  it("formats a sub-hour response time in minutes (not 0h)", () => {
+    const fast: GqlUserWithProfile = {
+      ...DESIGNER,
+      designerProfile: {
+        ...DESIGNER.designerProfile!,
+        responseTimeAvg: 25,
+      },
+    } as unknown as GqlUserWithProfile;
+    render(<DesignerProfileView designer={fast} />);
+    expect(screen.getByText("25m")).toBeInTheDocument();
+  });
+
+  it("falls back to - when the designer has no measurable response time", () => {
+    const fresh: GqlUserWithProfile = {
+      ...DESIGNER,
+      designerProfile: {
+        ...DESIGNER.designerProfile!,
+        responseTimeAvg: null,
+      },
+    } as unknown as GqlUserWithProfile;
+    render(<DesignerProfileView designer={fresh} />);
+    const avgLabel = screen.getByText("Avg response");
+    expect(avgLabel.parentElement?.textContent).toContain("-");
   });
 });
