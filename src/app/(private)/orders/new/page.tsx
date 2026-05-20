@@ -89,6 +89,9 @@ export default function NewOrderPage() {
   const [selectedDetails, setSelectedDetails] = useState<string[]>([]);
   const [description, setDescription] = useState("");
   const [referenceImages, setReferenceImages] = useState<string[]>([]);
+  const [referenceImagePublicIds, setReferenceImagePublicIds] = useState<
+    string[]
+  >([]);
 
   // Budget & timeline
   const [budgetMinGhs, setBudgetMinGhs] = useState("");
@@ -236,6 +239,10 @@ export default function NewOrderPage() {
         description: description.trim() || undefined,
         referenceImages:
           referenceImages.length > 0 ? referenceImages : undefined,
+        referenceImagePublicIds:
+          referenceImagePublicIds.length > 0
+            ? referenceImagePublicIds
+            : undefined,
         measurementId: measurementId ?? undefined,
         clientRequestId: clientRequestIdRef.current,
       });
@@ -361,6 +368,8 @@ export default function NewOrderPage() {
                 <ReferenceImageUpload
                   images={referenceImages}
                   onChange={setReferenceImages}
+                  publicIds={referenceImagePublicIds}
+                  onPublicIdsChange={setReferenceImagePublicIds}
                 />
               </Field>
             </GlassCard>

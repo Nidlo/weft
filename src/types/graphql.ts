@@ -618,6 +618,12 @@ export interface BlueprintData {
   additional_details?: string[];
   free_text?: string;
   reference_images?: string[];
+  /**
+   * ImageKit publicIds paired index-by-index with reference_images.
+   * Lets the server clean assets up when the order is cancelled or
+   * the reference list is edited later.
+   */
+  reference_image_public_ids?: string[];
   fabric_type: string;
   fabric_type_other?: string;
   fabric_colour?: string;
@@ -779,6 +785,7 @@ export interface UploadReferenceImageData {
   uploadReferenceImage: {
     url: string;
     thumbnailUrl: string;
+    publicId: string;
   };
 }
 
@@ -913,6 +920,7 @@ export interface CreateInternalOrderInput {
   additionalDetails?: string[];
   description?: string;
   referenceImages?: string[];
+  referenceImagePublicIds?: string[];
   measurementId?: string;
   blueprint?: Partial<BlueprintData>;
   /** Client-generated UUID per submission for idempotent retry-safe creates. */
@@ -934,6 +942,7 @@ export interface UpdateOrderInput {
   notes?: string;
   description?: string;
   referenceImages?: string[];
+  referenceImagePublicIds?: string[];
   fabricTypes?: string[];
   additionalDetails?: string[];
   measurementId?: string;
