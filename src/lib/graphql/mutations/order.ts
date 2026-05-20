@@ -24,6 +24,7 @@ export const UPLOAD_REFERENCE_IMAGE = gql`
     uploadReferenceImage(file: $file) {
       url
       thumbnailUrl
+      publicId
     }
   }
 `;

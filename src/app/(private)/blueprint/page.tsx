@@ -166,6 +166,13 @@ function BlueprintWizard() {
     if (store.freeText) blueprint.free_text = store.freeText;
     if (store.referenceImages.length > 0) {
       blueprint.reference_images = store.referenceImages.map((img) => img.url);
+      // Carry the ImageKit publicIds alongside the URLs so the server
+      // can delete the assets if the order is cancelled or the
+      // reference list is edited later. Without these the upload would
+      // leak permanently on the CDN.
+      blueprint.reference_image_public_ids = store.referenceImages
+        .map((img) => img.publicId)
+        .filter((id) => id !== "");
     }
     if (store.fabricTypeOther)
       blueprint.fabric_type_other = store.fabricTypeOther;

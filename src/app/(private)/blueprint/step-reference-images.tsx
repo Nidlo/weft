@@ -70,7 +70,7 @@ export function StepReferenceImages() {
           if (data?.uploadReferenceImage) {
             newImages.push({
               url: data.uploadReferenceImage.url,
-              publicId: "",
+              publicId: data.uploadReferenceImage.publicId,
               name: file.name,
             });
           }
