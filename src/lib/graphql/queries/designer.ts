@@ -93,6 +93,7 @@ export const GET_DESIGNER = gql`
         ratingAvg
         totalReviews
         ordersCompleted
+        activeOrders
         onTimeRate
         responseTimeAvg
         isAcceptingOrders

@@ -12,6 +12,7 @@ import {
   getDaysUntilDeadline,
   getDeadlineColor,
   getStatusConfig,
+  isTerminalStatus,
 } from "@/lib/utils/order";
 import { cn } from "@/lib/utils";
 import type { GqlOrder, GqlUser } from "@/types/graphql";
@@ -93,18 +94,22 @@ export function OrderCard({ order, viewAs }: OrderCardProps) {
             <span className="text-foreground font-semibold tabular-nums">
               {formatPesewas(price)}
             </span>
-            <span className="text-muted-foreground/40" aria-hidden>
-              ·
-            </span>
-            <span
-              className={cn(
-                "flex items-center gap-1 font-medium",
-                getDeadlineColor(order.deadline)
-              )}
-            >
-              <Calendar className="h-3 w-3" aria-hidden />
-              {getDaysUntilDeadline(order.deadline)}
-            </span>
+            {!isTerminalStatus(order.status) && (
+              <>
+                <span className="text-muted-foreground/40" aria-hidden>
+                  ·
+                </span>
+                <span
+                  className={cn(
+                    "flex items-center gap-1 font-medium",
+                    getDeadlineColor(order.deadline, order.status)
+                  )}
+                >
+                  <Calendar className="h-3 w-3" aria-hidden />
+                  {getDaysUntilDeadline(order.deadline, order.status)}
+                </span>
+              </>
+            )}
             {order.isRush && (
               <span className="text-copper flex items-center gap-1 font-semibold">
                 <Flame className="h-3 w-3" aria-hidden />

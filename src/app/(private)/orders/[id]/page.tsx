@@ -66,6 +66,7 @@ import {
   getDeadlineColor,
   getReviewDeadlineLabel,
   getStatusConfig,
+  isTerminalStatus,
   PRODUCTION_STAGES,
 } from "@/lib/utils/order";
 import { cn } from "@/lib/utils";
@@ -291,14 +292,19 @@ export default function OrderDetailPage({
                 </Badge>
               )}
             </span>
-            <span className="flex items-center gap-1">
-              <Calendar className="h-3.5 w-3.5" aria-hidden />
-              <span
-                className={cn("font-medium", getDeadlineColor(order.deadline))}
-              >
-                {getDaysUntilDeadline(order.deadline)}
+            {!isTerminalStatus(order.status) && (
+              <span className="flex items-center gap-1">
+                <Calendar className="h-3.5 w-3.5" aria-hidden />
+                <span
+                  className={cn(
+                    "font-medium",
+                    getDeadlineColor(order.deadline, order.status)
+                  )}
+                >
+                  {getDaysUntilDeadline(order.deadline, order.status)}
+                </span>
               </span>
-            </span>
+            )}
             {order.status === "pending" && (
               <ResponseCountdown createdAt={order.createdAt} />
             )}
