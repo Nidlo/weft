@@ -66,7 +66,7 @@ import {
   getDeadlineColor,
   getReviewDeadlineLabel,
   getStatusConfig,
-  isTerminalStatus,
+  isDesignerComplete,
   PRODUCTION_STAGES,
 } from "@/lib/utils/order";
 import { cn } from "@/lib/utils";
@@ -292,7 +292,13 @@ export default function OrderDetailPage({
                 </Badge>
               )}
             </span>
-            {!isTerminalStatus(order.status) && (
+            {order.status === "ready" && (
+              <span className="text-muted-foreground flex items-center gap-1 font-medium">
+                <Calendar className="h-3.5 w-3.5" aria-hidden />
+                Awaiting client confirmation
+              </span>
+            )}
+            {!isDesignerComplete(order.status) && (
               <span className="flex items-center gap-1">
                 <Calendar className="h-3.5 w-3.5" aria-hidden />
                 <span
