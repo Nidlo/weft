@@ -16,6 +16,11 @@ import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
 import { AppShell } from "@/components/layout/app-shell";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  usePreferencesStore,
+  type ImageQuality,
+} from "@/lib/stores/preferences";
+import { cn } from "@/lib/utils";
 
 interface Tile {
   href: string;
@@ -102,6 +107,10 @@ export default function SettingsPage() {
           </header>
         </div>
 
+        {/* Image quality - inline because it's a single toggle, not
+            worth a dedicated sub-route */}
+        <ImageQualitySection />
+
         {/* Available tiles */}
         <GlassCard variant="solid" className="divide-border/60 divide-y p-2">
           {tiles.map((tile) => (
@@ -175,6 +184,89 @@ export default function SettingsPage() {
         </section>
       </div>
     </AppShell>
+  );
+}
+
+const IMAGE_QUALITY_OPTIONS: ReadonlyArray<{
+  value: ImageQuality;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: "saver",
+    label: "Data saver",
+    description: "Smaller images, lighter on your data",
+  },
+  {
+    value: "standard",
+    label: "Standard",
+    description: "Default size and clarity",
+  },
+  {
+    value: "high",
+    label: "High quality",
+    description: "Sharper images on fast connections",
+  },
+];
+
+function ImageQualitySection() {
+  const quality = usePreferencesStore((s) => s.imageQuality);
+  const setQuality = usePreferencesStore((s) => s.setImageQuality);
+
+  return (
+    <section aria-labelledby="image-quality-heading">
+      <p
+        id="image-quality-heading"
+        className="text-muted-foreground mb-3 text-[11px] font-semibold tracking-[0.18em] uppercase"
+      >
+        Image quality
+      </p>
+      <GlassCard
+        variant="solid"
+        className="divide-border/60 divide-y p-2"
+        role="radiogroup"
+        aria-label="Image quality"
+      >
+        {IMAGE_QUALITY_OPTIONS.map((option) => {
+          const active = option.value === quality;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={active ? "true" : "false"}
+              onClick={() => setQuality(option.value)}
+              className={cn(
+                "group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors duration-200 focus-visible:outline-none",
+                active ? "bg-copper/10" : "hover:bg-card focus-visible:bg-card"
+              )}
+            >
+              <span
+                className={cn(
+                  "flex size-4 shrink-0 items-center justify-center rounded-full ring-1 transition-colors",
+                  active
+                    ? "bg-copper ring-copper"
+                    : "ring-border bg-transparent"
+                )}
+                aria-hidden
+              >
+                {active && (
+                  <span className="bg-background size-1.5 rounded-full" />
+                )}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-display text-sm font-semibold tracking-tight">
+                  {option.label}
+                </p>
+                <p className="text-muted-foreground truncate text-xs">
+                  {option.description}
+                </p>
+              </div>
+            </button>
+          );
+        })}
+      </GlassCard>
+    </section>
   );
 }
 

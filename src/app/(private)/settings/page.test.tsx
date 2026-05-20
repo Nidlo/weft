@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { usePreferencesStore } from "@/lib/stores/preferences";
 
 const useAuthGuardSpy = vi.fn();
 
@@ -97,5 +98,41 @@ describe("SettingsPage", () => {
     render(<SettingsPage />);
     expect(screen.getByText(/^coming soon$/i)).toBeInTheDocument();
     expect(screen.getAllByText(/^soon$/i).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("renders the image-quality picker with standard selected by default", () => {
+    usePreferencesStore.setState({
+      measurementUnit: "inches",
+      imageQuality: "standard",
+      _hasHydrated: true,
+    });
+    useAuthGuardSpy.mockReturnValue({ user: CLIENT_USER, isReady: true });
+    render(<SettingsPage />);
+
+    expect(
+      screen.getByRole("radiogroup", { name: /image quality/i })
+    ).toBeInTheDocument();
+    const standardOption = screen.getByRole("radio", { name: /standard/i });
+    expect(standardOption).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: /data saver/i })).toHaveAttribute(
+      "aria-checked",
+      "false"
+    );
+  });
+
+  it("updates the store when a different quality option is picked", () => {
+    usePreferencesStore.setState({
+      measurementUnit: "inches",
+      imageQuality: "standard",
+      _hasHydrated: true,
+    });
+    useAuthGuardSpy.mockReturnValue({ user: CLIENT_USER, isReady: true });
+    render(<SettingsPage />);
+
+    fireEvent.click(screen.getByRole("radio", { name: /data saver/i }));
+    expect(usePreferencesStore.getState().imageQuality).toBe("saver");
+
+    fireEvent.click(screen.getByRole("radio", { name: /high quality/i }));
+    expect(usePreferencesStore.getState().imageQuality).toBe("high");
   });
 });
