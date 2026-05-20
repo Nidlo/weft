@@ -258,11 +258,14 @@ export const SEARCH_CLIENTS = gql`
   query SearchClients($query: String!, $first: Int) {
     searchClients(query: $query, first: $first) {
       id
+      kind
       fullName
       phone
       email
       avatarUrl
       city
+      pendingPhone
+      pendingEmail
     }
   }
 `;
