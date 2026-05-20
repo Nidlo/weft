@@ -109,6 +109,7 @@ export default function NewOrderPage() {
     useState<ClientSearchResult | null>(null);
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("");
+  const [clientEmail, setClientEmail] = useState("");
 
   // Measurement
   const [measurementId, setMeasurementId] = useState<string | undefined>(
@@ -160,9 +161,32 @@ export default function NewOrderPage() {
     budgetMinValid &&
     budgetMaxValid &&
     parseFloat(budgetMinGhs) <= parseFloat(budgetMaxGhs);
-  const canSubmit = garmentType && budgetValid && deadline && !submitting;
+  // External mode now allows either phone or email (or both) - the rule is
+  // "at least one handle so we know who this order is for". "no client"
+  // and search-selected stay unchanged.
+  const externalHasHandle =
+    clientMode !== "external" ||
+    clientName.trim() !== "" ||
+    clientPhone.trim() !== "" ||
+    clientEmail.trim() !== "";
+  const canSubmit =
+    garmentType && budgetValid && deadline && !submitting && externalHasHandle;
 
   const handleSelectClient = (client: ClientSearchResult) => {
+    // Walk-in rows (id == null) are this designer's own past External
+    // orders. Selecting one drops into External mode with the parked
+    // contact prefilled so the designer can review/edit before submit.
+    if (client.id === null) {
+      setClientMode("external");
+      setSelectedClient(null);
+      setClientName(client.fullName ?? "");
+      setClientPhone(client.pendingPhone ?? "");
+      setClientEmail(client.pendingEmail ?? "");
+      setClientSearchOpen(false);
+      setClientSearchQuery("");
+      return;
+    }
+
     setSelectedClient(client);
     setClientSearchOpen(false);
     setClientSearchQuery("");
@@ -196,6 +220,10 @@ export default function NewOrderPage() {
         clientPhone:
           clientMode === "external" && clientPhone.trim()
             ? clientPhone.trim()
+            : undefined,
+        clientEmail:
+          clientMode === "external" && clientEmail.trim()
+            ? clientEmail.trim()
             : undefined,
         budgetMin: budgetMinPesewas,
         budgetMax: budgetMaxPesewas,
@@ -456,9 +484,11 @@ export default function NewOrderPage() {
                           clearSelectedClient();
                           setClientName("");
                           setClientPhone("");
+                          setClientEmail("");
                         } else if (mode.value === "search") {
                           setClientName("");
                           setClientPhone("");
+                          setClientEmail("");
                         } else {
                           clearSelectedClient();
                         }
@@ -560,33 +590,49 @@ export default function NewOrderPage() {
                               )}
                             {clientResults.length > 0 && (
                               <CommandGroup>
-                                {clientResults.map((client) => (
-                                  <CommandItem
-                                    key={client.id}
-                                    value={client.id}
-                                    onSelect={() => handleSelectClient(client)}
-                                  >
-                                    <div className="flex items-center gap-3">
-                                      <div className="bg-muted text-muted-foreground flex size-8 items-center justify-center rounded-full">
-                                        <User className="h-3.5 w-3.5" />
+                                {clientResults.map((client, index) => {
+                                  const isWalkIn = client.kind === "walkin";
+                                  // Walk-ins have no users.id, so fall back
+                                  // to a synthetic key derived from the
+                                  // parked handles + index.
+                                  const rowKey =
+                                    client.id ??
+                                    `walkin:${client.pendingPhone ?? ""}:${client.pendingEmail ?? ""}:${index}`;
+                                  return (
+                                    <CommandItem
+                                      key={rowKey}
+                                      value={rowKey}
+                                      onSelect={() =>
+                                        handleSelectClient(client)
+                                      }
+                                    >
+                                      <div className="flex items-center gap-3">
+                                        <div className="bg-muted text-muted-foreground flex size-8 items-center justify-center rounded-full">
+                                          <User className="h-3.5 w-3.5" />
+                                        </div>
+                                        <div className="min-w-0">
+                                          <p className="text-sm font-medium">
+                                            {client.fullName ?? "Unknown"}
+                                            {isWalkIn && (
+                                              <span className="bg-secondary text-muted-foreground ml-2 rounded-full px-2 py-0.5 text-[10px] font-medium tracking-wide uppercase">
+                                                Walk-in
+                                              </span>
+                                            )}
+                                          </p>
+                                          <p className="text-muted-foreground truncate text-xs">
+                                            {[
+                                              client.phone,
+                                              client.email,
+                                              client.city,
+                                            ]
+                                              .filter(Boolean)
+                                              .join(" · ")}
+                                          </p>
+                                        </div>
                                       </div>
-                                      <div>
-                                        <p className="text-sm font-medium">
-                                          {client.fullName ?? "Unknown"}
-                                        </p>
-                                        <p className="text-muted-foreground text-xs">
-                                          {[
-                                            client.phone,
-                                            client.email,
-                                            client.city,
-                                          ]
-                                            .filter(Boolean)
-                                            .join(" · ")}
-                                        </p>
-                                      </div>
-                                    </div>
-                                  </CommandItem>
-                                ))}
+                                    </CommandItem>
+                                  );
+                                })}
                               </CommandGroup>
                             )}
                           </CommandList>
@@ -600,6 +646,11 @@ export default function NewOrderPage() {
               {/* External client manual entry */}
               {clientMode === "external" && (
                 <div className="space-y-3">
+                  <p className="text-muted-foreground text-xs">
+                    Add at least one of name, phone, or email so we know who
+                    this order is for. Either phone or email is enough on its
+                    own.
+                  </p>
                   <Field label="Client name">
                     <Input
                       id="clientName"
@@ -617,6 +668,21 @@ export default function NewOrderPage() {
                       id="clientPhone"
                       value={clientPhone}
                       onChange={setClientPhone}
+                    />
+                  </Field>
+                  <Field
+                    label="Client email"
+                    hint="Used when the client signed up with email instead of a phone. They auto-claim this order when they sign up with the same email."
+                  >
+                    <Input
+                      id="clientEmail"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      placeholder="e.g. ama@example.com"
+                      value={clientEmail}
+                      onChange={(e) => setClientEmail(e.target.value)}
+                      className="h-11"
                     />
                   </Field>
                 </div>

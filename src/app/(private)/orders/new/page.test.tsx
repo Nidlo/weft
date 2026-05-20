@@ -153,6 +153,22 @@ describe("NewOrderPage", () => {
     expect(screen.getByPlaceholderText(/kwame mensah/i)).toBeInTheDocument();
   });
 
+  it("shows the email field alongside phone in External mode", () => {
+    // External clients may have signed up with email instead of phone -
+    // both fields are now first-class so the designer can reach either
+    // kind of client.
+    useAuthGuardSpy.mockReturnValue({
+      user: { id: "u-1", isDesigner: true, isOnboarded: true },
+      isReady: true,
+    });
+    render(<NewOrderPage />);
+    fireEvent.click(screen.getByRole("button", { name: /external/i }));
+    expect(screen.getByText(/client email/i)).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText(/ama@example\.com/i)
+    ).toBeInTheDocument();
+  });
+
   it("disables Create order until required fields are present", () => {
     useAuthGuardSpy.mockReturnValue({
       user: { id: "u-1", isDesigner: true, isOnboarded: true },
