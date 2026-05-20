@@ -86,11 +86,7 @@ export const ACTIVE_STATUSES = [
 ];
 
 /**
- * Statuses where the order is done from the deadline's point of view -
- * "overdue" no longer applies. `delivered` is the happy path; `cancelled`
- * and `declined` end the engagement entirely. `ready` is intentionally
- * NOT terminal: the garment is finished but the client hasn't received
- * it yet, so a missed deadline is still meaningful information.
+ * Truly terminal statuses - the order has ended one way or another.
  */
 export const TERMINAL_STATUSES: OrderStatusKey[] = [
   "delivered",
@@ -101,6 +97,29 @@ export const TERMINAL_STATUSES: OrderStatusKey[] = [
 export function isTerminalStatus(status: string | null | undefined): boolean {
   return (
     status != null && (TERMINAL_STATUSES as readonly string[]).includes(status)
+  );
+}
+
+/**
+ * Statuses where the DESIGNER is done with their part of the work.
+ * `ready` is the designer's completion point - the garment is finished
+ * and the only thing left is the client confirming receipt (or the
+ * designer confirming themselves for walk-in orders without a linked
+ * client). The deadline clock should stop here for display purposes
+ * because the designer cannot do anything more to influence it.
+ *
+ * Wider than TERMINAL_STATUSES: terminal is the order's end, designer-
+ * complete is the designer's end.
+ */
+export const DESIGNER_COMPLETE_STATUSES: OrderStatusKey[] = [
+  "ready",
+  ...TERMINAL_STATUSES,
+];
+
+export function isDesignerComplete(status: string | null | undefined): boolean {
+  return (
+    status != null &&
+    (DESIGNER_COMPLETE_STATUSES as readonly string[]).includes(status)
   );
 }
 
@@ -143,11 +162,12 @@ export function getDeadlineColor(
   deadline: string,
   status?: string | null
 ): string {
-  // Once the order is delivered (or cancelled / declined), the deadline
-  // clock stops. Without this guard a delivered order whose deadline has
-  // passed renders in red as "overdue" forever - which is what was being
-  // reported in production.
-  if (isTerminalStatus(status)) return "text-muted-foreground";
+  // The clock stops once the designer is done with their part of the
+  // work (ready, delivered, cancelled, declined). For `ready` the
+  // garment is finished and only the client's confirmation is missing,
+  // so penalising the designer with red "overdue" styling for a delay
+  // they can't influence is wrong.
+  if (isDesignerComplete(status)) return "text-muted-foreground";
 
   const days = Math.ceil(
     (new Date(deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
@@ -162,11 +182,11 @@ export function getDaysUntilDeadline(
   deadline: string,
   status?: string | null
 ): string {
-  // Suppress the countdown / "Nd overdue" label entirely once the order
-  // is in a terminal state. The badge alongside already shows
-  // "Delivered" / "Cancelled" / "Declined", so duplicating the status
-  // here would be noise.
-  if (isTerminalStatus(status)) return "";
+  // Suppress the countdown label entirely once the designer is done.
+  // Callers render their own contextual cue (e.g. "Awaiting client
+  // confirmation" on `ready`, or the status badge itself on terminal
+  // statuses) instead of an "Nd overdue" countdown.
+  if (isDesignerComplete(status)) return "";
 
   const days = Math.ceil(
     (new Date(deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
