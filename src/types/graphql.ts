@@ -907,6 +907,8 @@ export interface CreateInternalOrderInput {
   referenceImages?: string[];
   measurementId?: string;
   blueprint?: Partial<BlueprintData>;
+  /** Client-generated UUID per submission for idempotent retry-safe creates. */
+  clientRequestId?: string;
 }
 
 export interface CreateInternalOrderData {

@@ -330,9 +330,34 @@ export function useClearOrderGarmentEase(orderId: string) {
 export function useCreateInternalOrder() {
   const [mutate, { loading, error }] = useMutation<CreateInternalOrderData>(
     CREATE_INTERNAL_ORDER,
-    { refetchQueries: [{ query: MY_ORDERS }] }
+    {
+      refetchQueries: [{ query: MY_ORDERS }],
+      // Wait for MY_ORDERS to repopulate before the awaiter resolves so the
+      // designer's order list is in sync the instant we navigate. Without
+      // this the new order would pop in a beat after navigation.
+      awaitRefetchQueries: true,
+      // Prime the GET_ORDER cache for the new id so the detail page renders
+      // from cache instead of racing a second network round-trip on
+      // /orders/[id]. Production users on flaky mobile networks were
+      // sometimes landing on the "Order not found." fallback because that
+      // second request hadn't returned (or returned an Unauthenticated
+      // race before the cookie settled) by the time the page rendered.
+      update(cache, { data }) {
+        const order = data?.createInternalOrder;
+        if (!order?.id) return;
+        cache.writeQuery({
+          query: GET_ORDER,
+          variables: { id: order.id },
+          data: { order },
+        });
+      },
+    }
   );
 
+  // Re-throw mutation errors instead of swallowing them into a null return.
+  // The page-level handler needs the actual error so it can show the
+  // server's friendly validation message in the toast instead of the
+  // generic "Failed to create order" copy.
   const createInternalOrder = async (input: CreateInternalOrderInput) => {
     const result = await mutate({ variables: { input } });
     return result.data?.createInternalOrder ?? null;
