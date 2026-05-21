@@ -3,8 +3,17 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { TOURS } from "../registry";
 import { useTourStore } from "../use-tour";
 
+// Tests below assume server progress has already loaded - hydrated:true
+// matches the post-Me-probe baseline. A separate block below pins the
+// pre-hydration behaviour (the gate that fixes the "tour replays after
+// skip" bug).
 const reset = () =>
-  useTourStore.setState({ progress: {}, activeTour: null, step: 0 });
+  useTourStore.setState({
+    progress: {},
+    hydrated: true,
+    activeTour: null,
+    step: 0,
+  });
 
 describe("useTourStore", () => {
   beforeEach(reset);
@@ -89,16 +98,55 @@ describe("useTourStore", () => {
     expect(useTourStore.getState().progress.home).toBe("completed");
   });
 
-  it("hydrate replaces the entire progress map", () => {
-    useTourStore.setState({ progress: { home: "skipped" } });
+  it("hydrate replaces the entire progress map and flips hydrated to true", () => {
+    useTourStore.setState({ progress: { home: "skipped" }, hydrated: false });
 
     useTourStore
       .getState()
       .hydrate({ newOrder: "completed", orderDetail: "skipped" });
 
-    const p = useTourStore.getState().progress;
-    expect(p.home).toBeUndefined();
-    expect(p.newOrder).toBe("completed");
-    expect(p.orderDetail).toBe("skipped");
+    const s = useTourStore.getState();
+    expect(s.progress.home).toBeUndefined();
+    expect(s.progress.newOrder).toBe("completed");
+    expect(s.progress.orderDetail).toBe("skipped");
+    expect(s.hydrated).toBe(true);
+  });
+});
+
+// The bug this fixes: tour replays after Skip. Cold load -> auth store
+// hydrates synchronously, TourRouter mounts, calls start(). At that
+// instant progress is still {} (Me probe hasn't returned yet). Without
+// the gate the skip-check is bypassed and the tour fires every reload.
+describe("useTourStore hydration gate", () => {
+  beforeEach(() => {
+    useTourStore.setState({
+      progress: {},
+      hydrated: false,
+      activeTour: null,
+      step: 0,
+    });
+  });
+
+  it("suppresses auto-fires until hydrate() has been called", () => {
+    useTourStore.getState().start("home");
+
+    expect(useTourStore.getState().activeTour).toBeNull();
+  });
+
+  it("fires once progress lands, respecting the existing skip-check", () => {
+    useTourStore.getState().hydrate({});
+    useTourStore.getState().start("home");
+    expect(useTourStore.getState().activeTour).toBe("home");
+
+    useTourStore.setState({ activeTour: null, step: 0 });
+    useTourStore.getState().hydrate({ home: "skipped" });
+    useTourStore.getState().start("home");
+    expect(useTourStore.getState().activeTour).toBeNull();
+  });
+
+  it("force replays from the help menu bypass the hydration gate", () => {
+    useTourStore.getState().start("home", { force: true });
+
+    expect(useTourStore.getState().activeTour).toBe("home");
   });
 });

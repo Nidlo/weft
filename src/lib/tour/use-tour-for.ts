@@ -17,8 +17,12 @@ import { useTourStore } from "./use-tour";
  */
 export function useTourFor(tourId: TourId, ready: boolean = true): void {
   const start = useTourStore((s) => s.start);
+  // Wait for hydrate() so we don't race the Me probe. Without this the
+  // tour replays on every reload because `progress` is still its
+  // initial {} when start() runs, so the skip-check passes through.
+  const hydrated = useTourStore((s) => s.hydrated);
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !hydrated) return;
     start(tourId);
-  }, [ready, tourId, start]);
+  }, [ready, hydrated, tourId, start]);
 }
