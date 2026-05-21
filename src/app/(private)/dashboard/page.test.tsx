@@ -28,6 +28,10 @@ vi.mock("@/components/shared/share-buttons", () => ({
   ShareButtons: () => <div data-testid="share-buttons" />,
 }));
 
+vi.mock("@/components/earnings/designer-earnings-panel", () => ({
+  DesignerEarningsPanel: () => <div data-testid="designer-earnings-panel" />,
+}));
+
 import DashboardPage from "./page";
 
 const CLIENT_USER = {

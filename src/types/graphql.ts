@@ -1284,6 +1284,17 @@ export interface MyEarningsSummaryData {
   myEarningsSummary: GqlEarningsSummary;
 }
 
+export interface GqlDesignerEarningsDashboard {
+  thisMonth: GqlEarningsSummary;
+  last30Days: GqlEarningsSummary;
+  allTime: GqlEarningsSummary;
+  recent: GqlEarningsBreakdownItem[];
+}
+
+export interface DesignerEarningsDashboardData {
+  designerEarningsDashboard: GqlDesignerEarningsDashboard;
+}
+
 export interface ResolveMomoAccountData {
   resolveMomoAccount: GqlResolvedAccount;
 }
