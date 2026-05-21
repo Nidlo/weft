@@ -35,6 +35,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { GlassCard } from "@/components/ui/glass-card";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { LocationPicker } from "@/components/shared/location-picker";
+import { ImageEditor } from "@/components/shared/image-editor";
+import { useImageEditor } from "@/lib/hooks/use-image-editor";
 import {
   UPDATE_MY_INFO,
   UPDATE_AVATAR,
@@ -274,6 +276,11 @@ export default function ProfileEditPage() {
     reason: string;
   }
   const [portfolioFailed, setPortfolioFailed] = useState<FailedUpload[]>([]);
+  // Two editor instances - avatar is square-locked (the existing avatar
+  // UX assumes 1:1), portfolio is free-crop. Both share the same modal
+  // component; the hook just tracks state independently.
+  const avatarEditor = useImageEditor({ aspect: 1 });
+  const portfolioEditor = useImageEditor();
 
   if (user && user.id !== seededFromUserId) {
     setSeededFromUserId(user.id);
@@ -525,15 +532,20 @@ export default function ProfileEditPage() {
   }, [draftRestored, user]);
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const picked = e.target.files?.[0];
+    if (!picked) return;
+    // Reset input so picking the same file twice still fires onChange.
+    e.target.value = "";
+
+    const edited = await avatarEditor.openEditor(picked);
+    if (!edited) return;
 
     const reader = new FileReader();
     reader.onload = () => setAvatarPreview(reader.result as string);
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(edited);
 
     try {
-      const { data } = await updateAvatar({ variables: { file } });
+      const { data } = await updateAvatar({ variables: { file: edited } });
       if (data?.updateAvatar) {
         setUser({ ...user!, avatarUrl: data.updateAvatar.avatarUrl });
         setAvatarJustSavedAt(Date.now());
@@ -607,11 +619,18 @@ export default function ProfileEditPage() {
           ]);
           continue;
         }
-        const result = await uploadPortfolioFile(file);
+        const edited = await portfolioEditor.openEditor(file);
+        if (edited === null) break;
+
+        const result = await uploadPortfolioFile(edited);
         if (!result.ok) {
           setPortfolioFailed((prev) => [
             ...prev,
-            { id: `${file.name}-${Date.now()}`, file, reason: result.reason },
+            {
+              id: `${file.name}-${Date.now()}`,
+              file: edited,
+              reason: result.reason,
+            },
           ]);
         }
       }
@@ -1706,6 +1725,21 @@ export default function ProfileEditPage() {
           </Link>
         </div>
       </div>
+
+      <ImageEditor
+        file={avatarEditor.state.file}
+        aspect={avatarEditor.state.aspect}
+        onConfirm={avatarEditor.onConfirm}
+        onSkip={avatarEditor.onSkip}
+        onCancel={avatarEditor.onCancel}
+      />
+      <ImageEditor
+        file={portfolioEditor.state.file}
+        aspect={portfolioEditor.state.aspect}
+        onConfirm={portfolioEditor.onConfirm}
+        onSkip={portfolioEditor.onSkip}
+        onCancel={portfolioEditor.onCancel}
+      />
     </AppShell>
   );
 }
