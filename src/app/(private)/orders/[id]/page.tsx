@@ -3,7 +3,7 @@
 import { use, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -95,7 +95,14 @@ export default function OrderDetailPage({
   const [showCancel, setShowCancel] = useState(false);
   const [updateNotes, setUpdateNotes] = useState("");
   const [showUpdate, setShowUpdate] = useState(false);
-  const [showReviewPrompt, setShowReviewPrompt] = useState(false);
+  // Deep-link from the global PendingReviewsDialog: /orders/:id?review=1
+  // opens the existing prompt sheet on mount so the client lands on the
+  // review form without an extra click. Lazy initializer avoids a
+  // setState-in-effect (cascading render) round trip.
+  const searchParams = useSearchParams();
+  const [showReviewPrompt, setShowReviewPrompt] = useState(
+    () => searchParams?.get("review") === "1"
+  );
   const [reviewLightboxIndex, setReviewLightboxIndex] = useState<number | null>(
     null
   );

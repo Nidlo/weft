@@ -37,6 +37,7 @@ vi.mock("@/lib/hooks/use-echo-reconnect", () => ({
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@/components/layout/app-shell", () => ({
