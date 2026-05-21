@@ -46,3 +46,40 @@ export const MY_EARNINGS_SUMMARY = gql`
     }
   }
 `;
+
+// Dashboard panel: three windows + the 5 most-recent payouts in one
+// round-trip. The full windowed report still lives on /earnings via
+// MY_EARNINGS_SUMMARY.
+export const DESIGNER_EARNINGS_DASHBOARD = gql`
+  query DesignerEarningsDashboard {
+    designerEarningsDashboard {
+      thisMonth {
+        ordersCount
+        grossPesewas
+        feePesewas
+        netPesewas
+        paidOutPesewas
+        awaitingPayoutSetupPesewas
+      }
+      last30Days {
+        ordersCount
+        netPesewas
+      }
+      allTime {
+        ordersCount
+        grossPesewas
+        feePesewas
+        netPesewas
+        paidOutPesewas
+      }
+      recent {
+        payoutId
+        orderId
+        netPesewas
+        status
+        transferredAt
+        createdAt
+      }
+    }
+  }
+`;
