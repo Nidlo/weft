@@ -11,13 +11,6 @@ import {
   PopoverAnchor,
   PopoverContent,
 } from "@/components/ui/popover";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 
 import { TOURS } from "./registry";
 import type { TourOutcome } from "./types";
@@ -166,31 +159,59 @@ export function TourProvider() {
     </div>
   );
 
+  // Copper ring portalled onto the anchor element's rect. Visible on
+  // BOTH desktop and mobile - the original mobile path used a Radix
+  // Sheet (modal Dialog) which dimmed the page and hid the highlighted
+  // element. Showing the ring directly tells the user where the tour
+  // is pointing without needing to dim anything.
+  const anchorRing = anchorRect
+    ? createPortal(
+        <div
+          aria-hidden
+          className="pointer-events-none absolute"
+          style={{
+            top: anchorRect.top,
+            left: anchorRect.left,
+            width: anchorRect.width,
+            height: anchorRect.height,
+          }}
+        >
+          <span className="ring-copper/70 absolute inset-0 rounded-md ring-2 ring-offset-2" />
+        </div>,
+        document.body
+      )
+    : null;
+
   if (isMobile) {
-    return (
-      <Sheet
-        open
-        onOpenChange={(open) => {
-          if (!open) finishWith("skipped");
-        }}
-      >
-        <SheetContent side="bottom" className="rounded-t-2xl pb-8">
-          <SheetHeader className="space-y-1 text-left">
-            <SheetTitle>{current.title}</SheetTitle>
-            <SheetDescription className="sr-only">
-              Step {step + 1} of {totalSteps} in the {tour.label} tour
-            </SheetDescription>
-          </SheetHeader>
+    // Non-modal fixed-bottom card. Crucially, no overlay - the page
+    // stays visible, the user can SEE the ringed anchor above. The
+    // user must explicitly tap Skip / Done to dismiss (no "tap outside
+    // marks as skipped" footgun that the Sheet had).
+    return createPortal(
+      <>
+        {anchorRing}
+        <div
+          role="dialog"
+          aria-label={`${tour.label} tour`}
+          aria-modal="false"
+          className="bg-background border-border fixed inset-x-3 bottom-3 z-50 space-y-1 rounded-2xl border p-5 shadow-(--shadow-3)"
+        >
+          <h3
+            id="tour-mobile-title"
+            className="text-display text-base font-semibold tracking-tight"
+          >
+            {current.title}
+          </h3>
           {body}
-        </SheetContent>
-      </Sheet>
+        </div>
+      </>,
+      document.body
     );
   }
 
-  // Ghost anchor: an absolutely-positioned, invisible div mirroring the
-  // target element's rect. Radix anchors the popover off this ghost so
-  // we don't need virtualRef (which the Anchor primitive doesn't
-  // expose). The ring around the ghost gives a subtle visual cue.
+  // Desktop: Radix Popover anchored to the ghost div. Same anchorRing
+  // gives the visible cue, the PopoverAnchor inside the ring positions
+  // the popover relative to it.
   const ghost = anchorRect
     ? createPortal(
         <div
@@ -204,7 +225,6 @@ export function TourProvider() {
           }}
         >
           <PopoverAnchor className="block h-full w-full" />
-          <span className="ring-copper/70 absolute inset-0 rounded-md ring-2 ring-offset-2" />
         </div>,
         document.body
       )
@@ -218,6 +238,7 @@ export function TourProvider() {
       }}
     >
       {ghost}
+      {anchorRing}
       <PopoverContent
         side={current.placement ?? "bottom"}
         className="w-88 max-w-[calc(100vw-2rem)] space-y-1 p-5"
