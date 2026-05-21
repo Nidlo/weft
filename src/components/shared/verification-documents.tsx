@@ -26,6 +26,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { ImageEditor } from "@/components/shared/image-editor";
+import { useImageEditor } from "@/lib/hooks/use-image-editor";
 
 const DOCUMENT_TYPES: { value: DocumentTypeValue; label: string }[] = [
   { value: "national_id", label: "National ID / Ghana Card" },
@@ -59,15 +61,29 @@ export function VerificationDocuments() {
     DELETE_VERIFICATION_DOCUMENT
   );
 
+  // Verification docs accept PDFs too. Only photos route through the
+  // editor; PDFs go straight to upload because cropping a PDF page
+  // doesn't make sense and would just confuse the verifier.
+  const editor = useImageEditor();
+
   const documents = data?.myVerificationDocuments ?? [];
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const picked = e.target.files?.[0];
+    if (!picked) return;
+    // Reset the input now so picking the same file again still fires.
+    if (fileInputRef.current) fileInputRef.current.value = "";
 
-    if (file.size > 10 * 1024 * 1024) {
+    if (picked.size > 10 * 1024 * 1024) {
       toast.error("File must be under 10MB");
       return;
+    }
+
+    let file: File = picked;
+    if (picked.type.startsWith("image/")) {
+      const edited = await editor.openEditor(picked);
+      if (edited === null) return;
+      file = edited;
     }
 
     setUploading(true);
@@ -82,9 +98,6 @@ export function VerificationDocuments() {
       toast.error(msg);
     } finally {
       setUploading(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
     }
   };
 
@@ -213,6 +226,14 @@ export function VerificationDocuments() {
           ))}
         </div>
       )}
+
+      <ImageEditor
+        file={editor.state.file}
+        aspect={editor.state.aspect}
+        onConfirm={editor.onConfirm}
+        onSkip={editor.onSkip}
+        onCancel={editor.onCancel}
+      />
     </div>
   );
 }

@@ -4,6 +4,8 @@ import { useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ImagePlus, X } from "lucide-react";
 import { toast } from "sonner";
+import { ImageEditor } from "@/components/shared/image-editor";
+import { useImageEditor } from "@/lib/hooks/use-image-editor";
 
 const MAX_PHOTOS = 3;
 const MAX_SIZE_MB = 10;
@@ -16,12 +18,13 @@ interface ReviewPhotoUploadProps {
 
 export function ReviewPhotoUpload({ files, onChange }: ReviewPhotoUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const editor = useImageEditor();
 
   const handleFiles = useCallback(
-    (selected: FileList | null) => {
+    async (selected: FileList | null) => {
       if (!selected) return;
 
-      const newFiles: File[] = [];
+      const validated: File[] = [];
       for (const file of Array.from(selected)) {
         if (!ACCEPTED_TYPES.includes(file.type)) {
           toast.error(`${file.name} is not a supported image format.`);
@@ -31,8 +34,16 @@ export function ReviewPhotoUpload({ files, onChange }: ReviewPhotoUploadProps) {
           toast.error(`${file.name} exceeds ${MAX_SIZE_MB}MB limit.`);
           continue;
         }
-        newFiles.push(file);
+        validated.push(file);
       }
+
+      const newFiles: File[] = [];
+      for (const file of validated) {
+        const edited = await editor.openEditor(file);
+        if (edited === null) break;
+        newFiles.push(edited);
+      }
+      if (newFiles.length === 0) return;
 
       const combined = [...files, ...newFiles].slice(0, MAX_PHOTOS);
       if (files.length + newFiles.length > MAX_PHOTOS) {
@@ -40,7 +51,7 @@ export function ReviewPhotoUpload({ files, onChange }: ReviewPhotoUploadProps) {
       }
       onChange(combined);
     },
-    [files, onChange]
+    [files, onChange, editor]
   );
 
   const handleRemove = (index: number) => {
@@ -99,6 +110,14 @@ export function ReviewPhotoUpload({ files, onChange }: ReviewPhotoUploadProps) {
       <p className="text-muted-foreground text-xs">
         {files.length}/{MAX_PHOTOS} photos (optional)
       </p>
+
+      <ImageEditor
+        file={editor.state.file}
+        aspect={editor.state.aspect}
+        onConfirm={editor.onConfirm}
+        onSkip={editor.onSkip}
+        onCancel={editor.onCancel}
+      />
     </div>
   );
 }
