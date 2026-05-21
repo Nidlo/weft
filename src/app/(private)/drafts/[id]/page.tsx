@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { RevisionTimeline } from "@/components/draft/revision-timeline";
 import { DraftActions } from "@/components/draft/draft-actions";
+import { ResumeOrderPanel } from "@/components/draft/resume-order-panel";
 import { getDraftStatusConfig, partyForViewer } from "@/lib/utils/draft";
 import { formatPesewas } from "@/lib/utils/order";
 
@@ -84,24 +85,29 @@ export default function DraftDetailPage({
           <Badge variant={statusConfig.tone}>{statusConfig.label}</Badge>
         </header>
 
+        {draft.pausedFromOrderId && <ResumeOrderPanel draft={draft} />}
+
         <GlassCard className="p-5">
           <h2 className="mb-3 text-sm font-semibold">History</h2>
           <RevisionTimeline revisions={draft.revisions ?? []} />
         </GlassCard>
 
-        <DraftActions
-          draft={draft}
-          viewerParty={viewerParty}
-          // Revise reopens the blueprint wizard pre-filled from this
-          // draft so the reviser edits the actual spec; the wizard
-          // submits the edit back as a new revision.
-          onReviseClick={() =>
-            router.push(`/blueprint?reviseDraft=${draft.id}`)
-          }
-          onChanged={() => {
-            void refetch();
-          }}
-        />
+        {/* The standard accept / convert / withdraw / decline actions only
+            apply to a normal draft. A paused-from-order draft uses
+            ResumeOrderPanel above instead; showing both would be confusing
+            because "convert" on a paused draft creates a duplicate order. */}
+        {!draft.pausedFromOrderId && (
+          <DraftActions
+            draft={draft}
+            viewerParty={viewerParty}
+            onReviseClick={() =>
+              router.push(`/blueprint?reviseDraft=${draft.id}`)
+            }
+            onChanged={() => {
+              void refetch();
+            }}
+          />
+        )}
       </div>
     </AppShell>
   );

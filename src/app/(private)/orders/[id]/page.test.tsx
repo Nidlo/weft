@@ -14,6 +14,7 @@ vi.mock("@/lib/hooks/use-orders", () => ({
   useConfirmOrder: () => ({ confirmOrder: vi.fn(), loading: false }),
   useCancelOrder: () => ({ cancelOrder: vi.fn(), loading: false }),
   useConfirmDelivery: () => ({ confirmDelivery: vi.fn(), loading: false }),
+  usePauseOrder: () => ({ pauseOrder: vi.fn(), loading: false }),
   useUpdateOrderStatus: () => ({
     updateOrderStatus: vi.fn(),
     loading: false,

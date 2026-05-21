@@ -15,6 +15,7 @@ export const MY_BLUEPRINT_DRAFTS = gql`
       status
       currentTurn
       convertedOrderId
+      pausedFromOrderId
       createdAt
       updatedAt
       client {
@@ -48,6 +49,7 @@ export const BLUEPRINT_DRAFT_DETAIL = gql`
       status
       currentTurn
       convertedOrderId
+      pausedFromOrderId
       createdAt
       updatedAt
       client {
@@ -63,6 +65,10 @@ export const BLUEPRINT_DRAFT_DETAIL = gql`
         fullName
       }
       convertedOrder {
+        id
+        status
+      }
+      pausedFromOrder {
         id
         status
       }
