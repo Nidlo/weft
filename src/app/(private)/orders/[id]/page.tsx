@@ -13,6 +13,7 @@ import {
   FileText,
   ImageIcon,
   MessageSquare,
+  PauseCircle,
   Ruler,
   Star,
   User,
@@ -26,6 +27,7 @@ import {
   useConfirmDelivery,
   useConfirmOrder,
   useOrder,
+  usePauseOrder,
   useUpdateOrderStatus,
 } from "@/lib/hooks/use-orders";
 import { useStartConversation } from "@/lib/hooks/use-messages";
@@ -88,11 +90,14 @@ export default function OrderDetailPage({
   const { cancelOrder, loading: cancelling } = useCancelOrder();
   const { confirmDelivery, loading: delivering } = useConfirmDelivery();
   const { updateOrderStatus, loading: updating } = useUpdateOrderStatus();
+  const { pauseOrder, loading: pausing } = usePauseOrder();
   const { startConversation, loading: startingChat } = useStartConversation();
 
   const [cancelReasonCategory, setCancelReasonCategory] = useState("");
   const [cancelReasonNotes, setCancelReasonNotes] = useState("");
   const [showCancel, setShowCancel] = useState(false);
+  const [showPause, setShowPause] = useState(false);
+  const [pauseReason, setPauseReason] = useState("");
   const [updateNotes, setUpdateNotes] = useState("");
   const [showUpdate, setShowUpdate] = useState(false);
   // Deep-link from the global PendingReviewsDialog: /orders/:id?review=1
@@ -201,6 +206,23 @@ export default function OrderDetailPage({
     setCancelReasonNotes("");
     refetch();
   };
+
+  const handlePause = async () => {
+    const trimmed = pauseReason.trim();
+    if (!trimmed) return;
+    const draft = await pauseOrder(order.id, trimmed);
+    setShowPause(false);
+    setPauseReason("");
+    if (draft) {
+      router.push(`/drafts/${draft.id}`);
+    } else {
+      refetch();
+    }
+  };
+
+  const canPause =
+    (isClient || isDesigner) &&
+    (order.status === "confirmed" || order.status === "fabric_ready");
 
   const runStatusUpdate = async (acceptUnpaidDeposit: boolean) => {
     if (!nextStage) return;
@@ -535,7 +557,66 @@ export default function OrderDetailPage({
                     </Button>
                   )}
 
-                {!showCancel ? (
+                {canPause && !showCancel && !showPause && (
+                  <Button
+                    variant="ghost"
+                    size="lg"
+                    className="gap-1.5"
+                    onClick={() => setShowPause(true)}
+                  >
+                    <PauseCircle className="h-4 w-4" aria-hidden />
+                    Pause order
+                  </Button>
+                )}
+
+                {showPause && (
+                  <GlassCard variant="solid" className="w-full p-5">
+                    <div className="flex items-center gap-2 text-sm font-semibold">
+                      <PauseCircle className="h-4 w-4" aria-hidden />
+                      Pause this order?
+                    </div>
+                    <p className="text-muted-foreground mt-1.5 text-xs">
+                      The order parks back into a Blueprint Draft so you and{" "}
+                      {otherPartyName} can renegotiate before resuming. The
+                      deposit and history stay with this same order. Resume from
+                      the draft when you are ready, with a fresh deadline.
+                    </p>
+                    <Label className="mt-3 text-sm">
+                      Why are you pausing? (required)
+                    </Label>
+                    <Textarea
+                      placeholder="e.g. Client needs to push the wedding by a month"
+                      value={pauseReason}
+                      onChange={(e) => setPauseReason(e.target.value)}
+                      rows={3}
+                      className="mt-2"
+                    />
+                    <div className="mt-3 flex gap-2">
+                      <Button
+                        variant="luxe"
+                        size="lg"
+                        onClick={handlePause}
+                        disabled={!pauseReason.trim()}
+                        loading={pausing}
+                        loadingLabel="Pausing..."
+                      >
+                        Confirm pause
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="lg"
+                        onClick={() => {
+                          setShowPause(false);
+                          setPauseReason("");
+                        }}
+                      >
+                        Never mind
+                      </Button>
+                    </div>
+                  </GlassCard>
+                )}
+
+                {!showCancel && !showPause ? (
                   <Button
                     variant="ghost"
                     size="lg"
@@ -545,7 +626,7 @@ export default function OrderDetailPage({
                   >
                     Cancel order
                   </Button>
-                ) : (
+                ) : showCancel ? (
                   <GlassCard
                     variant="solid"
                     className="border-status-error-soft w-full p-5"
@@ -619,7 +700,7 @@ export default function OrderDetailPage({
                       </Button>
                     </div>
                   </GlassCard>
-                )}
+                ) : null}
               </>
             )}
           </div>

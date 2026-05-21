@@ -135,6 +135,41 @@ export const CANCEL_ORDER = gql`
   }
 `;
 
+export const PAUSE_ORDER = gql`
+  mutation PauseOrder($orderId: ID!, $reason: String!) {
+    pauseOrder(orderId: $orderId, reason: $reason) {
+      id
+      initiatorId
+      initiatorRole
+      clientId
+      designerId
+      blueprint
+      budgetMin
+      budgetMax
+      proposedDeadline
+      status
+      currentTurn
+      convertedOrderId
+      pausedFromOrderId
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
+export const RESUME_ORDER = gql`
+  mutation ResumeOrder($input: ResumeOrderInput!) {
+    resumeOrder(input: $input) {
+      id
+      status
+      deadline
+      blueprint
+      budgetMin
+      budgetMax
+    }
+  }
+`;
+
 export const CONFIRM_DELIVERY = gql`
   mutation ConfirmDelivery($orderId: ID!) {
     confirmDelivery(orderId: $orderId) {

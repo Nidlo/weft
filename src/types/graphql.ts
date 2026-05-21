@@ -859,6 +859,24 @@ export interface ConfirmDeliveryData {
   confirmDelivery: GqlOrder;
 }
 
+export interface PauseOrderData {
+  pauseOrder: GqlBlueprintDraft;
+}
+
+export interface ResumeOrderInput {
+  orderId: string;
+  /** ISO 8601 date string (Y-m-d). Must be in the future. */
+  deadline: string;
+  blueprint?: BlueprintData;
+  budgetMin?: number;
+  budgetMax?: number;
+  note?: string;
+}
+
+export interface ResumeOrderData {
+  resumeOrder: GqlOrder;
+}
+
 export interface AddItemInput {
   orderId: string;
   itemType?: string;
@@ -1502,12 +1520,14 @@ export interface GqlBlueprintDraft {
   status: BlueprintDraftStatus;
   currentTurn: DraftParty;
   convertedOrderId: string | null;
+  pausedFromOrderId: string | null;
   createdAt: string;
   updatedAt: string;
   client?: GqlUser | null;
   designer?: GqlUser | null;
   initiator?: GqlUser | null;
   convertedOrder?: { id: string; status: string } | null;
+  pausedFromOrder?: { id: string; status: string } | null;
   revisions?: GqlBlueprintDraftRevision[];
 }
 

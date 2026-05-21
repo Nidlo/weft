@@ -24,6 +24,7 @@ function makeDraft(
     status: "shared",
     currentTurn: "designer",
     convertedOrderId: null,
+    pausedFromOrderId: null,
     createdAt: "2026-05-16T00:00:00Z",
     updatedAt: "2026-05-16T00:00:00Z",
     client: { id: "c1", fullName: "Ama Client" } as GqlBlueprintDraft["client"],
@@ -70,5 +71,20 @@ describe("DraftCard", () => {
       />
     );
     expect(screen.getByText(/designer pitch/i)).toBeInTheDocument();
+  });
+
+  it("shows the 'Paused from order' badge when the draft was born from a pause", () => {
+    render(
+      <DraftCard
+        draft={makeDraft({ pausedFromOrderId: "o-abc" })}
+        viewAs="client"
+      />
+    );
+    expect(screen.getByText(/paused from order/i)).toBeInTheDocument();
+  });
+
+  it("does not show the 'Paused from order' badge for a normal draft", () => {
+    render(<DraftCard draft={makeDraft()} viewAs="client" />);
+    expect(screen.queryByText(/paused from order/i)).not.toBeInTheDocument();
   });
 });

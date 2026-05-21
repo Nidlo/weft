@@ -13,6 +13,7 @@ const DRAFT_FIELDS = `
   status
   currentTurn
   convertedOrderId
+  pausedFromOrderId
   createdAt
   updatedAt
 `;
