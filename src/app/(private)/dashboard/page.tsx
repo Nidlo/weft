@@ -27,6 +27,7 @@ import { Compass, Sparkles } from "lucide-react";
 import { useOrders } from "@/lib/hooks/use-orders";
 import { OrderCard } from "@/components/order/order-card";
 import { ShareButtons } from "@/components/shared/share-buttons";
+import { DesignerEarningsPanel } from "@/components/earnings/designer-earnings-panel";
 import { ACTIVE_STATUSES } from "@/lib/utils/order";
 import { cn } from "@/lib/utils";
 import type { User as AuthUser } from "@/lib/stores/auth";
@@ -224,6 +225,9 @@ function DesignerDashboard({ user }: { user: AuthUser }) {
           }
         />
       </div>
+
+      {/* Earnings panel */}
+      <DesignerEarningsPanel />
 
       {/* Profile completeness */}
       <section>
