@@ -13,6 +13,8 @@ import { Button } from "@/components/ui/button";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { ImageEditor } from "@/components/shared/image-editor";
+import { useImageEditor } from "@/lib/hooks/use-image-editor";
 
 const MAX_IMAGES = 5;
 const MAX_SIZE_MB = 10;
@@ -27,6 +29,7 @@ export function StepReferenceImages() {
   const [uploadReferenceImage] = useMutation<UploadReferenceImageData>(
     UPLOAD_REFERENCE_IMAGE
   );
+  const editor = useImageEditor();
 
   const handleFiles = useCallback(
     async (files: FileList | null) => {
@@ -58,10 +61,22 @@ export function StepReferenceImages() {
 
       if (validFiles.length === 0) return;
 
+      // Editor pass: crop/rotate each file before it goes to the server.
+      const editedFiles: File[] = [];
+      for (const file of validFiles) {
+        const edited = await editor.openEditor(file);
+        if (edited === null) {
+          if (editedFiles.length === 0) return;
+          break;
+        }
+        editedFiles.push(edited);
+      }
+      if (editedFiles.length === 0) return;
+
       setUploading(true);
       const newImages: ReferenceImage[] = [];
 
-      for (const file of validFiles) {
+      for (const file of editedFiles) {
         try {
           const { data } = await uploadReferenceImage({
             variables: { file },
@@ -84,7 +99,7 @@ export function StepReferenceImages() {
       }
       setUploading(false);
     },
-    [referenceImages, setField, uploadReferenceImage]
+    [referenceImages, setField, uploadReferenceImage, editor]
   );
 
   const handleRemove = (index: number) => {
@@ -224,6 +239,14 @@ export function StepReferenceImages() {
         </span>
         <span>/ {MAX_IMAGES} images</span>
       </p>
+
+      <ImageEditor
+        file={editor.state.file}
+        aspect={editor.state.aspect}
+        onConfirm={editor.onConfirm}
+        onSkip={editor.onSkip}
+        onCancel={editor.onCancel}
+      />
     </div>
   );
 }
