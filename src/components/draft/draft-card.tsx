@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Clock } from "lucide-react";
+import { ArrowRight, Clock, PauseCircle } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { GlassCard } from "@/components/ui/glass-card";
@@ -22,6 +22,7 @@ export function DraftCard({ draft, viewAs }: DraftCardProps) {
   const isYourTurn =
     ["draft", "shared", "revised"].includes(draft.status) &&
     draft.currentTurn === viewAs;
+  const isPausedFromOrder = draft.pausedFromOrderId !== null;
 
   return (
     <Link
@@ -42,6 +43,12 @@ export function DraftCard({ draft, viewAs }: DraftCardProps) {
               <p className="text-muted-foreground text-sm">
                 Budget up to {formatPesewas(draft.budgetMax)}
               </p>
+            )}
+            {isPausedFromOrder && (
+              <span className="text-muted-foreground inline-flex items-center gap-1 text-xs font-medium">
+                <PauseCircle className="size-3" aria-hidden />
+                Paused from order
+              </span>
             )}
           </div>
           <div className="flex flex-col items-end gap-2">

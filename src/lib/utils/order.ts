@@ -8,7 +8,24 @@ export type OrderStatusKey =
   | "ready"
   | "delivered"
   | "cancelled"
-  | "declined";
+  | "declined"
+  | "paused";
+
+/**
+ * Statuses where the order can be parked back into a Blueprint Draft.
+ * Limited to before any fabric cut so the work hasn't begun yet on
+ * THIS order's measurements.
+ */
+export const PAUSABLE_STATUSES: OrderStatusKey[] = [
+  "confirmed",
+  "fabric_ready",
+];
+
+export function isPausableStatus(status: string | null | undefined): boolean {
+  return (
+    status != null && (PAUSABLE_STATUSES as readonly string[]).includes(status)
+  );
+}
 
 export const ORDER_STATUS_CONFIG: Record<
   OrderStatusKey,
@@ -42,6 +59,11 @@ export const ORDER_STATUS_CONFIG: Record<
   },
   declined: {
     label: "Declined",
+    color: "text-muted-foreground",
+    bgColor: "bg-muted",
+  },
+  paused: {
+    label: "Paused",
     color: "text-muted-foreground",
     bgColor: "bg-muted",
   },

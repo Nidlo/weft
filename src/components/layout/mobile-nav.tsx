@@ -3,39 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
-import {
-  Home,
-  Search,
-  MessageSquare,
-  User,
-  ClipboardList,
-  PencilRuler,
-} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/lib/stores/auth";
 import { useMessagesStore } from "@/lib/stores/messages";
-
-const clientNavItems = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/search", label: "Search", icon: Search },
-  { href: "/orders", label: "Orders", icon: ClipboardList },
-  { href: "/drafts", label: "Drafts", icon: PencilRuler },
-  { href: "/messages", label: "Messages", icon: MessageSquare },
-  { href: "/profile", label: "Profile", icon: User },
-];
-
-// Earnings lives under Profile (Settings → Earnings) - it's a personal
-// report, not a core feature on its own, and the legal copy says Nidlo
-// doesn't operate a wallet. Designers and clients share the same nav
-// shape; Profile is the entry point to anything role-specific.
-const designerNavItems = [
-  { href: "/dashboard", label: "Dashboard", icon: Home },
-  { href: "/orders", label: "Orders", icon: ClipboardList },
-  { href: "/drafts", label: "Drafts", icon: PencilRuler },
-  { href: "/messages", label: "Messages", icon: MessageSquare },
-  { href: "/profile", label: "Profile", icon: User },
-];
+import { navItemsForUser } from "@/lib/nav/primary-nav";
 
 export function MobileNav() {
   const pathname = usePathname();
@@ -43,7 +15,7 @@ export function MobileNav() {
   const unreadCount = useMessagesStore((s) => s.unreadCount);
   const reduced = useReducedMotion();
 
-  const navItems = user?.isDesigner ? designerNavItems : clientNavItems;
+  const navItems = navItemsForUser(user?.isDesigner);
 
   return (
     <nav

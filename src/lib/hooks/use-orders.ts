@@ -18,12 +18,15 @@ import {
   UPDATE_ORDER_STATUS,
   CANCEL_ORDER,
   CONFIRM_DELIVERY,
+  PAUSE_ORDER,
+  RESUME_ORDER,
   ADD_ITEM,
   TOGGLE_PURCHASED,
   REMOVE_ITEM,
   SET_ORDER_GARMENT_EASE,
   CLEAR_ORDER_GARMENT_EASE,
 } from "@/lib/graphql/mutations/order";
+import { MY_BLUEPRINT_DRAFTS } from "@/lib/graphql/queries/blueprint-draft";
 import type {
   MyOrdersData,
   OrderDetailData,
@@ -35,6 +38,9 @@ import type {
   UpdateOrderStatusInput,
   CancelOrderData,
   ConfirmDeliveryData,
+  PauseOrderData,
+  ResumeOrderData,
+  ResumeOrderInput,
   AddItemData,
   AddItemInput,
   TogglePurchasedData,
@@ -162,6 +168,38 @@ export function useCancelOrder() {
   };
 
   return { cancelOrder, loading, error };
+}
+
+export function usePauseOrder() {
+  const [mutate, { loading, error }] = useMutation<PauseOrderData>(
+    PAUSE_ORDER,
+    {
+      refetchQueries: [{ query: MY_ORDERS }, { query: MY_BLUEPRINT_DRAFTS }],
+    }
+  );
+
+  const pauseOrder = async (orderId: string, reason: string) => {
+    const result = await mutate({ variables: { orderId, reason } });
+    return result.data?.pauseOrder ?? null;
+  };
+
+  return { pauseOrder, loading, error };
+}
+
+export function useResumeOrder() {
+  const [mutate, { loading, error }] = useMutation<ResumeOrderData>(
+    RESUME_ORDER,
+    {
+      refetchQueries: [{ query: MY_ORDERS }, { query: MY_BLUEPRINT_DRAFTS }],
+    }
+  );
+
+  const resumeOrder = async (input: ResumeOrderInput) => {
+    const result = await mutate({ variables: { input } });
+    return result.data?.resumeOrder ?? null;
+  };
+
+  return { resumeOrder, loading, error };
 }
 
 export function useConfirmDelivery() {
