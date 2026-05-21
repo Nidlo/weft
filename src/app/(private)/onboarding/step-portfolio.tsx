@@ -16,6 +16,8 @@ import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { useAddPortfolioImage } from "@/lib/hooks/use-profile-mutations";
 import { cn } from "@/lib/utils";
+import { ImageEditor } from "@/components/shared/image-editor";
+import { useImageEditor } from "@/lib/hooks/use-image-editor";
 
 interface UploadedImage {
   url: string;
@@ -40,6 +42,7 @@ export function StepPortfolio() {
   const [dragOver, setDragOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const { addImage } = useAddPortfolioImage();
+  const editor = useImageEditor();
 
   const uploadOne = useCallback(
     async (
@@ -106,13 +109,18 @@ export function StepPortfolio() {
             continue;
           }
 
-          const result = await uploadOne(file);
+          // Editor pass before upload. Cancel aborts the remaining
+          // queue so a back-out doesn't surprise-upload later files.
+          const edited = await editor.openEditor(file);
+          if (edited === null) break;
+
+          const result = await uploadOne(edited);
           if (!result.ok) {
             setFailed((prev) => [
               ...prev,
               {
                 id: `${file.name}-${Date.now()}-${Math.random()}`,
-                file,
+                file: edited,
                 reason: result.reason,
               },
             ]);
@@ -123,7 +131,7 @@ export function StepPortfolio() {
         if (inputRef.current) inputRef.current.value = "";
       }
     },
-    [images.length, uploadOne]
+    [images.length, uploadOne, editor]
   );
 
   const handleRetry = useCallback(
@@ -313,6 +321,14 @@ export function StepPortfolio() {
           </div>
         </div>
       </GlassCard>
+
+      <ImageEditor
+        file={editor.state.file}
+        aspect={editor.state.aspect}
+        onConfirm={editor.onConfirm}
+        onSkip={editor.onSkip}
+        onCancel={editor.onCancel}
+      />
     </div>
   );
 }

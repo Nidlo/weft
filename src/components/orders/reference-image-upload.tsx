@@ -8,6 +8,8 @@ import type { UploadReferenceImageData } from "@/types/graphql";
 import { Button } from "@/components/ui/button";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
+import { ImageEditor } from "@/components/shared/image-editor";
+import { useImageEditor } from "@/lib/hooks/use-image-editor";
 
 const MAX_IMAGES = 5;
 const MAX_SIZE_MB = 10;
@@ -38,6 +40,7 @@ export function ReferenceImageUpload({
     UPLOAD_REFERENCE_IMAGE
   );
   const ids = publicIds ?? [];
+  const editor = useImageEditor();
 
   const handleFiles = useCallback(
     async (files: FileList | null) => {
@@ -65,11 +68,26 @@ export function ReferenceImageUpload({
 
       if (validFiles.length === 0) return;
 
+      // Walk each picked file through the editor first. Cancel aborts
+      // the whole remaining batch so a user backing out doesn't get a
+      // surprise upload from later queued images.
+      const editedFiles: File[] = [];
+      for (const file of validFiles) {
+        const edited = await editor.openEditor(file);
+        if (edited === null) {
+          if (editedFiles.length === 0) return;
+          break;
+        }
+        editedFiles.push(edited);
+      }
+
+      if (editedFiles.length === 0) return;
+
       setUploading(true);
       const newUrls: string[] = [];
       const newIds: string[] = [];
 
-      for (const file of validFiles) {
+      for (const file of editedFiles) {
         try {
           const { data } = await uploadMutation({ variables: { file } });
           if (data?.uploadReferenceImage) {
@@ -87,7 +105,7 @@ export function ReferenceImageUpload({
       }
       setUploading(false);
     },
-    [images, ids, onChange, onPublicIdsChange, uploadMutation]
+    [images, ids, onChange, onPublicIdsChange, uploadMutation, editor]
   );
 
   const handleRemove = (index: number) => {
@@ -170,6 +188,13 @@ export function ReferenceImageUpload({
           )}
         </div>
       )}
+      <ImageEditor
+        file={editor.state.file}
+        aspect={editor.state.aspect}
+        onConfirm={editor.onConfirm}
+        onSkip={editor.onSkip}
+        onCancel={editor.onCancel}
+      />
     </div>
   );
 }

@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { UPLOAD_REFERENCE_IMAGE } from "@/lib/graphql/mutations/order";
 import type { UploadReferenceImageData } from "@/types/graphql";
 import { cn } from "@/lib/utils";
+import { ImageEditor } from "@/components/shared/image-editor";
+import { useImageEditor } from "@/lib/hooks/use-image-editor";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
@@ -31,6 +33,7 @@ export function ChatInput({ onSend, sending }: ChatInputProps) {
   const [uploadImage] = useMutation<UploadReferenceImageData>(
     UPLOAD_REFERENCE_IMAGE
   );
+  const editor = useImageEditor();
 
   const handleSend = async () => {
     const body = text.trim();
@@ -57,9 +60,10 @@ export function ChatInput({ onSend, sending }: ChatInputProps) {
     }
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (fileRef.current) fileRef.current.value = "";
 
     if (file.size > MAX_FILE_SIZE) {
       toast.error("Image must be under 5MB.");
@@ -71,10 +75,12 @@ export function ChatInput({ onSend, sending }: ChatInputProps) {
       return;
     }
 
-    const previewUrl = URL.createObjectURL(file);
-    setPendingImage({ file, previewUrl });
+    const edited = await editor.openEditor(file);
+    if (edited === null) return;
+
+    const previewUrl = URL.createObjectURL(edited);
+    setPendingImage({ file: edited, previewUrl });
     setCaption("");
-    if (fileRef.current) fileRef.current.value = "";
   };
 
   const handleCancelImage = () => {
@@ -107,107 +113,124 @@ export function ChatInput({ onSend, sending }: ChatInputProps) {
 
   const disabled = sending || uploading;
 
+  const editorPortal = (
+    <ImageEditor
+      file={editor.state.file}
+      aspect={editor.state.aspect}
+      onConfirm={editor.onConfirm}
+      onSkip={editor.onSkip}
+      onCancel={editor.onCancel}
+    />
+  );
+
   // Image preview mode - Telegram-style preview with caption input
   if (pendingImage) {
     return (
-      <div className="border-border/60 bg-background/70 supports-backdrop-filter:bg-background/55 border-t backdrop-blur-xl backdrop-saturate-150">
-        <div className="px-3 pt-3 sm:px-4">
-          <div className="relative inline-block">
-            {/* Object-URL preview can't be served by next/image's optimiser. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={pendingImage.previewUrl}
-              alt="Preview"
-              className="ring-border max-h-48 rounded-2xl object-contain ring-1"
+      <>
+        {editorPortal}
+        <div className="border-border/60 bg-background/70 supports-backdrop-filter:bg-background/55 border-t backdrop-blur-xl backdrop-saturate-150">
+          <div className="px-3 pt-3 sm:px-4">
+            <div className="relative inline-block">
+              {/* Object-URL preview can't be served by next/image's optimiser. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={pendingImage.previewUrl}
+                alt="Preview"
+                className="ring-border max-h-48 rounded-2xl object-contain ring-1"
+              />
+              {uploading && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-2xl bg-black/55 text-white backdrop-blur-sm"
+                >
+                  <Loader2 className="h-6 w-6 animate-spin" aria-hidden />
+                  <span className="text-[11px] font-semibold tracking-[0.16em] uppercase">
+                    Uploading...
+                  </span>
+                </div>
+              )}
+              {!uploading && (
+                <Button
+                  variant="secondary"
+                  size="icon-sm"
+                  aria-label="Remove attached image"
+                  className="ring-background absolute -top-2 -right-2 size-7 rounded-full shadow-(--shadow-2) ring-2"
+                  onClick={handleCancelImage}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </Button>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 p-3 sm:p-4">
+            <Input
+              placeholder="Add a caption..."
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              onKeyDown={handleKeyDown}
+              disabled={disabled}
+              className="bg-card h-11 flex-1 rounded-full px-4"
+              autoFocus
             />
-            {uploading && (
-              <div
-                role="status"
-                aria-live="polite"
-                className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-2xl bg-black/55 text-white backdrop-blur-sm"
-              >
-                <Loader2 className="h-6 w-6 animate-spin" aria-hidden />
-                <span className="text-[11px] font-semibold tracking-[0.16em] uppercase">
-                  Uploading...
-                </span>
-              </div>
-            )}
-            {!uploading && (
-              <Button
-                variant="secondary"
-                size="icon-sm"
-                aria-label="Remove attached image"
-                className="ring-background absolute -top-2 -right-2 size-7 rounded-full shadow-(--shadow-2) ring-2"
-                onClick={handleCancelImage}
-              >
-                <X className="h-3.5 w-3.5" />
-              </Button>
-            )}
+            <SendButton
+              disabled={disabled}
+              loading={uploading}
+              onClick={handleSendImage}
+              ready
+              label="Send photo"
+            />
           </div>
         </div>
-        <div className="flex items-center gap-2 p-3 sm:p-4">
-          <Input
-            placeholder="Add a caption..."
-            value={caption}
-            onChange={(e) => setCaption(e.target.value)}
-            onKeyDown={handleKeyDown}
-            disabled={disabled}
-            className="bg-card h-11 flex-1 rounded-full px-4"
-            autoFocus
-          />
-          <SendButton
-            disabled={disabled}
-            loading={uploading}
-            onClick={handleSendImage}
-            ready
-            label="Send photo"
-          />
-        </div>
-      </div>
+      </>
     );
   }
 
   const isReady = text.trim().length > 0 && !disabled;
 
   return (
-    <div className="border-border/60 bg-background/70 supports-backdrop-filter:bg-background/55 flex items-center gap-2 border-t p-3 backdrop-blur-xl backdrop-saturate-150 sm:p-4">
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleFileChange}
-      />
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        onClick={() => fileRef.current?.click()}
-        disabled={disabled}
-        title="Attach photo"
-        aria-label="Attach photo"
-        className="text-muted-foreground hover:text-copper shrink-0"
-      >
-        <ImagePlus className="h-5 w-5" />
-      </Button>
+    <>
+      {editorPortal}
+      <div className="border-border/60 bg-background/70 supports-backdrop-filter:bg-background/55 flex items-center gap-2 border-t p-3 backdrop-blur-xl backdrop-saturate-150 sm:p-4">
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          aria-label="Attach photo"
+          className="hidden"
+          onChange={handleFileChange}
+        />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={() => fileRef.current?.click()}
+          disabled={disabled}
+          title="Attach photo"
+          aria-label="Attach photo"
+          className="text-muted-foreground hover:text-copper shrink-0"
+        >
+          <ImagePlus className="h-5 w-5" />
+        </Button>
 
-      <Input
-        placeholder="Type a message..."
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={handleKeyDown}
-        disabled={disabled}
-        className="bg-card h-11 flex-1 rounded-full px-4"
-      />
+        <Input
+          placeholder="Type a message..."
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={handleKeyDown}
+          disabled={disabled}
+          className="bg-card h-11 flex-1 rounded-full px-4"
+        />
 
-      <SendButton
-        disabled={disabled || !text.trim()}
-        loading={!!sending}
-        onClick={handleSend}
-        ready={isReady}
-        label="Send message"
-      />
-    </div>
+        <SendButton
+          disabled={disabled || !text.trim()}
+          loading={!!sending}
+          onClick={handleSend}
+          ready={isReady}
+          label="Send message"
+        />
+      </div>
+    </>
   );
 }
 
