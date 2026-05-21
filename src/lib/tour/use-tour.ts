@@ -7,6 +7,13 @@ import type { TourId, TourOutcome, TourProgress } from "./types";
 interface TourState {
   /** Per-user progress mirror, hydrated once when the provider mounts. */
   progress: TourProgress;
+  /**
+   * Set true after the first `hydrate()` call. Until then, `start()`
+   * no-ops for auto-fires - otherwise the auto-fire races the Me probe
+   * and re-runs the tour on every reload because `progress` is still
+   * its initial `{}`. (Manual replay via { force: true } bypasses.)
+   */
+  hydrated: boolean;
   /** Currently-running tour, if any. */
   activeTour: TourId | null;
   /** 0-indexed step within the active tour. */
@@ -36,16 +43,21 @@ interface TourState {
 
 export const useTourStore = create<TourState>((set) => ({
   progress: {},
+  hydrated: false,
   activeTour: null,
   step: 0,
 
-  hydrate: (progress) => set({ progress }),
+  hydrate: (progress) => set({ progress, hydrated: true }),
 
   start: (tourId, options) =>
     set((state) => {
-      if (!options?.force && state.progress[tourId]) {
-        return state;
-      }
+      // Auto-fires wait for server progress to land. Without this gate
+      // the tour races the Me probe and replays after every reload,
+      // because `progress[tourId]` is still undefined at first paint
+      // even when the server has it as "skipped" or "completed".
+      // Manual replays (ReplayMenu) pass force:true and skip the gate.
+      if (!options?.force && !state.hydrated) return state;
+      if (!options?.force && state.progress[tourId]) return state;
       return { activeTour: tourId, step: 0 };
     }),
 
