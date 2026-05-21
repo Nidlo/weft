@@ -30,6 +30,23 @@ export const DESIGNER_REVIEWS = gql`
   }
 `;
 
+export const PENDING_REVIEWS = gql`
+  query PendingReviews {
+    pendingReviews {
+      id
+      deliveredAt
+      designer {
+        id
+        fullName
+        designerProfile {
+          displayName
+          slug
+        }
+      }
+    }
+  }
+`;
+
 export const RATING_BREAKDOWN = gql`
   query RatingBreakdown($designerId: ID!) {
     ratingBreakdown(designerId: $designerId) {
