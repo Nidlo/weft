@@ -3,6 +3,7 @@
 import { Header } from "./header";
 import { MobileNav } from "./mobile-nav";
 import { TermsReacceptDialog } from "@/components/legal/terms-reaccept-dialog";
+import { PendingReviewsDialog } from "@/components/reviews/pending-reviews-dialog";
 import { useAuthStore } from "@/lib/stores/auth";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +36,7 @@ export function AppShell({ children, bare = false }: AppShellProps) {
       </main>
       {showMobileNav && <MobileNav />}
       {showMobileNav && <TermsReacceptDialog />}
+      {showMobileNav && <PendingReviewsDialog />}
     </div>
   );
 }
