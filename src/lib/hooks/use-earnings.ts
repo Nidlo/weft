@@ -11,6 +11,7 @@ import {
 import {
   MY_WALLET_ACCOUNTS,
   MY_EARNINGS_SUMMARY,
+  DESIGNER_EARNINGS_DASHBOARD,
 } from "@/lib/graphql/queries/earnings";
 import type {
   ResolveMomoAccountData,
@@ -19,6 +20,7 @@ import type {
   RemoveWalletAccountData,
   MyWalletAccountsData,
   MyEarningsSummaryData,
+  DesignerEarningsDashboardData,
   MomoNetworkValue,
 } from "@/types/graphql";
 
@@ -121,6 +123,23 @@ export function useEarningsSummary(from?: Date, to?: Date) {
 
   return {
     summary: data?.myEarningsSummary ?? null,
+    loading,
+    error,
+    refetch,
+  };
+}
+
+// Dashboard panel: three windows + the 5 most-recent payouts in one
+// round-trip. Used by the designer dashboard for an at-a-glance
+// earnings strip; the full filterable report still lives on /earnings.
+export function useDesignerEarningsDashboard() {
+  const { data, loading, error, refetch } =
+    useQuery<DesignerEarningsDashboardData>(DESIGNER_EARNINGS_DASHBOARD, {
+      fetchPolicy: "cache-and-network",
+    });
+
+  return {
+    dashboard: data?.designerEarningsDashboard ?? null,
     loading,
     error,
     refetch,
