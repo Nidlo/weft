@@ -121,7 +121,7 @@ export function PaymentSection({
         {/* Summary grid */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <p className="text-muted-foreground text-xs">Deposit (50%)</p>
+            <p className="text-muted-foreground text-xs">Deposit</p>
             <p className="text-sm font-semibold">
               {formatPesewas(depositAmount)}
             </p>
@@ -140,7 +140,7 @@ export function PaymentSection({
             )}
           </div>
           <div>
-            <p className="text-muted-foreground text-xs">Balance (50%)</p>
+            <p className="text-muted-foreground text-xs">Balance</p>
             <p className="text-sm font-semibold">
               {formatPesewas(balanceAmount)}
             </p>
