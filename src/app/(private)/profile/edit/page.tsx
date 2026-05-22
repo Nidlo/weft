@@ -276,10 +276,11 @@ export default function ProfileEditPage() {
     reason: string;
   }
   const [portfolioFailed, setPortfolioFailed] = useState<FailedUpload[]>([]);
-  // Two editor instances - avatar is square-locked (the existing avatar
-  // UX assumes 1:1), portfolio is free-crop. Both share the same modal
-  // component; the hook just tracks state independently.
-  const avatarEditor = useImageEditor({ aspect: 1 });
+  // Two editor instances so avatar + portfolio uploads don't share
+  // state. Both are free-crop: forcing 1:1 on avatars frustrated
+  // designers who wanted to ship the full photo as-is. The avatar UI
+  // components use object-cover so any aspect renders fine.
+  const avatarEditor = useImageEditor();
   const portfolioEditor = useImageEditor();
 
   if (user && user.id !== seededFromUserId) {
@@ -1728,14 +1729,12 @@ export default function ProfileEditPage() {
 
       <ImageEditor
         file={avatarEditor.state.file}
-        aspect={avatarEditor.state.aspect}
         onConfirm={avatarEditor.onConfirm}
         onSkip={avatarEditor.onSkip}
         onCancel={avatarEditor.onCancel}
       />
       <ImageEditor
         file={portfolioEditor.state.file}
-        aspect={portfolioEditor.state.aspect}
         onConfirm={portfolioEditor.onConfirm}
         onSkip={portfolioEditor.onSkip}
         onCancel={portfolioEditor.onCancel}

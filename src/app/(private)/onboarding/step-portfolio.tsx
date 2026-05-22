@@ -324,7 +324,6 @@ export function StepPortfolio() {
 
       <ImageEditor
         file={editor.state.file}
-        aspect={editor.state.aspect}
         onConfirm={editor.onConfirm}
         onSkip={editor.onSkip}
         onCancel={editor.onCancel}

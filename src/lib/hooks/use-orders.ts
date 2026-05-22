@@ -8,6 +8,7 @@ import {
   ORDER_PROFIT_SUMMARY,
   SEARCH_CLIENTS,
   CLIENT_MEASUREMENTS,
+  PAYMENT_LINK_BY_TOKEN,
 } from "@/lib/graphql/queries/order";
 import {
   CREATE_INTERNAL_ORDER,
@@ -25,6 +26,9 @@ import {
   REMOVE_ITEM,
   SET_ORDER_GARMENT_EASE,
   CLEAR_ORDER_GARMENT_EASE,
+  SET_PAYMENT_SCHEDULE,
+  CREATE_PAYMENT_LINK,
+  REVOKE_PAYMENT_LINK,
 } from "@/lib/graphql/mutations/order";
 import { MY_BLUEPRINT_DRAFTS } from "@/lib/graphql/queries/blueprint-draft";
 import type {
@@ -55,6 +59,12 @@ import type {
   SetOrderGarmentEaseData,
   SetOrderGarmentEaseInput,
   ClearOrderGarmentEaseData,
+  SetPaymentScheduleData,
+  SetPaymentScheduleInput,
+  CreatePaymentLinkData,
+  CreatePaymentLinkInput,
+  RevokePaymentLinkData,
+  PaymentLinkByTokenData,
 } from "@/types/graphql";
 
 export function useOrders(status?: string, first = 20, page = 1) {
@@ -471,5 +481,77 @@ export function useSearchClients() {
     searchClients,
     results: data?.searchClients ?? [],
     loading,
+  };
+}
+
+export function useSetPaymentSchedule(orderId: string | null) {
+  const [mutate, { loading, error }] = useMutation<SetPaymentScheduleData>(
+    SET_PAYMENT_SCHEDULE,
+    {
+      refetchQueries: orderId
+        ? [{ query: GET_ORDER, variables: { id: orderId } }]
+        : [],
+    }
+  );
+
+  const setPaymentSchedule = async (input: SetPaymentScheduleInput) => {
+    const result = await mutate({ variables: { input } });
+    return result.data?.setPaymentSchedule ?? null;
+  };
+
+  return { setPaymentSchedule, loading, error };
+}
+
+export function useCreatePaymentLink(orderId: string | null) {
+  const [mutate, { loading, error }] = useMutation<CreatePaymentLinkData>(
+    CREATE_PAYMENT_LINK,
+    {
+      refetchQueries: orderId
+        ? [{ query: GET_ORDER, variables: { id: orderId } }]
+        : [],
+    }
+  );
+
+  const createPaymentLink = async (input: CreatePaymentLinkInput) => {
+    const result = await mutate({ variables: { input } });
+    return result.data?.createPaymentLink ?? null;
+  };
+
+  return { createPaymentLink, loading, error };
+}
+
+export function useRevokePaymentLink(orderId: string | null) {
+  const [mutate, { loading, error }] = useMutation<RevokePaymentLinkData>(
+    REVOKE_PAYMENT_LINK,
+    {
+      refetchQueries: orderId
+        ? [{ query: GET_ORDER, variables: { id: orderId } }]
+        : [],
+    }
+  );
+
+  const revokePaymentLink = async (linkId: string) => {
+    const result = await mutate({ variables: { linkId } });
+    return result.data?.revokePaymentLink ?? null;
+  };
+
+  return { revokePaymentLink, loading, error };
+}
+
+export function usePaymentLinkByToken(token: string | null) {
+  const { data, loading, error, refetch } = useQuery<PaymentLinkByTokenData>(
+    PAYMENT_LINK_BY_TOKEN,
+    {
+      variables: { token: token ?? "" },
+      skip: !token,
+      fetchPolicy: "cache-and-network",
+    }
+  );
+
+  return {
+    link: data?.paymentLinkByToken ?? null,
+    loading,
+    error,
+    refetch,
   };
 }

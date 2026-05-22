@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Cropper from "react-easy-crop";
-import type { Area, Point } from "react-easy-crop";
-import { RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import ReactCrop, { type Crop, type PixelCrop } from "react-image-crop";
+import "react-image-crop/dist/ReactCrop.css";
+import { RotateCcw, RotateCw } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -15,98 +15,132 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Slider } from "@/components/ui/slider";
-import { getCroppedFile } from "@/lib/utils/image-cropping";
+import { getCroppedFile, getRotatedFile } from "@/lib/utils/image-cropping";
 
 interface Props {
   /**
    * The file to edit. When null/undefined the dialog stays closed; pass
-   * a File to open the editor on that image. The parent controls the
-   * lifecycle - we never hold onto the file between sessions.
+   * a File to open the editor on that image.
    */
   file: File | null;
   /**
-   * Optional fixed aspect ratio. 1 forces square (avatars). Leave
-   * undefined for free crop (portfolios / references / chat / etc).
-   */
-  aspect?: number;
-  /**
-   * Called with the cropped+rotated File when the user hits "Use this".
+   * Called with the cropped (and/or rotated) File when the user hits
+   * "Use this photo". If the user drew no crop selection, returns the
+   * full rotated image so they can ship whatever shape they want with
+   * zero forced aspect ratio.
    */
   onConfirm: (file: File) => void;
   /**
-   * Called with the ORIGINAL file when the user hits "Skip editing" -
-   * they're happy with the photo as-is and want to fast-track it.
+   * Called with the ORIGINAL file when the user hits "Skip editing".
+   * Bypass any rotation / crop the user may have started.
    */
   onSkip: (file: File) => void;
   /**
-   * Called when the user closes / cancels without committing. Parent
-   * should treat this as "abort this image" (and, if there's a queue,
-   * abort the whole batch).
+   * Called when the user closes / cancels without committing.
    */
   onCancel: () => void;
 }
 
 /**
- * Lightweight crop + rotate + zoom modal. Deliberately no filters, no
- * colour adjustments, no painting - the goal is "trim the photo to
- * what I actually want before it ships," not Photoshop in the browser.
+ * Crop + rotate dialog with NO forced aspect ratio. The user picks
+ * whatever shape they want (or none) - we used to ship react-easy-crop
+ * which only supports fixed-aspect cropping (defaulting to 4/3 even
+ * when "free"), and designers complained that uploads were always
+ * being trimmed to a shape they didn't choose. react-image-crop allows
+ * truly free selection and we honour an "no crop = ship full image"
+ * confirm path so users can also just rotate without cropping.
+ *
+ * Rotation is applied to a working File via canvas before display, so
+ * the crop coordinates ReactCrop returns are always in the same space
+ * as the pixels the canvas helper crops out - no extra math needed.
  */
-export function ImageEditor({
-  file,
-  aspect,
-  onConfirm,
-  onSkip,
-  onCancel,
-}: Props) {
-  const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
-  const [zoom, setZoom] = useState(1);
+export function ImageEditor({ file, onConfirm, onSkip, onCancel }: Props) {
+  const [workingFile, setWorkingFile] = useState<File | null>(null);
   const [rotation, setRotation] = useState(0);
+  const [crop, setCrop] = useState<Crop | undefined>(undefined);
+  const [completedCrop, setCompletedCrop] = useState<PixelCrop | undefined>(
+    undefined
+  );
   const [processing, setProcessing] = useState(false);
-  const croppedAreaRef = useRef<Area | null>(null);
 
-  // Reset cropper state every time a new file shows up so user N's
-  // edit doesn't leak into user N+1's. Without this a rotated photo
-  // would stay rotated when the next image opens.
+  // Reset state each time a new file shows up so user N's rotation /
+  // selection doesn't leak into user N+1's session.
   useEffect(() => {
-    if (file) {
-      setCrop({ x: 0, y: 0 });
-      setZoom(1);
-      setRotation(0);
-      croppedAreaRef.current = null;
+    setWorkingFile(file);
+    setRotation(0);
+    setCrop(undefined);
+    setCompletedCrop(undefined);
+  }, [file]);
+
+  // When the user rotates, re-render the working File via canvas so
+  // the cropper's coordinate space stays the same as the pixels we'll
+  // ship. Only fires when there's a file AND rotation is non-zero
+  // (otherwise we keep the original).
+  useEffect(() => {
+    if (!file) return;
+    if (rotation === 0) {
+      setWorkingFile(file);
+      return;
     }
-  }, [file]);
-
-  // Blob URL is held in state so it survives re-renders; revoked when
-  // the file changes or the editor unmounts to avoid leaking object
-  // URLs (the source File itself can be GC'd after).
-  const imageUrl = useMemo(() => {
-    if (!file) return null;
-    return URL.createObjectURL(file);
-  }, [file]);
-
-  useEffect(() => {
+    let cancelled = false;
+    getRotatedFile(file, rotation)
+      .then((rotated) => {
+        if (!cancelled) {
+          setWorkingFile(rotated);
+          // A new rotation invalidates any crop selection drawn on the
+          // previous frame.
+          setCrop(undefined);
+          setCompletedCrop(undefined);
+        }
+      })
+      .catch(() => {
+        toast.error("Couldn't rotate that image. Please try again.");
+      });
     return () => {
-      if (imageUrl) URL.revokeObjectURL(imageUrl);
+      cancelled = true;
     };
-  }, [imageUrl]);
+  }, [file, rotation]);
 
-  const handleCropComplete = useCallback((_: Area, areaPixels: Area) => {
-    croppedAreaRef.current = areaPixels;
-  }, []);
+  // Blob URL is derived from the working file so the cropper preview
+  // reflects rotations as soon as they complete.
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!workingFile) {
+      setImageUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(workingFile);
+    setImageUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [workingFile]);
 
-  const rotateLeft = () => setRotation((r) => (r - 90 + 360) % 360);
-  const rotateRight = () => setRotation((r) => (r + 90) % 360);
+  const rotateLeft = useCallback(
+    () => setRotation((r) => (r - 90 + 360) % 360),
+    []
+  );
+  const rotateRight = useCallback(() => setRotation((r) => (r + 90) % 360), []);
 
   const handleConfirm = async () => {
-    if (!file || !croppedAreaRef.current) return;
+    if (!workingFile) return;
     setProcessing(true);
     try {
-      const edited = await getCroppedFile(
-        file,
-        croppedAreaRef.current,
-        rotation
-      );
+      // No crop drawn = ship the full (possibly-rotated) image as-is.
+      // This is what "no preferred size" means in practice: the user
+      // can rotate but never has to crop.
+      if (
+        !completedCrop ||
+        completedCrop.width === 0 ||
+        completedCrop.height === 0
+      ) {
+        onConfirm(workingFile);
+        return;
+      }
+      const edited = await getCroppedFile(workingFile, {
+        x: completedCrop.x,
+        y: completedCrop.y,
+        width: completedCrop.width,
+        height: completedCrop.height,
+      });
       onConfirm(edited);
     } catch (err) {
       toast.error(
@@ -141,42 +175,29 @@ export function ImageEditor({
           <DialogTitle>Edit photo</DialogTitle>
         </DialogHeader>
 
-        {/* Crop surface. Fixed-height so the dialog doesn't jump when
-            different image sizes load; react-easy-crop fits the source
-            inside this box. */}
-        <div className="bg-muted relative h-[60vh] max-h-120 w-full overflow-hidden">
+        <div className="bg-muted flex max-h-120 min-h-80 w-full items-center justify-center overflow-hidden p-3">
           {imageUrl && (
-            <Cropper
-              image={imageUrl}
+            <ReactCrop
               crop={crop}
-              zoom={zoom}
-              rotation={rotation}
-              aspect={aspect}
-              onCropChange={setCrop}
-              onZoomChange={setZoom}
-              onRotationChange={setRotation}
-              onCropComplete={handleCropComplete}
-              showGrid
-              objectFit="contain"
-            />
+              onChange={(c) => setCrop(c)}
+              onComplete={(c) => setCompletedCrop(c)}
+              ruleOfThirds
+              className="max-h-full"
+            >
+              {/* react-image-crop owns layout of this img; using next/image
+                  would fight the library. Object-URL preview can't be
+                  served by the next/image optimiser either. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={imageUrl}
+                alt="To edit"
+                className="max-h-110 max-w-full object-contain"
+              />
+            </ReactCrop>
           )}
         </div>
 
-        <div className="space-y-4 px-5 py-4">
-          <div className="flex items-center gap-3">
-            <ZoomOut className="text-muted-foreground h-4 w-4 shrink-0" />
-            <Slider
-              value={[zoom]}
-              min={1}
-              max={3}
-              step={0.05}
-              onValueChange={(v) => setZoom(v[0] ?? 1)}
-              aria-label="Zoom"
-              className="flex-1"
-            />
-            <ZoomIn className="text-muted-foreground h-4 w-4 shrink-0" />
-          </div>
-
+        <div className="space-y-3 px-5 py-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex gap-2">
               <Button
@@ -199,7 +220,8 @@ export function ImageEditor({
               </Button>
             </div>
             <p className="text-muted-foreground text-xs">
-              Drag to reposition. Pinch or use the slider to zoom.
+              Drag inside the photo to crop, or just rotate. No shape is forced
+              - skip the crop to ship the full image.
             </p>
           </div>
         </div>

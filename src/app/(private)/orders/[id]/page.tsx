@@ -58,6 +58,10 @@ import { MeasurementSummary } from "@/components/shared/measurement-summary";
 import { PaymentSection } from "@/components/payment/payment-section";
 import { PayoutSection } from "@/components/payment/payout-section";
 import { ExternalPaymentSection } from "@/components/payment/external-payment-section";
+import { PaymentScheduleDisplay } from "@/components/order/payment-schedule-display";
+import { PaymentScheduleSheet } from "@/components/order/payment-schedule-sheet";
+import { SharePaymentLinkButton } from "@/components/order/share-payment-link-button";
+import { IssuedPaymentLinks } from "@/components/order/issued-payment-links";
 import { ReviewPromptDialog } from "@/components/reviews/review-prompt-dialog";
 import { DepositUnpaidDialog } from "@/components/order/deposit-unpaid-dialog";
 import { extractErrorCode } from "@/lib/graphql/error-code";
@@ -803,6 +807,32 @@ export default function OrderDetailPage({
           onConfirm={handleDepositOverrideConfirm}
           onCancel={handleDepositOverrideCancel}
         />
+
+        {/* Payment schedule - designer edits, both sides see the breakdown */}
+        {order.confirmedPrice && (
+          <div className="space-y-3" data-tour-id="orderDetail.paymentSchedule">
+            <PaymentScheduleDisplay
+              items={order.paymentSchedule ?? []}
+              confirmedPrice={order.confirmedPrice}
+            />
+            {isDesigner && (
+              <div className="flex flex-wrap gap-2">
+                <PaymentScheduleSheet order={order} />
+                <SharePaymentLinkButton
+                  orderId={order.id}
+                  fullBalance
+                  label="Full balance"
+                />
+              </div>
+            )}
+            {isDesigner && (
+              <IssuedPaymentLinks
+                orderId={order.id}
+                links={order.paymentLinks ?? []}
+              />
+            )}
+          </div>
+        )}
 
         {/* Payment + payout sections - clients see pay buttons, both sides see history */}
         {order.confirmedPrice && (
