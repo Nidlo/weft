@@ -1,13 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
-// react-easy-crop touches DOM APIs that jsdom doesn't provide (image
-// decoding via blob URLs, layout measurements). We stub it to a thin
-// shell so we can exercise the surrounding toolbar / dialog logic
+// react-image-crop touches layout APIs that jsdom doesn't provide. We
+// stub it to a thin shell so we can exercise toolbar / dialog logic
 // without needing a real browser.
-vi.mock("react-easy-crop", () => ({
-  default: () => <div data-testid="mock-cropper" />,
+vi.mock("react-image-crop", () => ({
+  default: ({ children }: { children?: React.ReactNode }) => (
+    <div data-testid="mock-cropper">{children}</div>
+  ),
 }));
+
+vi.mock("react-image-crop/dist/ReactCrop.css", () => ({}));
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
@@ -20,8 +23,6 @@ function makeFile(name = "photo.png"): File {
 }
 
 beforeEach(() => {
-  // jsdom's URL.createObjectURL doesn't exist; the editor relies on it
-  // to feed react-easy-crop. Stub it to a no-op URL.
   if (typeof URL.createObjectURL !== "function") {
     Object.defineProperty(URL, "createObjectURL", {
       writable: true,
@@ -49,7 +50,7 @@ describe("<ImageEditor />", () => {
     expect(screen.queryByText(/edit photo/i)).not.toBeInTheDocument();
   });
 
-  it("opens with the cropper and toolbar when given a file", () => {
+  it("opens with rotate controls and no forced aspect when given a file", () => {
     render(
       <ImageEditor
         file={makeFile()}
@@ -61,13 +62,12 @@ describe("<ImageEditor />", () => {
     expect(screen.getByText(/edit photo/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/rotate left/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/rotate right/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/zoom/i)).toBeInTheDocument();
+    // The hint to the user mentions no shape being forced - a regression
+    // check so we never quietly reintroduce a "preferred size".
+    expect(screen.getByText(/no shape is forced/i)).toBeInTheDocument();
   });
 
   it("fires onSkip with the original file when 'Skip editing' is clicked", () => {
-    // Why this matters: a user who's happy with the photo as-is should
-    // be able to bypass cropping with one click and not get an edited
-    // copy. The skip path MUST pass the SAME File reference through.
     const file = makeFile("original.jpg");
     const onSkip = vi.fn();
     render(

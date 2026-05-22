@@ -1,14 +1,10 @@
 /**
- * Canvas-backed crop + rotate that lands a real File on the other side.
- *
- * Why a Canvas and not the browser's built-in <input crop>? There isn't one.
- * react-easy-crop gives us pixel-accurate (x, y, width, height) for the
- * crop window plus a rotation in degrees - all relative to the ORIGINAL
- * image. We replay that on a 2D canvas: render the rotated source onto a
- * scratch surface, then copy the crop rectangle off it. The final blob
- * is wrapped back into a `File` (not a bare `Blob`) so existing Apollo
- * upload mutations - which take `Upload` and expect `instanceof File` on
- * the client side - keep working untouched.
+ * Canvas-backed crop that lands a real File on the other side. Designed
+ * to receive a crop rectangle in the SAME coordinate space as the image
+ * the user was looking at when they drew it - so callers that rotate
+ * the source before cropping must pass the already-rotated source here
+ * (or rotation = 0). The redesigned editor uses the former approach so
+ * coord math stays trivial.
  */
 
 export interface CropArea {
@@ -22,11 +18,6 @@ const OUTPUT_MIME = "image/jpeg";
 const OUTPUT_QUALITY = 0.92;
 const OUTPUT_EXT = ".jpg";
 
-/**
- * Load an `<img>` element from a File via a blob URL. The blob URL is
- * revoked immediately after `onload` so we don't leak object URLs - the
- * decoded image stays alive on its own.
- */
 function loadImage(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -43,78 +34,88 @@ function loadImage(file: File): Promise<HTMLImageElement> {
   });
 }
 
-/**
- * Swap whatever extension a filename has for `.jpg`, preserving the rest.
- * "ama-portrait.png" -> "ama-portrait.jpg". A filename without an
- * extension just gets `.jpg` appended. This keeps the uploaded asset
- * recognisable when the user later sees it in their order history.
- */
 function withJpgExtension(name: string): string {
   const lastDot = name.lastIndexOf(".");
-  if (lastDot <= 0) {
-    return name + OUTPUT_EXT;
-  }
+  if (lastDot <= 0) return name + OUTPUT_EXT;
   return name.slice(0, lastDot) + OUTPUT_EXT;
 }
 
 /**
- * Apply a crop + rotation to a source File and return a new File ready
- * for upload. Throws a friendly error if the browser refuses to decode
- * the source or if the canvas export fails.
+ * Apply a crop rectangle (in source-pixel space) to a File and return
+ * a new File ready for upload. JPEG output; filename extension swapped
+ * to .jpg so the asset stays recognisable when the user sees it later.
  */
 export async function getCroppedFile(
   source: File,
-  area: CropArea,
-  rotation: number
+  area: CropArea
 ): Promise<File> {
   const img = await loadImage(source);
 
-  // Canvas large enough to hold the rotated source. We render the source
-  // centred + rotated onto this scratch surface, THEN copy the crop
-  // window off it. Doing the rotation here (not after the crop) means
-  // (area.x, area.y) is in "rotated-source" coordinate space - which is
-  // exactly what react-easy-crop hands back, so no extra math is needed.
-  const rad = (rotation * Math.PI) / 180;
-  const safeSize = Math.max(img.width, img.height) * 2;
-
-  const scratch = document.createElement("canvas");
-  scratch.width = safeSize;
-  scratch.height = safeSize;
-  const ctx = scratch.getContext("2d");
+  const out = document.createElement("canvas");
+  out.width = Math.max(1, Math.round(area.width));
+  out.height = Math.max(1, Math.round(area.height));
+  const ctx = out.getContext("2d");
   if (!ctx) {
     throw new Error("Couldn't process this image. Please try a different one.");
   }
 
-  ctx.translate(safeSize / 2, safeSize / 2);
-  ctx.rotate(rad);
-  ctx.drawImage(img, -img.width / 2, -img.height / 2);
+  ctx.drawImage(
+    img,
+    area.x,
+    area.y,
+    area.width,
+    area.height,
+    0,
+    0,
+    out.width,
+    out.height
+  );
 
-  // Pixel data of the full rotated frame. We need it because react-
-  // easy-crop's (x, y) origin is the TOP-LEFT of the rotated bounding
-  // box, not of the scratch canvas. Compute that offset once.
-  const data = ctx.getImageData(0, 0, safeSize, safeSize);
+  const blob = await new Promise<Blob | null>((resolve) => {
+    out.toBlob(resolve, OUTPUT_MIME, OUTPUT_QUALITY);
+  });
+  if (!blob) {
+    throw new Error("Couldn't save the edited image. Please try again.");
+  }
 
-  // The rotated source's bounding box - computed by rotating each
-  // corner of the original image and finding the AABB.
+  return new File([blob], withJpgExtension(source.name), {
+    type: OUTPUT_MIME,
+    lastModified: Date.now(),
+  });
+}
+
+/**
+ * Rotate a source image by `degrees` (multiples of 90) and return a new
+ * File. The editor calls this BEFORE cropping so the user is always
+ * cropping the already-rotated visual - keeping crop coordinates and
+ * source pixels in the same space.
+ */
+export async function getRotatedFile(
+  source: File,
+  degrees: number
+): Promise<File> {
+  if (((degrees % 360) + 360) % 360 === 0) {
+    return source;
+  }
+
+  const img = await loadImage(source);
+  const rad = (degrees * Math.PI) / 180;
   const cos = Math.abs(Math.cos(rad));
   const sin = Math.abs(Math.sin(rad));
-  const bboxW = img.width * cos + img.height * sin;
-  const bboxH = img.width * sin + img.height * cos;
-  const bboxOriginX = (safeSize - bboxW) / 2;
-  const bboxOriginY = (safeSize - bboxH) / 2;
+  const w = img.width * cos + img.height * sin;
+  const h = img.width * sin + img.height * cos;
 
   const out = document.createElement("canvas");
-  out.width = area.width;
-  out.height = area.height;
-  const outCtx = out.getContext("2d");
-  if (!outCtx) {
+  out.width = Math.round(w);
+  out.height = Math.round(h);
+  const ctx = out.getContext("2d");
+  if (!ctx) {
     throw new Error("Couldn't process this image. Please try a different one.");
   }
-  outCtx.putImageData(
-    data,
-    Math.round(-bboxOriginX - area.x),
-    Math.round(-bboxOriginY - area.y)
-  );
+
+  ctx.translate(out.width / 2, out.height / 2);
+  ctx.rotate(rad);
+  ctx.drawImage(img, -img.width / 2, -img.height / 2);
 
   const blob = await new Promise<Blob | null>((resolve) => {
     out.toBlob(resolve, OUTPUT_MIME, OUTPUT_QUALITY);

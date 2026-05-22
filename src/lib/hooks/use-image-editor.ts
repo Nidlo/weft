@@ -2,18 +2,8 @@
 
 import { useCallback, useRef, useState } from "react";
 
-interface Options {
-  /** Force a fixed aspect ratio (e.g. `1` for avatars). Free crop when omitted. */
-  aspect?: number;
-}
-
 interface PendingResolver {
   resolve: (file: File | null) => void;
-}
-
-interface EditorState {
-  file: File | null;
-  aspect: number | undefined;
 }
 
 export interface UseImageEditorReturn {
@@ -29,7 +19,7 @@ export interface UseImageEditorReturn {
    */
   openEditor: (file: File) => Promise<File | null>;
   /** Bind into JSX so the modal can render. */
-  state: EditorState;
+  state: { file: File | null };
   onConfirm: (file: File) => void;
   onSkip: (file: File) => void;
   onCancel: () => void;
@@ -41,28 +31,26 @@ export interface UseImageEditorReturn {
  * onSkip={editor.onSkip} onCancel={editor.onCancel} /> once; every
  * `openEditor(file)` returns a Promise that resolves when the user
  * commits or cancels.
+ *
+ * Intentionally takes no options. The editor itself enforces no aspect
+ * ratio at all - users can crop to any shape, or skip and ship the
+ * full image. Designers asked us to stop dictating the output size.
  */
-export function useImageEditor(options: Options = {}): UseImageEditorReturn {
-  const [state, setState] = useState<EditorState>({
-    file: null,
-    aspect: options.aspect,
-  });
+export function useImageEditor(): UseImageEditorReturn {
+  const [state, setState] = useState<{ file: File | null }>({ file: null });
   const resolverRef = useRef<PendingResolver | null>(null);
 
-  const openEditor = useCallback(
-    (file: File): Promise<File | null> => {
-      return new Promise<File | null>((resolve) => {
-        resolverRef.current = { resolve };
-        setState({ file, aspect: options.aspect });
-      });
-    },
-    [options.aspect]
-  );
+  const openEditor = useCallback((file: File): Promise<File | null> => {
+    return new Promise<File | null>((resolve) => {
+      resolverRef.current = { resolve };
+      setState({ file });
+    });
+  }, []);
 
   const settle = useCallback((value: File | null) => {
     const resolver = resolverRef.current;
     resolverRef.current = null;
-    setState((prev) => ({ ...prev, file: null }));
+    setState({ file: null });
     if (resolver) resolver.resolve(value);
   }, []);
 

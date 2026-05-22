@@ -116,7 +116,6 @@ export function ChatInput({ onSend, sending }: ChatInputProps) {
   const editorPortal = (
     <ImageEditor
       file={editor.state.file}
-      aspect={editor.state.aspect}
       onConfirm={editor.onConfirm}
       onSkip={editor.onSkip}
       onCancel={editor.onCancel}

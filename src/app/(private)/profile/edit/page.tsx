@@ -1729,14 +1729,12 @@ export default function ProfileEditPage() {
 
       <ImageEditor
         file={avatarEditor.state.file}
-        aspect={avatarEditor.state.aspect}
         onConfirm={avatarEditor.onConfirm}
         onSkip={avatarEditor.onSkip}
         onCancel={avatarEditor.onCancel}
       />
       <ImageEditor
         file={portfolioEditor.state.file}
-        aspect={portfolioEditor.state.aspect}
         onConfirm={portfolioEditor.onConfirm}
         onSkip={portfolioEditor.onSkip}
         onCancel={portfolioEditor.onCancel}
