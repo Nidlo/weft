@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 
-// Mock the hook directly - we want to drive the panel's UI from each test
-// without spinning up an Apollo MockedProvider for a single query.
 const useDesignerEarningsDashboardSpy = vi.fn();
 
 vi.mock("@/lib/hooks/use-earnings", () => ({
@@ -10,194 +8,247 @@ vi.mock("@/lib/hooks/use-earnings", () => ({
 }));
 
 import { DesignerEarningsPanel } from "./designer-earnings-panel";
-import type { GqlDesignerEarningsDashboard } from "@/types/graphql";
+import type {
+  EarningsBucket,
+  GqlDesignerEarningsDashboard,
+} from "@/types/graphql";
 
-const emptyDashboard: GqlDesignerEarningsDashboard = {
-  thisMonth: {
-    ordersCount: 0,
-    grossPesewas: 0,
-    feePesewas: 0,
-    netPesewas: 0,
-    paidOutPesewas: 0,
-    awaitingPayoutSetupPesewas: 0,
-    breakdown: [],
-  },
-  last30Days: {
-    ordersCount: 0,
-    grossPesewas: 0,
-    feePesewas: 0,
-    netPesewas: 0,
-    paidOutPesewas: 0,
-    awaitingPayoutSetupPesewas: 0,
-    breakdown: [],
-  },
-  allTime: {
-    ordersCount: 0,
-    grossPesewas: 0,
-    feePesewas: 0,
-    netPesewas: 0,
-    paidOutPesewas: 0,
-    awaitingPayoutSetupPesewas: 0,
-    breakdown: [],
-  },
-  recent: [],
-};
+const STORAGE_KEY = "nidlo.earnings.buckets";
+
+function dashboardWith(
+  overrides: Partial<
+    Record<
+      EarningsBucket,
+      { thisMonth?: number; allTime?: number; count?: number }
+    >
+  > = {},
+  recent: GqlDesignerEarningsDashboard["recent"] = []
+): GqlDesignerEarningsDashboard {
+  const buckets = (
+    [
+      "APP_PAID_OUT",
+      "APP_AWAITING_PAYOUT",
+      "OFFLINE_CONFIRMED",
+      "OFFLINE_PENDING",
+      "UNPAID",
+    ] as EarningsBucket[]
+  ).map((bucket) => {
+    const o = overrides[bucket] ?? {};
+    return {
+      bucket,
+      thisMonth: { count: o.count ?? 0, netPesewas: o.thisMonth ?? 0 },
+      allTime: { count: o.count ?? 0, netPesewas: o.allTime ?? 0 },
+    };
+  });
+  return { buckets, recent };
+}
 
 beforeEach(() => {
   useDesignerEarningsDashboardSpy.mockReset();
+  window.localStorage.clear();
+  // Module-level selection cache invalidates on storage events. Dispatching
+  // one here resets it between tests so state from a previous test doesn't
+  // leak into the next.
+  window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY }));
 });
 
 describe("<DesignerEarningsPanel />", () => {
-  it("renders the empty state when the designer has zero all-time orders", () => {
+  it("renders all 5 bucket rows under their group headers", () => {
     useDesignerEarningsDashboardSpy.mockReturnValue({
-      dashboard: emptyDashboard,
+      dashboard: dashboardWith({
+        APP_PAID_OUT: { allTime: 125_000, count: 4 },
+        OFFLINE_CONFIRMED: { allTime: 25_000, count: 2 },
+        UNPAID: { allTime: 69_000, count: 1 },
+      }),
       loading: false,
-      error: undefined,
       refetch: vi.fn(),
     });
 
     render(<DesignerEarningsPanel />);
 
-    expect(screen.getByText(/no earnings yet/i)).toBeInTheDocument();
-    expect(
-      screen.getByText(/once a client pays for an order/i)
-    ).toBeInTheDocument();
+    // Group headers + bucket subtitles can share words ("through the app"
+    // also appears in a subtitle), so check we found at least one match.
+    expect(screen.getAllByText(/through the app/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/outside the app/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/still owed/i).length).toBeGreaterThan(0);
+
+    expect(screen.getByText(/^reached you$/i)).toBeInTheDocument();
+    expect(screen.getByText(/couldn't reach you yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/confirmed by you/i)).toBeInTheDocument();
+    expect(screen.getByText(/pending your review/i)).toBeInTheDocument();
+    expect(screen.getByText(/^not paid yet$/i)).toBeInTheDocument();
   });
 
-  it("renders three window tiles when the designer has earnings", () => {
+  it("defaults every bucket to enabled when there is no saved selection", () => {
     useDesignerEarningsDashboardSpy.mockReturnValue({
-      dashboard: {
-        ...emptyDashboard,
-        thisMonth: {
-          ...emptyDashboard.thisMonth,
-          ordersCount: 4,
-          netPesewas: 125_000, // GHS 1,250
-          awaitingPayoutSetupPesewas: 0,
-        },
-        allTime: {
-          ...emptyDashboard.allTime,
-          ordersCount: 42,
-          netPesewas: 1_840_000, // GHS 18,400
-        },
-      },
+      dashboard: dashboardWith(),
       loading: false,
-      error: undefined,
       refetch: vi.fn(),
     });
 
     render(<DesignerEarningsPanel />);
 
-    expect(screen.getByText(/this month/i)).toBeInTheDocument();
-    expect(screen.getByText(/all-time/i)).toBeInTheDocument();
-    expect(screen.getByText(/awaiting setup/i)).toBeInTheDocument();
-    // GHS 1,250 may render in both the tile and the pace projection's
-    // "Currently ..." trailer - check at least one is present.
-    expect(screen.getAllByText(/GHS 1,250/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/GHS 18,400/)).toBeInTheDocument();
-    expect(screen.getByText(/4 orders net/i)).toBeInTheDocument();
-    expect(screen.getByText(/42 orders net/i)).toBeInTheDocument();
+    expect(screen.getByText(/counting 5 of 5 buckets/i)).toBeInTheDocument();
+    const rows = screen.getAllByRole("button", { pressed: true });
+    expect(rows).toHaveLength(5);
   });
 
-  it("shows the 'set up payout' CTA when funds are stuck on wallet setup", () => {
+  it("sums all-time across only the enabled buckets in the headline", () => {
     useDesignerEarningsDashboardSpy.mockReturnValue({
-      dashboard: {
-        ...emptyDashboard,
-        thisMonth: {
-          ...emptyDashboard.thisMonth,
-          ordersCount: 1,
-          netPesewas: 50_000,
-          awaitingPayoutSetupPesewas: 50_000,
-        },
-        allTime: {
-          ...emptyDashboard.allTime,
-          ordersCount: 1,
-          netPesewas: 50_000,
-        },
-      },
+      dashboard: dashboardWith({
+        APP_PAID_OUT: { allTime: 100_000, count: 1 },
+        OFFLINE_CONFIRMED: { allTime: 50_000, count: 1 },
+        UNPAID: { allTime: 200_000, count: 1 },
+      }),
       loading: false,
-      error: undefined,
       refetch: vi.fn(),
     });
 
     render(<DesignerEarningsPanel />);
 
-    const cta = screen.getByRole("link", { name: /set up payout/i });
-    expect(cta).toBeInTheDocument();
-    expect(cta).toHaveAttribute("href", "/profile/payout-accounts");
+    // All 5 active -> headline = 100 + 50 + 200 = 350.
+    expect(screen.getAllByText(/GHS 3,500/).length).toBeGreaterThan(0);
+
+    // Disable UNPAID -> headline = 100 + 50 = 150.
+    fireEvent.click(screen.getByRole("button", { name: /not paid yet/i }));
+    expect(screen.getAllByText(/GHS 1,500/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/counting 4 of 5 buckets/i)).toBeInTheDocument();
   });
 
-  it("renders the recent transactions list when payouts are present", () => {
+  it("persists the selection to localStorage and restores it on next mount", () => {
     useDesignerEarningsDashboardSpy.mockReturnValue({
-      dashboard: {
-        ...emptyDashboard,
-        allTime: {
-          ...emptyDashboard.allTime,
-          ordersCount: 2,
-          netPesewas: 23_500,
-        },
-        recent: [
+      dashboard: dashboardWith({
+        APP_PAID_OUT: { allTime: 100_000, count: 1 },
+        UNPAID: { allTime: 50_000, count: 1 },
+      }),
+      loading: false,
+      refetch: vi.fn(),
+    });
+
+    const { unmount } = render(<DesignerEarningsPanel />);
+    fireEvent.click(screen.getByRole("button", { name: /not paid yet/i }));
+
+    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}");
+    expect(saved.UNPAID).toBe(false);
+    expect(saved.APP_PAID_OUT).toBe(true);
+
+    unmount();
+
+    render(<DesignerEarningsPanel />);
+    expect(screen.getByText(/counting 4 of 5 buckets/i)).toBeInTheDocument();
+  });
+
+  it("filters the recent activity feed to the enabled buckets only", () => {
+    useDesignerEarningsDashboardSpy.mockReturnValue({
+      dashboard: dashboardWith(
+        { APP_PAID_OUT: { allTime: 50_000, count: 1 } },
+        [
           {
-            payoutId: "p1",
-            orderId: "0190abc1-2345-6789-abcd-ef0123456789",
-            grossPesewas: 16_667,
-            feePesewas: 1_667,
-            netPesewas: 15_000,
-            status: "success",
-            transferredAt: "2026-05-18T10:00:00Z",
-            createdAt: "2026-05-18T09:55:00Z",
+            id: "p1",
+            bucket: "APP_PAID_OUT",
+            orderId: "0190abcd",
+            netPesewas: 50_000,
+            dateIso: "2026-05-18T10:00:00Z",
+            requiresAction: false,
           },
           {
-            payoutId: "p2",
-            orderId: "0190def1-2345-6789-abcd-ef0123456789",
-            grossPesewas: 9_445,
-            feePesewas: 945,
-            netPesewas: 8_500,
-            status: "wallet_pending",
-            transferredAt: null,
-            createdAt: "2026-05-19T14:00:00Z",
+            id: "u1",
+            bucket: "UNPAID",
+            orderId: "0190efef",
+            netPesewas: 75_000,
+            dateIso: "2026-05-17T10:00:00Z",
+            requiresAction: false,
           },
-        ],
-      },
+        ]
+      ),
       loading: false,
-      error: undefined,
       refetch: vi.fn(),
     });
 
     render(<DesignerEarningsPanel />);
+    expect(screen.getByText(/GHS 500\.00/)).toBeInTheDocument();
+    expect(screen.getByText(/GHS 750\.00/)).toBeInTheDocument();
 
-    expect(screen.getByText(/recent transactions/i)).toBeInTheDocument();
-    expect(screen.getByText(/GHS 150\.00 net/i)).toBeInTheDocument();
-    expect(screen.getByText(/GHS 85\.00 net/i)).toBeInTheDocument();
-    expect(screen.getByText(/paid to your momo/i)).toBeInTheDocument();
-    expect(screen.getByText(/awaiting payout setup/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /not paid yet/i }));
+    expect(screen.queryByText(/GHS 750\.00/)).toBeNull();
+    expect(screen.getByText(/GHS 500\.00/)).toBeInTheDocument();
   });
 
-  it("links the header to the full earnings report", () => {
+  it("renders the Review affordance on rows with requiresAction = true", () => {
     useDesignerEarningsDashboardSpy.mockReturnValue({
-      dashboard: emptyDashboard,
+      dashboard: dashboardWith(
+        { OFFLINE_PENDING: { allTime: 30_000, count: 1 } },
+        [
+          {
+            id: "ep1",
+            bucket: "OFFLINE_PENDING",
+            orderId: "0190ggg",
+            netPesewas: 30_000,
+            dateIso: "2026-05-21T10:00:00Z",
+            requiresAction: true,
+          },
+        ]
+      ),
       loading: false,
-      error: undefined,
       refetch: vi.fn(),
     });
 
     render(<DesignerEarningsPanel />);
-
-    const link = screen.getByRole("link", { name: /view report/i });
-    expect(link).toHaveAttribute("href", "/earnings");
+    const review = screen.getByText(/^review$/i);
+    expect(review).toBeInTheDocument();
+    const link = review.closest("a");
+    expect(link).toHaveAttribute("href", "/orders/0190ggg");
   });
 
-  it("renders skeletons on initial load (dashboard null + loading true)", () => {
+  it("flags the OFFLINE_PENDING bucket header with an Action chip when items are present", () => {
+    useDesignerEarningsDashboardSpy.mockReturnValue({
+      dashboard: dashboardWith({
+        OFFLINE_PENDING: { allTime: 30_000, count: 1 },
+      }),
+      loading: false,
+      refetch: vi.fn(),
+    });
+
+    render(<DesignerEarningsPanel />);
+    const row = screen.getByRole("button", {
+      name: /pending your review/i,
+    });
+    expect(within(row).getByText(/action/i)).toBeInTheDocument();
+  });
+
+  it("renders skeletons while loading + no dashboard yet", () => {
     useDesignerEarningsDashboardSpy.mockReturnValue({
       dashboard: null,
       loading: true,
-      error: undefined,
       refetch: vi.fn(),
     });
 
     const { container } = render(<DesignerEarningsPanel />);
-
     expect(
       container.querySelectorAll('[data-slot="skeleton"]').length
     ).toBeGreaterThan(0);
+  });
+
+  it("renders the empty state when the query resolved but returned nothing", () => {
+    useDesignerEarningsDashboardSpy.mockReturnValue({
+      dashboard: null,
+      loading: false,
+      refetch: vi.fn(),
+    });
+
+    render(<DesignerEarningsPanel />);
+    expect(screen.getByText(/no earnings data yet/i)).toBeInTheDocument();
+  });
+
+  it("links the header to the full /earnings report", () => {
+    useDesignerEarningsDashboardSpy.mockReturnValue({
+      dashboard: dashboardWith(),
+      loading: false,
+      refetch: vi.fn(),
+    });
+
+    render(<DesignerEarningsPanel />);
+    const link = screen.getByRole("link", { name: /full report/i });
+    expect(link).toHaveAttribute("href", "/earnings");
   });
 });
