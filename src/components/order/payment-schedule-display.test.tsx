@@ -1,5 +1,40 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+
+// SharePaymentLinkButton talks to Apollo via hooks; mock both so the
+// display tests don't have to spin up a MockedProvider. The button
+// itself is exercised by its own test file.
+vi.mock("@/lib/hooks/use-orders", () => ({
+  useCreatePaymentLink: () => ({
+    createPaymentLink: vi.fn(),
+    loading: false,
+    error: undefined,
+  }),
+}));
+
+vi.mock("@/lib/hooks/use-earnings", () => ({
+  usePayoutAccounts: () => ({
+    accounts: [
+      {
+        id: "w1",
+        userId: "u1",
+        isPrimary: true,
+        accountNumber: "0241111111",
+        accountName: "Test",
+        network: "mtn",
+        networkLabel: "MTN",
+        type: "momo",
+        bankCode: null,
+        isVerified: true,
+        verifiedAt: null,
+        createdAt: "2026-05-22",
+      },
+    ],
+    loading: false,
+    error: undefined,
+    refetch: vi.fn(),
+  }),
+}));
 
 import { PaymentScheduleDisplay } from "./payment-schedule-display";
 import type { GqlPaymentScheduleItem } from "@/types/graphql";
@@ -74,8 +109,51 @@ describe("<PaymentScheduleDisplay />", () => {
       />
     );
     expect(screen.getByText(/^Total$/i)).toBeInTheDocument();
-    // GHS 1,500 appears in the row total AND the order total - both
-    // matches are expected when a single 100% row equals the price.
     expect(screen.getAllByText(/GHS 1,500/).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("does NOT render per-row share buttons by default (client view)", () => {
+    render(
+      <PaymentScheduleDisplay items={[item()]} confirmedPrice={100_000} />
+    );
+    expect(
+      screen.queryByRole("button", { name: /share payment link/i })
+    ).toBeNull();
+  });
+
+  it("renders a per-row Share-link button when canShareLinks + orderId are set (designer view)", () => {
+    render(
+      <PaymentScheduleDisplay
+        items={[
+          item({ id: "row-a" }),
+          item({
+            id: "row-b",
+            stage: "at_delivered",
+            stageLabel: "On delivery",
+            position: 1,
+          }),
+        ]}
+        confirmedPrice={100_000}
+        orderId="order-42"
+        canShareLinks={true}
+      />
+    );
+    const shareButtons = screen.getAllByRole("button", {
+      name: /share payment link/i,
+    });
+    expect(shareButtons).toHaveLength(2);
+  });
+
+  it("hides per-row share buttons when canShareLinks is true but no orderId is provided (safety)", () => {
+    render(
+      <PaymentScheduleDisplay
+        items={[item()]}
+        confirmedPrice={100_000}
+        canShareLinks={true}
+      />
+    );
+    expect(
+      screen.queryByRole("button", { name: /share payment link/i })
+    ).toBeNull();
   });
 });

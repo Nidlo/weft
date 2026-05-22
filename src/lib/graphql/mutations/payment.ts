@@ -24,3 +24,26 @@ export const INITIATE_PAYMENT = gql`
     }
   }
 `;
+
+export const INITIATE_PAYMENT_BY_LINK = gql`
+  mutation InitiatePaymentByLink($input: InitiatePaymentByLinkInput!) {
+    initiatePaymentByLink(input: $input) {
+      payment {
+        id
+        orderId
+        amount
+        currency
+        method
+        status
+        reference
+        provider
+        paidAt
+        createdAt
+      }
+      authorizationUrl
+      isMomo
+      requiresOtp
+      sessionId
+    }
+  }
+`;

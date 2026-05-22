@@ -3,12 +3,24 @@
 import { Calendar, Percent, Wallet } from "lucide-react";
 
 import { GlassCard } from "@/components/ui/glass-card";
+import { SharePaymentLinkButton } from "@/components/order/share-payment-link-button";
 import { formatPesewasShort } from "@/lib/utils/order";
 import type { GqlPaymentScheduleItem } from "@/types/graphql";
 
 interface PaymentScheduleDisplayProps {
   items: GqlPaymentScheduleItem[];
   confirmedPrice: number;
+  /**
+   * Order id is only required when the viewer can issue per-installment
+   * payment links (designer flows). Omit on read-only client views.
+   */
+  orderId?: string;
+  /**
+   * Enables the per-row "Share link" affordance. Caller is responsible
+   * for the auth check (designer-only) - the component just renders the
+   * button when this is true.
+   */
+  canShareLinks?: boolean;
 }
 
 // Read-only summary of an order's payment schedule. When `items` is empty
@@ -17,8 +29,12 @@ interface PaymentScheduleDisplayProps {
 export function PaymentScheduleDisplay({
   items,
   confirmedPrice,
+  orderId,
+  canShareLinks = false,
 }: PaymentScheduleDisplayProps) {
   if (items.length === 0 || confirmedPrice === 0) return null;
+
+  const showShareButtons = canShareLinks && orderId !== undefined;
 
   return (
     <GlassCard variant="solid" className="p-5" data-testid="payment-schedule">
@@ -32,6 +48,7 @@ export function PaymentScheduleDisplay({
             key={item.id}
             item={item}
             confirmedPrice={confirmedPrice}
+            orderId={showShareButtons ? orderId : undefined}
           />
         ))}
       </ul>
@@ -50,9 +67,11 @@ export function PaymentScheduleDisplay({
 function ScheduleRow({
   item,
   confirmedPrice,
+  orderId,
 }: {
   item: GqlPaymentScheduleItem;
   confirmedPrice: number;
+  orderId?: string;
 }) {
   const resolvedPesewas =
     item.amountPesewas !== null
@@ -65,7 +84,7 @@ function ScheduleRow({
       : null;
 
   return (
-    <li className="flex items-center justify-between gap-3">
+    <li className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-center gap-2.5">
         <span className="bg-copper/10 text-copper flex size-7 shrink-0 items-center justify-center rounded-lg">
           {item.amountPesewas !== null ? (
@@ -85,9 +104,19 @@ function ScheduleRow({
           )}
         </div>
       </div>
-      <span className="text-display text-sm font-semibold tabular-nums">
-        {formatPesewasShort(resolvedPesewas)}
-      </span>
+      <div className="flex items-center gap-3">
+        <span className="text-display text-sm font-semibold tabular-nums">
+          {formatPesewasShort(resolvedPesewas)}
+        </span>
+        {orderId !== undefined && (
+          <SharePaymentLinkButton
+            orderId={orderId}
+            scheduleItemId={item.id}
+            label={item.stageLabel}
+            size="sm"
+          />
+        )}
+      </div>
     </li>
   );
 }

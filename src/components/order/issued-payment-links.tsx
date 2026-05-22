@@ -8,6 +8,8 @@ import {
   Copy,
   ExternalLink,
   Link2,
+  MessageCircle,
+  Phone,
   XCircle,
 } from "lucide-react";
 
@@ -15,6 +17,10 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { useRevokePaymentLink } from "@/lib/hooks/use-orders";
 import { formatPesewasShort } from "@/lib/utils/order";
+import {
+  buildSmsShareUrl,
+  buildWhatsAppShareUrl,
+} from "@/lib/utils/share-link";
 import { cn } from "@/lib/utils";
 import type { GqlPaymentLink, PaymentLinkStatusValue } from "@/types/graphql";
 
@@ -134,6 +140,30 @@ function IssuedLinkRow({
                 </>
               )}
             </Button>
+            <Button size="sm" variant="ghost" asChild>
+              <a
+                href={buildWhatsAppShareUrl(
+                  publicUrl(link.token),
+                  shareMessageAmount(link)
+                )}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Share payment link on WhatsApp"
+              >
+                <MessageCircle className="h-3.5 w-3.5" aria-hidden /> WhatsApp
+              </a>
+            </Button>
+            <Button size="sm" variant="ghost" asChild>
+              <a
+                href={buildSmsShareUrl(
+                  publicUrl(link.token),
+                  shareMessageAmount(link)
+                )}
+                aria-label="Share payment link via SMS"
+              >
+                <Phone className="h-3.5 w-3.5" aria-hidden /> SMS
+              </a>
+            </Button>
             <Button
               size="sm"
               variant="ghost"
@@ -155,6 +185,16 @@ function IssuedLinkRow({
       </div>
     </li>
   );
+}
+
+function publicUrl(token: string): string {
+  return typeof window !== "undefined"
+    ? `${window.location.origin}/pay/${token}`
+    : `/pay/${token}`;
+}
+
+function shareMessageAmount(link: GqlPaymentLink): string {
+  return `${link.label} - ${formatPesewasShort(link.amountPesewas)}`;
 }
 
 function statusTone(

@@ -115,6 +115,16 @@ describe("<SharePaymentLinkButton />", () => {
       });
     });
 
+    // Once the link is issued, share affordances appear next to the URL.
+    await waitFor(() => {
+      expect(
+        screen.getByRole("link", { name: /share payment link on whatsapp/i })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: /share payment link via sms/i })
+      ).toBeInTheDocument();
+    });
+
     // Issued URL should be rendered.
     expect(screen.getByText(/abc123/)).toBeInTheDocument();
   });
