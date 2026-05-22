@@ -47,38 +47,31 @@ export const MY_EARNINGS_SUMMARY = gql`
   }
 `;
 
-// Dashboard panel: three windows + the 5 most-recent payouts in one
-// round-trip. The full windowed report still lives on /earnings via
-// MY_EARNINGS_SUMMARY.
+// Dashboard panel: 5 mutually-exclusive earnings buckets + the 5
+// most-recent activity rows across all buckets, in one round-trip.
+// The designer picks which buckets count as "their earnings" via
+// toggle chips on the dashboard; the FE sums the active selection.
 export const DESIGNER_EARNINGS_DASHBOARD = gql`
   query DesignerEarningsDashboard {
     designerEarningsDashboard {
-      thisMonth {
-        ordersCount
-        grossPesewas
-        feePesewas
-        netPesewas
-        paidOutPesewas
-        awaitingPayoutSetupPesewas
-      }
-      last30Days {
-        ordersCount
-        netPesewas
-      }
-      allTime {
-        ordersCount
-        grossPesewas
-        feePesewas
-        netPesewas
-        paidOutPesewas
+      buckets {
+        bucket
+        thisMonth {
+          count
+          netPesewas
+        }
+        allTime {
+          count
+          netPesewas
+        }
       }
       recent {
-        payoutId
+        id
+        bucket
         orderId
         netPesewas
-        status
-        transferredAt
-        createdAt
+        dateIso
+        requiresAction
       }
     }
   }
