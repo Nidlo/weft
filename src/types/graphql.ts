@@ -659,6 +659,99 @@ export interface GqlOrder {
   cancelReason: string | null;
   createdAt: string;
   paymentSummary?: GqlPaymentSummary | null;
+  paymentSchedule?: GqlPaymentScheduleItem[];
+}
+
+export type PaymentScheduleStage =
+  | "at_confirmation"
+  | "at_fabric_ready"
+  | "at_cutting"
+  | "at_sewing"
+  | "at_finishing"
+  | "at_ready"
+  | "at_delivered";
+
+export const PAYMENT_SCHEDULE_STAGES: PaymentScheduleStage[] = [
+  "at_confirmation",
+  "at_fabric_ready",
+  "at_cutting",
+  "at_sewing",
+  "at_finishing",
+  "at_ready",
+  "at_delivered",
+];
+
+export const PAYMENT_SCHEDULE_STAGE_LABEL: Record<
+  PaymentScheduleStage,
+  string
+> = {
+  at_confirmation: "On confirmation",
+  at_fabric_ready: "Once fabric is ready",
+  at_cutting: "When cutting starts",
+  at_sewing: "When sewing starts",
+  at_finishing: "During finishing",
+  at_ready: "When the garment is ready",
+  at_delivered: "On delivery",
+};
+
+export interface GqlPaymentScheduleItem {
+  id: string;
+  orderId: string;
+  stage: PaymentScheduleStage;
+  stageLabel: string;
+  percentX100: number | null;
+  amountPesewas: number | null;
+  position: number;
+}
+
+export interface PaymentScheduleItemInput {
+  stage: PaymentScheduleStage;
+  percentX100?: number | null;
+  amountPesewas?: number | null;
+}
+
+export interface SetPaymentScheduleInput {
+  orderId: string;
+  items: PaymentScheduleItemInput[];
+}
+
+export interface SetPaymentScheduleData {
+  setPaymentSchedule: GqlOrderDetail;
+}
+
+export type PaymentLinkStatusValue = "active" | "used" | "revoked";
+
+export interface GqlPaymentLink {
+  id: string;
+  orderId: string;
+  scheduleItemId: string | null;
+  label: string;
+  amountPesewas: number;
+  token: string;
+  status: PaymentLinkStatusValue;
+  statusLabel: string;
+  usedAt: string | null;
+  createdAt: string;
+  paymentId: string | null;
+}
+
+export interface CreatePaymentLinkInput {
+  orderId: string;
+  scheduleItemId?: string | null;
+  fullBalance?: boolean | null;
+  label?: string | null;
+}
+
+export interface CreatePaymentLinkData {
+  createPaymentLink: GqlPaymentLink;
+}
+
+export interface RevokePaymentLinkData {
+  revokePaymentLink: GqlPaymentLink;
+}
+
+export interface PaymentLinkByTokenData {
+  paymentLinkByToken: GqlPaymentLink | null;
 }
 
 export interface GqlOrderDetail extends GqlOrder {
@@ -674,6 +767,8 @@ export interface GqlOrderDetail extends GqlOrder {
   payouts: GqlPayout[];
   externalPayments: GqlExternalPayment[];
   paymentSummary: GqlPaymentSummary | null;
+  paymentSchedule: GqlPaymentScheduleItem[];
+  paymentLinks: GqlPaymentLink[];
   conversation: { id: string } | null;
   review: GqlReview | null;
 }

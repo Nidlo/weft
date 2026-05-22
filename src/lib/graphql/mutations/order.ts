@@ -244,3 +244,55 @@ export const CLEAR_ORDER_GARMENT_EASE = gql`
     clearOrderGarmentEase(orderId: $orderId, section: $section, field: $field)
   }
 `;
+
+export const SET_PAYMENT_SCHEDULE = gql`
+  mutation SetPaymentSchedule($input: SetPaymentScheduleInput!) {
+    setPaymentSchedule(input: $input) {
+      id
+      confirmedPrice
+      paymentSchedule {
+        id
+        orderId
+        stage
+        stageLabel
+        percentX100
+        amountPesewas
+        position
+      }
+      paymentSummary {
+        depositStatus
+        balanceStatus
+        depositAmount
+        balanceAmount
+      }
+    }
+  }
+`;
+
+export const CREATE_PAYMENT_LINK = gql`
+  mutation CreatePaymentLink($input: CreatePaymentLinkInput!) {
+    createPaymentLink(input: $input) {
+      id
+      orderId
+      scheduleItemId
+      label
+      amountPesewas
+      token
+      status
+      statusLabel
+      usedAt
+      createdAt
+      paymentId
+    }
+  }
+`;
+
+export const REVOKE_PAYMENT_LINK = gql`
+  mutation RevokePaymentLink($linkId: ID!) {
+    revokePaymentLink(linkId: $linkId) {
+      id
+      status
+      statusLabel
+    }
+  }
+`;
