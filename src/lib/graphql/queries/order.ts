@@ -211,6 +211,15 @@ export const GET_ORDER = gql`
         depositAmount
         balanceAmount
       }
+      paymentSchedule {
+        id
+        orderId
+        stage
+        stageLabel
+        percentX100
+        amountPesewas
+        position
+      }
       conversation {
         id
       }

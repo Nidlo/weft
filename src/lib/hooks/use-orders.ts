@@ -25,6 +25,7 @@ import {
   REMOVE_ITEM,
   SET_ORDER_GARMENT_EASE,
   CLEAR_ORDER_GARMENT_EASE,
+  SET_PAYMENT_SCHEDULE,
 } from "@/lib/graphql/mutations/order";
 import { MY_BLUEPRINT_DRAFTS } from "@/lib/graphql/queries/blueprint-draft";
 import type {
@@ -55,6 +56,8 @@ import type {
   SetOrderGarmentEaseData,
   SetOrderGarmentEaseInput,
   ClearOrderGarmentEaseData,
+  SetPaymentScheduleData,
+  SetPaymentScheduleInput,
 } from "@/types/graphql";
 
 export function useOrders(status?: string, first = 20, page = 1) {
@@ -472,4 +475,22 @@ export function useSearchClients() {
     results: data?.searchClients ?? [],
     loading,
   };
+}
+
+export function useSetPaymentSchedule(orderId: string | null) {
+  const [mutate, { loading, error }] = useMutation<SetPaymentScheduleData>(
+    SET_PAYMENT_SCHEDULE,
+    {
+      refetchQueries: orderId
+        ? [{ query: GET_ORDER, variables: { id: orderId } }]
+        : [],
+    }
+  );
+
+  const setPaymentSchedule = async (input: SetPaymentScheduleInput) => {
+    const result = await mutate({ variables: { input } });
+    return result.data?.setPaymentSchedule ?? null;
+  };
+
+  return { setPaymentSchedule, loading, error };
 }

@@ -244,3 +244,27 @@ export const CLEAR_ORDER_GARMENT_EASE = gql`
     clearOrderGarmentEase(orderId: $orderId, section: $section, field: $field)
   }
 `;
+
+export const SET_PAYMENT_SCHEDULE = gql`
+  mutation SetPaymentSchedule($input: SetPaymentScheduleInput!) {
+    setPaymentSchedule(input: $input) {
+      id
+      confirmedPrice
+      paymentSchedule {
+        id
+        orderId
+        stage
+        stageLabel
+        percentX100
+        amountPesewas
+        position
+      }
+      paymentSummary {
+        depositStatus
+        balanceStatus
+        depositAmount
+        balanceAmount
+      }
+    }
+  }
+`;

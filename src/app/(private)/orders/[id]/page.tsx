@@ -58,6 +58,8 @@ import { MeasurementSummary } from "@/components/shared/measurement-summary";
 import { PaymentSection } from "@/components/payment/payment-section";
 import { PayoutSection } from "@/components/payment/payout-section";
 import { ExternalPaymentSection } from "@/components/payment/external-payment-section";
+import { PaymentScheduleDisplay } from "@/components/order/payment-schedule-display";
+import { PaymentScheduleSheet } from "@/components/order/payment-schedule-sheet";
 import { ReviewPromptDialog } from "@/components/reviews/review-prompt-dialog";
 import { DepositUnpaidDialog } from "@/components/order/deposit-unpaid-dialog";
 import { extractErrorCode } from "@/lib/graphql/error-code";
@@ -803,6 +805,17 @@ export default function OrderDetailPage({
           onConfirm={handleDepositOverrideConfirm}
           onCancel={handleDepositOverrideCancel}
         />
+
+        {/* Payment schedule - designer edits, both sides see the breakdown */}
+        {order.confirmedPrice && (
+          <div className="space-y-3" data-tour-id="orderDetail.paymentSchedule">
+            <PaymentScheduleDisplay
+              items={order.paymentSchedule ?? []}
+              confirmedPrice={order.confirmedPrice}
+            />
+            {isDesigner && <PaymentScheduleSheet order={order} />}
+          </div>
+        )}
 
         {/* Payment + payout sections - clients see pay buttons, both sides see history */}
         {order.confirmedPrice && (
