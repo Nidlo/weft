@@ -9,7 +9,20 @@ const useCreatePaymentLinkSpy = vi.fn(() => ({
 }));
 
 const usePayoutAccountsSpy = vi.fn(() => ({
-  accounts: [],
+  accounts: [] as Array<{
+    id: string;
+    userId: string;
+    isPrimary: boolean;
+    accountNumber: string;
+    accountName: string;
+    network: string;
+    networkLabel: string;
+    type: string;
+    bankCode: string | null;
+    isVerified: boolean;
+    verifiedAt: string | null;
+    createdAt: string;
+  }>,
   loading: false,
   error: undefined,
   refetch: vi.fn(),
