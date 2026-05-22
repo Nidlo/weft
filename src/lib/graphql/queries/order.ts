@@ -211,6 +211,28 @@ export const GET_ORDER = gql`
         depositAmount
         balanceAmount
       }
+      paymentSchedule {
+        id
+        orderId
+        stage
+        stageLabel
+        percentX100
+        amountPesewas
+        position
+      }
+      paymentLinks {
+        id
+        orderId
+        scheduleItemId
+        label
+        amountPesewas
+        token
+        status
+        statusLabel
+        usedAt
+        createdAt
+        paymentId
+      }
       conversation {
         id
       }
@@ -298,6 +320,24 @@ export const ORDER_PROFIT_SUMMARY = gql`
       marginPercent
       itemCount
       purchasedCount
+    }
+  }
+`;
+
+export const PAYMENT_LINK_BY_TOKEN = gql`
+  query PaymentLinkByToken($token: String!) {
+    paymentLinkByToken(token: $token) {
+      id
+      orderId
+      scheduleItemId
+      label
+      amountPesewas
+      token
+      status
+      statusLabel
+      usedAt
+      createdAt
+      paymentId
     }
   }
 `;
