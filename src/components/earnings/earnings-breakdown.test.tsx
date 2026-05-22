@@ -8,6 +8,7 @@ function row(
   overrides: Partial<GqlEarningsBreakdownItem> = {}
 ): GqlEarningsBreakdownItem {
   return {
+    source: "app",
     payoutId: "po-1",
     orderId: "ord-abcdef12",
     grossPesewas: 50000,
@@ -94,5 +95,32 @@ describe("EarningsBreakdown", () => {
     expect(
       screen.getByText(/gross GHS 1000\.00 − fee GHS 100\.00/i)
     ).toBeInTheDocument();
+  });
+
+  it("renders an Offline pill on rows where source === 'offline'", () => {
+    render(
+      <EarningsBreakdown
+        rows={[
+          row({
+            source: "offline",
+            payoutId: "ep-1",
+            orderId: "ordoffline1234",
+          }),
+        ]}
+        loading={false}
+      />
+    );
+    expect(screen.getByTestId("offline-pill")).toBeInTheDocument();
+    expect(screen.getByTestId("offline-pill")).toHaveTextContent(/offline/i);
+  });
+
+  it("does not render the Offline pill on app rows", () => {
+    render(
+      <EarningsBreakdown
+        rows={[row({ source: "app", payoutId: "po-app-1" })]}
+        loading={false}
+      />
+    );
+    expect(screen.queryByTestId("offline-pill")).toBeNull();
   });
 });

@@ -1,6 +1,12 @@
 "use client";
 
-import { ArrowDownToLine, Coins, Hourglass, Receipt } from "lucide-react";
+import {
+  ArrowDownToLine,
+  Coins,
+  Hourglass,
+  Receipt,
+  Smartphone,
+} from "lucide-react";
 
 import { GlassCard } from "@/components/ui/glass-card";
 import { formatPesewas } from "@/lib/utils/order";
@@ -45,7 +51,7 @@ export function EarningsSummaryCard({ summary, periodLabel, loading }: Props) {
           : `From ${summary!.ordersCount} ${summary!.ordersCount === 1 ? "order" : "orders"} after the platform fee.`}
       </p>
 
-      <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat
           icon={<Receipt className="h-3.5 w-3.5" aria-hidden />}
           label="Gross paid by clients"
@@ -56,6 +62,12 @@ export function EarningsSummaryCard({ summary, periodLabel, loading }: Props) {
           label="Reached your MoMo"
           value={formatPesewas(summary?.paidOutPesewas ?? 0)}
           tone="success"
+        />
+        <Stat
+          icon={<Smartphone className="h-3.5 w-3.5" aria-hidden />}
+          label="Offline payments"
+          value={formatPesewas(summary?.offlineGrossPesewas ?? 0)}
+          tone={(summary?.offlineGrossPesewas ?? 0) > 0 ? "success" : "muted"}
         />
         <Stat
           icon={<Hourglass className="h-3.5 w-3.5" aria-hidden />}

@@ -33,7 +33,10 @@ export const MY_EARNINGS_SUMMARY = gql`
       netPesewas
       paidOutPesewas
       awaitingPayoutSetupPesewas
+      offlineGrossPesewas
+      offlineCount
       breakdown {
+        source
         payoutId
         orderId
         grossPesewas
