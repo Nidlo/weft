@@ -1217,6 +1217,20 @@ export interface InitiatePaymentData {
   initiatePayment: GqlPaymentInitiation;
 }
 
+export interface InitiatePaymentByLinkInput {
+  token: string;
+  method: PaymentMethodValue;
+  callbackUrl: string;
+  phone: string;
+  otp?: string;
+  sessionId?: string;
+  idempotencyKey?: string;
+}
+
+export interface InitiatePaymentByLinkData {
+  initiatePaymentByLink: GqlPaymentInitiation;
+}
+
 export interface PaymentStatusData {
   paymentStatus: GqlPayment | null;
 }
