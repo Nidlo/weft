@@ -808,16 +808,23 @@ export default function OrderDetailPage({
           onCancel={handleDepositOverrideCancel}
         />
 
-        {/* Payment schedule - designer edits, both sides see the breakdown */}
+        {/* Payment schedule - designer edits, both sides see the breakdown.
+            Once the order is fully paid we keep the schedule visible as
+            a record but drop the edit + share affordances; they're
+            actionless and clutter the paid state. The issued-links
+            panel stays so the designer can audit which link covered
+            what. */}
         {order.confirmedPrice && (
           <div className="space-y-3" data-tour-id="orderDetail.paymentSchedule">
             <PaymentScheduleDisplay
               items={order.paymentSchedule ?? []}
               confirmedPrice={order.confirmedPrice}
               orderId={order.id}
-              canShareLinks={isDesigner}
+              canShareLinks={
+                isDesigner && !(order.paymentSummary?.isFullyPaid ?? false)
+              }
             />
-            {isDesigner && (
+            {isDesigner && !(order.paymentSummary?.isFullyPaid ?? false) && (
               <div className="flex flex-wrap gap-2">
                 <PaymentScheduleSheet order={order} />
                 <SharePaymentLinkButton

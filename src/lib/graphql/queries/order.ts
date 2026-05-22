@@ -210,6 +210,13 @@ export const GET_ORDER = gql`
         balanceStatus
         depositAmount
         balanceAmount
+        totalPaidGateway
+        totalPaidExternal
+        totalPaid
+        amountRemaining
+        depositOwed
+        balanceOwed
+        isFullyPaid
       }
       paymentSchedule {
         id
