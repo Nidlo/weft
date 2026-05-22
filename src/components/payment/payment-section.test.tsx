@@ -1,14 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-
-const toastInfoSpy = vi.fn();
-
-vi.mock("sonner", () => ({
-  toast: {
-    info: (...args: unknown[]) => toastInfoSpy(...args),
-  },
-}));
 
 import { PaymentSection } from "./payment-section";
 import type { GqlPayment, GqlPaymentSummary } from "@/types/graphql";
@@ -34,12 +25,8 @@ function summary(
   } as GqlPaymentSummary;
 }
 
-beforeEach(() => {
-  toastInfoSpy.mockReset();
-});
-
-describe("PaymentSection - coming-soon Pay buttons", () => {
-  it("shows the Pay Deposit button with a Soon badge when deposit is owed", () => {
+describe("PaymentSection - in-app Pay buttons (Slice 3c live)", () => {
+  it("renders the Pay Deposit button as a link to the pay route when deposit is owed", () => {
     render(
       <PaymentSection
         orderId="ord-1"
@@ -51,13 +38,14 @@ describe("PaymentSection - coming-soon Pay buttons", () => {
       />
     );
 
-    const btn = screen.getByRole("button", { name: /pay deposit/i });
-    expect(btn).toBeInTheDocument();
-    // The Soon badge lives inside the button label.
-    expect(btn).toHaveTextContent(/soon/i);
+    const link = screen.getByRole("link", { name: /pay deposit/i });
+    expect(link).toBeInTheDocument();
+    expect(link).toHaveAttribute("href", "/orders/ord-1/pay?type=deposit");
+    // No "Soon" badge anymore.
+    expect(link).not.toHaveTextContent(/soon/i);
   });
 
-  it("shows the Pay Balance button (with Soon) only after deposit is settled", () => {
+  it("shows the Pay Balance link only after deposit is settled", () => {
     render(
       <PaymentSection
         orderId="ord-1"
@@ -73,58 +61,11 @@ describe("PaymentSection - coming-soon Pay buttons", () => {
       />
     );
 
+    const link = screen.getByRole("link", { name: /pay balance/i });
+    expect(link).toHaveAttribute("href", "/orders/ord-1/pay?type=balance");
     expect(
-      screen.getByRole("button", { name: /pay balance/i })
-    ).toHaveTextContent(/soon/i);
-    expect(
-      screen.queryByRole("button", { name: /pay deposit/i })
+      screen.queryByRole("link", { name: /pay deposit/i })
     ).not.toBeInTheDocument();
-  });
-
-  it("clicking Pay Deposit toasts the coming-soon copy and does not navigate", async () => {
-    render(
-      <PaymentSection
-        orderId="ord-1"
-        confirmedPrice={100_000}
-        payments={emptyPayments}
-        summary={summary()}
-        isClient={true}
-        orderStatus="confirmed"
-      />
-    );
-
-    const btn = screen.getByRole("button", { name: /pay deposit/i });
-    await userEvent.click(btn);
-
-    expect(toastInfoSpy).toHaveBeenCalledTimes(1);
-    const [message] = toastInfoSpy.mock.calls[0];
-    expect(message).toMatch(/in-app payments are coming soon/i);
-    expect(message).toMatch(/record your payment below/i);
-
-    // The button must NOT be a link - clicking it should never produce a
-    // navigation. If a future refactor reintroduces a Link href, this fails.
-    expect(btn.tagName.toLowerCase()).toBe("button");
-    expect(btn.getAttribute("href")).toBeNull();
-  });
-
-  it("clicking Pay Balance also toasts the same coming-soon copy", async () => {
-    render(
-      <PaymentSection
-        orderId="ord-1"
-        confirmedPrice={100_000}
-        payments={emptyPayments}
-        summary={summary({
-          depositOwed: 0,
-          balanceOwed: 50_000,
-          depositStatus: "success",
-        })}
-        isClient={true}
-        orderStatus="confirmed"
-      />
-    );
-
-    await userEvent.click(screen.getByRole("button", { name: /pay balance/i }));
-    expect(toastInfoSpy).toHaveBeenCalledTimes(1);
   });
 
   it("hides Pay buttons for the designer (only the client should pay)", () => {
@@ -140,10 +81,36 @@ describe("PaymentSection - coming-soon Pay buttons", () => {
     );
 
     expect(
-      screen.queryByRole("button", { name: /pay deposit/i })
+      screen.queryByRole("link", { name: /pay deposit/i })
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /pay balance/i })
+      screen.queryByRole("link", { name: /pay balance/i })
     ).not.toBeInTheDocument();
+  });
+
+  it("hides the section entirely on cancelled / declined / pending orders", () => {
+    const { container, rerender } = render(
+      <PaymentSection
+        orderId="ord-1"
+        confirmedPrice={100_000}
+        payments={emptyPayments}
+        summary={summary()}
+        isClient={true}
+        orderStatus="cancelled"
+      />
+    );
+    expect(container.firstChild).toBeNull();
+
+    rerender(
+      <PaymentSection
+        orderId="ord-1"
+        confirmedPrice={100_000}
+        payments={emptyPayments}
+        summary={summary()}
+        isClient={true}
+        orderStatus="pending"
+      />
+    );
+    expect(container.firstChild).toBeNull();
   });
 });

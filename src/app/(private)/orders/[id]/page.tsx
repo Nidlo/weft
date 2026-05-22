@@ -814,6 +814,8 @@ export default function OrderDetailPage({
             <PaymentScheduleDisplay
               items={order.paymentSchedule ?? []}
               confirmedPrice={order.confirmedPrice}
+              orderId={order.id}
+              canShareLinks={isDesigner}
             />
             {isDesigner && (
               <div className="flex flex-wrap gap-2">
