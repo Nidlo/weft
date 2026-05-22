@@ -719,6 +719,41 @@ export interface SetPaymentScheduleData {
   setPaymentSchedule: GqlOrderDetail;
 }
 
+export type PaymentLinkStatusValue = "active" | "used" | "revoked";
+
+export interface GqlPaymentLink {
+  id: string;
+  orderId: string;
+  scheduleItemId: string | null;
+  label: string;
+  amountPesewas: number;
+  token: string;
+  status: PaymentLinkStatusValue;
+  statusLabel: string;
+  usedAt: string | null;
+  createdAt: string;
+  paymentId: string | null;
+}
+
+export interface CreatePaymentLinkInput {
+  orderId: string;
+  scheduleItemId?: string | null;
+  fullBalance?: boolean | null;
+  label?: string | null;
+}
+
+export interface CreatePaymentLinkData {
+  createPaymentLink: GqlPaymentLink;
+}
+
+export interface RevokePaymentLinkData {
+  revokePaymentLink: GqlPaymentLink;
+}
+
+export interface PaymentLinkByTokenData {
+  paymentLinkByToken: GqlPaymentLink | null;
+}
+
 export interface GqlOrderDetail extends GqlOrder {
   client: GqlUser | null;
   designer: GqlUser;
@@ -733,6 +768,7 @@ export interface GqlOrderDetail extends GqlOrder {
   externalPayments: GqlExternalPayment[];
   paymentSummary: GqlPaymentSummary | null;
   paymentSchedule: GqlPaymentScheduleItem[];
+  paymentLinks: GqlPaymentLink[];
   conversation: { id: string } | null;
   review: GqlReview | null;
 }

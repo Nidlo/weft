@@ -268,3 +268,31 @@ export const SET_PAYMENT_SCHEDULE = gql`
     }
   }
 `;
+
+export const CREATE_PAYMENT_LINK = gql`
+  mutation CreatePaymentLink($input: CreatePaymentLinkInput!) {
+    createPaymentLink(input: $input) {
+      id
+      orderId
+      scheduleItemId
+      label
+      amountPesewas
+      token
+      status
+      statusLabel
+      usedAt
+      createdAt
+      paymentId
+    }
+  }
+`;
+
+export const REVOKE_PAYMENT_LINK = gql`
+  mutation RevokePaymentLink($linkId: ID!) {
+    revokePaymentLink(linkId: $linkId) {
+      id
+      status
+      statusLabel
+    }
+  }
+`;
