@@ -1217,6 +1217,20 @@ export interface InitiatePaymentData {
   initiatePayment: GqlPaymentInitiation;
 }
 
+export interface InitiatePaymentByLinkInput {
+  token: string;
+  method: PaymentMethodValue;
+  callbackUrl: string;
+  phone: string;
+  otp?: string;
+  sessionId?: string;
+  idempotencyKey?: string;
+}
+
+export interface InitiatePaymentByLinkData {
+  initiatePaymentByLink: GqlPaymentInitiation;
+}
+
 export interface PaymentStatusData {
   paymentStatus: GqlPayment | null;
 }
@@ -1354,7 +1368,11 @@ export interface GqlResolvedAccount {
   accountNumber: string;
 }
 
+/** `app` for payout-routed money, `offline` for confirmed externals. */
+export type EarningsBreakdownSource = "app" | "offline";
+
 export interface GqlEarningsBreakdownItem {
+  source: EarningsBreakdownSource;
   payoutId: string;
   orderId: string;
   grossPesewas: number;
@@ -1372,6 +1390,8 @@ export interface GqlEarningsSummary {
   netPesewas: number;
   paidOutPesewas: number;
   awaitingPayoutSetupPesewas: number;
+  offlineGrossPesewas: number;
+  offlineCount: number;
   breakdown: GqlEarningsBreakdownItem[];
 }
 

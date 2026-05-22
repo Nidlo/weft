@@ -11,6 +11,8 @@ const baseSummary: GqlEarningsSummary = {
   netPesewas: 0,
   paidOutPesewas: 0,
   awaitingPayoutSetupPesewas: 0,
+  offlineGrossPesewas: 0,
+  offlineCount: 0,
   breakdown: [],
 };
 
@@ -61,10 +63,34 @@ describe("EarningsSummaryCard", () => {
     expect(
       screen.getByText(/from 3 orders after the platform fee/i)
     ).toBeInTheDocument();
-    // Each of the three supporting stats is labelled.
+    // All four supporting stats labelled (gross + paid out + offline + awaiting).
     expect(screen.getByText(/gross paid by clients/i)).toBeInTheDocument();
     expect(screen.getByText(/reached your momo/i)).toBeInTheDocument();
+    expect(screen.getByText(/^offline payments$/i)).toBeInTheDocument();
     expect(screen.getByText(/awaiting payout setup/i)).toBeInTheDocument();
+  });
+
+  it("shows the offline-payments tile with the offlineGrossPesewas value", () => {
+    render(
+      <EarningsSummaryCard
+        summary={{
+          ...baseSummary,
+          ordersCount: 2,
+          grossPesewas: 60_000, // 40k offline + 20k app
+          netPesewas: 58_000,
+          offlineGrossPesewas: 40_000,
+          offlineCount: 1,
+          paidOutPesewas: 18_000,
+        }}
+        periodLabel="May 2026"
+        loading={false}
+      />
+    );
+
+    // Offline tile renders the dedicated value (GHS 400.00 = 40_000 pesewas).
+    const offlineTile = screen.getByText(/^offline payments$/i).closest("div");
+    expect(offlineTile).not.toBeNull();
+    expect(offlineTile).toHaveTextContent("GHS 400.00");
   });
 
   it("singularises 'order' when ordersCount is 1", () => {

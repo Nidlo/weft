@@ -65,6 +65,52 @@ describe("<IssuedPaymentLinks />", () => {
     ).toBeInTheDocument();
   });
 
+  it("exposes WhatsApp + SMS share deep-links for active rows", () => {
+    render(
+      <IssuedPaymentLinks
+        orderId="order-1"
+        links={[link({ status: "active", token: "tok-deep" })]}
+      />
+    );
+
+    const whatsapp = screen.getByRole("link", {
+      name: /share payment link on whatsapp/i,
+    });
+    expect(whatsapp).toHaveAttribute(
+      "href",
+      expect.stringContaining("https://wa.me/?text=")
+    );
+    expect(decodeURIComponent(whatsapp.getAttribute("href") ?? "")).toContain(
+      "/pay/tok-deep"
+    );
+
+    const sms = screen.getByRole("link", {
+      name: /share payment link via sms/i,
+    });
+    expect(sms).toHaveAttribute("href", expect.stringContaining("sms:?body="));
+    expect(decodeURIComponent(sms.getAttribute("href") ?? "")).toContain(
+      "/pay/tok-deep"
+    );
+  });
+
+  it("does NOT show share deep-links for paid or revoked rows", () => {
+    render(
+      <IssuedPaymentLinks
+        orderId="order-1"
+        links={[
+          link({ id: "l-used", status: "used", statusLabel: "Paid" }),
+          link({ id: "l-rev", status: "revoked", statusLabel: "Revoked" }),
+        ]}
+      />
+    );
+    expect(
+      screen.queryByRole("link", { name: /share payment link on whatsapp/i })
+    ).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: /share payment link via sms/i })
+    ).toBeNull();
+  });
+
   it("only shows the View affordance for a paid (used) link, no copy or revoke", () => {
     render(
       <IssuedPaymentLinks

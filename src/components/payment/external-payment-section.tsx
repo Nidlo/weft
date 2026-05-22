@@ -120,7 +120,7 @@ export function ExternalPaymentSection({
           <Banknote className="h-4 w-4" />
           Offline Payments
         </CardTitle>
-        {isClient && !showForm && (
+        {!showForm && (
           <Button variant="outline" size="sm" onClick={() => setShowForm(true)}>
             <Plus className="mr-1 h-3 w-3" />
             Record

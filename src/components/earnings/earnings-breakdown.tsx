@@ -104,8 +104,16 @@ function BreakdownRow({ row }: { row: GqlEarningsBreakdownItem }) {
             <StatusIcon status={row.status} />
           </span>
           <div className="min-w-0">
-            <p className="text-display truncate text-sm font-semibold tracking-tight">
+            <p className="text-display flex items-center gap-2 truncate text-sm font-semibold tracking-tight">
               Order · {row.orderId.slice(0, 8)}
+              {row.source === "offline" && (
+                <span
+                  className="bg-copper/10 text-copper rounded-full px-1.5 py-0.5 text-[9px] font-semibold tracking-wider uppercase"
+                  data-testid="offline-pill"
+                >
+                  Offline
+                </span>
+              )}
             </p>
             <p className="text-muted-foreground text-xs tabular-nums">
               {label} ·{" "}

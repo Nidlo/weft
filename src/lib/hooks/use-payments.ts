@@ -2,12 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
-import { INITIATE_PAYMENT } from "@/lib/graphql/mutations/payment";
+import {
+  INITIATE_PAYMENT,
+  INITIATE_PAYMENT_BY_LINK,
+} from "@/lib/graphql/mutations/payment";
 import { PAYMENT_STATUS, ORDER_PAYMENTS } from "@/lib/graphql/queries/payment";
 import { GET_ORDER } from "@/lib/graphql/queries/order";
 import type {
   InitiatePaymentData,
   InitiatePaymentInput,
+  InitiatePaymentByLinkData,
+  InitiatePaymentByLinkInput,
   PaymentStatusData,
   OrderPaymentsData,
   PaymentStatusValue,
@@ -31,6 +36,29 @@ export function useInitiatePayment() {
   };
 
   return { initiatePayment, loading, error };
+}
+
+/**
+ * Anonymous pay-by-link initiator. Mirrors useInitiatePayment but
+ * targets the unauthenticated initiatePaymentByLink mutation. Wraps
+ * the call in the same client-generated idempotencyKey so a retry of
+ * a network blip doesn't fire two USSD prompts.
+ */
+export function useInitiatePaymentByLink() {
+  const [mutate, { loading, error }] = useMutation<InitiatePaymentByLinkData>(
+    INITIATE_PAYMENT_BY_LINK
+  );
+
+  const initiatePaymentByLink = async (input: InitiatePaymentByLinkInput) => {
+    const withKey: InitiatePaymentByLinkInput = {
+      ...input,
+      idempotencyKey: input.idempotencyKey ?? crypto.randomUUID(),
+    };
+    const result = await mutate({ variables: { input: withKey } });
+    return result.data?.initiatePaymentByLink ?? null;
+  };
+
+  return { initiatePaymentByLink, loading, error };
 }
 
 export function usePaymentStatus(reference: string | null) {

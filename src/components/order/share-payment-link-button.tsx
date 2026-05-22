@@ -1,12 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Link2 } from "lucide-react";
+import { Check, Copy, Link2, MessageCircle, Phone } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useCreatePaymentLink } from "@/lib/hooks/use-orders";
 import { usePayoutAccounts } from "@/lib/hooks/use-earnings";
 import { WalletRequiredDialog } from "@/components/order/wallet-required-dialog";
+import { formatPesewasShort } from "@/lib/utils/order";
+import {
+  buildSmsShareUrl,
+  buildWhatsAppShareUrl,
+} from "@/lib/utils/share-link";
 
 interface SharePaymentLinkButtonProps {
   orderId: string;
@@ -32,6 +37,7 @@ export function SharePaymentLinkButton({
   const { createPaymentLink, loading } = useCreatePaymentLink(orderId);
   const [walletDialogOpen, setWalletDialogOpen] = useState(false);
   const [issuedUrl, setIssuedUrl] = useState<string | null>(null);
+  const [issuedShareLabel, setIssuedShareLabel] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -59,6 +65,9 @@ export function SharePaymentLinkButton({
           ? `${window.location.origin}/pay/${link.token}`
           : `/pay/${link.token}`;
       setIssuedUrl(url);
+      setIssuedShareLabel(
+        `${link.label} - ${formatPesewasShort(link.amountPesewas)}`
+      );
       // Best-effort clipboard - silent failure if blocked.
       try {
         await navigator.clipboard?.writeText(url);
@@ -88,22 +97,50 @@ export function SharePaymentLinkButton({
           {loading ? "Creating link..." : "Share payment link"}
         </Button>
         {issuedUrl !== null && (
-          <div className="bg-status-success-soft text-status-success-fg flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs">
-            <span className="truncate font-mono">{issuedUrl}</span>
-            {copied ? (
-              <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            ) : (
-              <Copy
-                className="h-3.5 w-3.5 shrink-0 cursor-pointer"
-                aria-hidden
-                onClick={() => {
-                  navigator.clipboard?.writeText(issuedUrl).then(
-                    () => setCopied(true),
-                    () => {}
-                  );
-                }}
-              />
-            )}
+          <div className="space-y-1.5">
+            <div className="bg-status-success-soft text-status-success-fg flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs">
+              <span className="truncate font-mono">{issuedUrl}</span>
+              {copied ? (
+                <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              ) : (
+                <Copy
+                  className="h-3.5 w-3.5 shrink-0 cursor-pointer"
+                  aria-hidden
+                  onClick={() => {
+                    navigator.clipboard?.writeText(issuedUrl).then(
+                      () => setCopied(true),
+                      () => {}
+                    );
+                  }}
+                />
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="ghost" asChild>
+                <a
+                  href={buildWhatsAppShareUrl(
+                    issuedUrl,
+                    issuedShareLabel ?? "Payment"
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Share payment link on WhatsApp"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" aria-hidden /> WhatsApp
+                </a>
+              </Button>
+              <Button size="sm" variant="ghost" asChild>
+                <a
+                  href={buildSmsShareUrl(
+                    issuedUrl,
+                    issuedShareLabel ?? "Payment"
+                  )}
+                  aria-label="Share payment link via SMS"
+                >
+                  <Phone className="h-3.5 w-3.5" aria-hidden /> SMS
+                </a>
+              </Button>
+            </div>
           </div>
         )}
         {errorMessage !== null && (
