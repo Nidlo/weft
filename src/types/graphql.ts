@@ -1284,11 +1284,44 @@ export interface MyEarningsSummaryData {
   myEarningsSummary: GqlEarningsSummary;
 }
 
+export type EarningsBucket =
+  | "APP_PAID_OUT"
+  | "APP_AWAITING_PAYOUT"
+  | "OFFLINE_CONFIRMED"
+  | "OFFLINE_PENDING"
+  | "UNPAID";
+
+export const EARNINGS_BUCKETS: EarningsBucket[] = [
+  "APP_PAID_OUT",
+  "APP_AWAITING_PAYOUT",
+  "OFFLINE_CONFIRMED",
+  "OFFLINE_PENDING",
+  "UNPAID",
+];
+
+export interface GqlBucketStats {
+  count: number;
+  netPesewas: number;
+}
+
+export interface GqlEarningsBucketSummary {
+  bucket: EarningsBucket;
+  thisMonth: GqlBucketStats;
+  allTime: GqlBucketStats;
+}
+
+export interface GqlEarningsActivityItem {
+  id: string;
+  bucket: EarningsBucket;
+  orderId: string;
+  netPesewas: number;
+  dateIso: string;
+  requiresAction: boolean;
+}
+
 export interface GqlDesignerEarningsDashboard {
-  thisMonth: GqlEarningsSummary;
-  last30Days: GqlEarningsSummary;
-  allTime: GqlEarningsSummary;
-  recent: GqlEarningsBreakdownItem[];
+  buckets: GqlEarningsBucketSummary[];
+  recent: GqlEarningsActivityItem[];
 }
 
 export interface DesignerEarningsDashboardData {
