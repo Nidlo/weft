@@ -163,6 +163,10 @@ export interface GqlDesignerProfile {
   // Effective public-visibility map (designer's choices over the
   // privacy-first defaults). Present on the public + edit queries.
   publicVisibility?: DesignerPublicVisibility | null;
+  // Off-platform handles. The backend scrubs entries where public is
+  // false for non-owner queries, so the FE just trusts what it gets.
+  // Owner queries return the full map. Shape: `{platform: {value, public}}`.
+  socialLinks?: Record<string, { value: string; public: boolean }> | null;
 }
 
 export interface DesignerPublicVisibility {
@@ -1188,6 +1192,17 @@ export interface GqlPaymentInitiation {
   sessionId: string | null;
 }
 
+export type PaymentInstallmentStatus = "paid" | "partial" | "unpaid";
+
+export interface GqlPaymentSummaryInstallment {
+  scheduleItemId: string;
+  stage: PaymentScheduleStage;
+  stageLabel: string;
+  amountPesewas: number;
+  paidPesewas: number;
+  status: PaymentInstallmentStatus;
+}
+
 export interface GqlPaymentSummary {
   depositStatus: PaymentStatusValue | null;
   balanceStatus: PaymentStatusValue | null;
@@ -1200,6 +1215,8 @@ export interface GqlPaymentSummary {
   depositOwed: number;
   balanceOwed: number;
   isFullyPaid: boolean;
+  /** Per-installment progress in stage order. Empty for legacy orders with no schedule. */
+  installments: GqlPaymentSummaryInstallment[];
 }
 
 export interface InitiatePaymentInput {

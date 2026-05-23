@@ -48,6 +48,14 @@ export const MY_ORDERS = gql`
           depositOwed
           balanceOwed
           isFullyPaid
+          installments {
+            scheduleItemId
+            stage
+            stageLabel
+            amountPesewas
+            paidPesewas
+            status
+          }
         }
       }
       paginatorInfo {
@@ -217,6 +225,14 @@ export const GET_ORDER = gql`
         depositOwed
         balanceOwed
         isFullyPaid
+        installments {
+          scheduleItemId
+          stage
+          stageLabel
+          amountPesewas
+          paidPesewas
+          status
+        }
       }
       paymentSchedule {
         id
