@@ -18,6 +18,8 @@ interface ReviewPromptDialogProps {
   open: boolean;
   orderId: string;
   designerName: string;
+  /** Designer's slug, threaded into the submit so the post-submit refetch hits the right designer profile cache. */
+  designerSlug?: string;
   onComplete: () => void;
 }
 
@@ -25,6 +27,7 @@ export function ReviewPromptDialog({
   open,
   orderId,
   designerName,
+  designerSlug,
   onComplete,
 }: ReviewPromptDialogProps) {
   const [step, setStep] = useState<Step>("form");
@@ -51,6 +54,7 @@ export function ReviewPromptDialog({
             </DialogHeader>
             <ReviewForm
               orderId={orderId}
+              designerSlug={designerSlug}
               onSuccess={handleSuccess}
               onSkip={handleClose}
             />

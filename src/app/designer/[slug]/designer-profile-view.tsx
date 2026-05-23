@@ -24,6 +24,7 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { ThreadDivider } from "@/components/ui/thread-divider";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { ReviewsSection } from "@/components/reviews/reviews-section";
+import { SocialLinksSection } from "@/components/designer-profile/social-links-section";
 import { ShareButtons } from "@/components/shared/share-buttons";
 import { parseStringList } from "@/lib/utils/parse-list";
 import { formatPesewasShort } from "@/lib/utils/order";
@@ -335,6 +336,12 @@ export function DesignerProfileView({ designer }: Props) {
                 </button>
               ))}
             </div>
+          </SectionBlock>
+        )}
+
+        {profile?.socialLinks && (
+          <SectionBlock eyebrow="Off platform" title="Find them online">
+            <SocialLinksSection links={profile.socialLinks} />
           </SectionBlock>
         )}
 

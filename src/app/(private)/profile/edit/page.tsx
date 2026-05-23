@@ -36,6 +36,11 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { LocationPicker } from "@/components/shared/location-picker";
 import { ImageEditor } from "@/components/shared/image-editor";
+import { SocialLinksEditor } from "@/components/profile/social-links-editor";
+import {
+  parseSocialLinks,
+  type SocialLinksMap,
+} from "@/lib/utils/social-links";
 import { useImageEditor } from "@/lib/hooks/use-image-editor";
 import {
   UPDATE_MY_INFO,
@@ -66,6 +71,7 @@ interface DesignerFormState {
   workshopName: string;
   workshopLocation: LocationData | null;
   visibility: DesignerPublicVisibility;
+  socialLinks: SocialLinksMap;
 }
 
 // Privacy-first defaults, must mirror DesignerProfile::
@@ -136,6 +142,7 @@ const emptyDesigner: DesignerFormState = {
   workshopName: "",
   workshopLocation: null,
   visibility: DEFAULT_VISIBILITY,
+  socialLinks: {},
 };
 
 /**
@@ -207,6 +214,9 @@ export default function ProfileEditPage() {
     null
   );
   const [visibilityJustSavedAt, setVisibilityJustSavedAt] = useState<
+    number | null
+  >(null);
+  const [socialLinksJustSavedAt, setSocialLinksJustSavedAt] = useState<
     number | null
   >(null);
 
@@ -359,6 +369,7 @@ export default function ProfileEditPage() {
         ...DEFAULT_VISIBILITY,
         ...(profile.publicVisibility ?? {}),
       },
+      socialLinks: parseSocialLinks(profile.socialLinks),
     };
     setDesigner(seed);
     setDesignerSnapshot(seed);
@@ -410,6 +421,15 @@ export default function ProfileEditPage() {
       ({ key }) => designer.visibility[key] !== designerSnapshot.visibility[key]
     );
 
+  // Social links: compare the JSON shape directly. Backend normalizes on
+  // save so a typed "@adwoa" vs the stored "adwoa" would otherwise look
+  // dirty forever; the dirty flag is purely "user touched the form
+  // since the last save" so deep-equality on the local shape is fine.
+  const socialLinksDirty =
+    designerHydrated &&
+    JSON.stringify(designer.socialLinks) !==
+      JSON.stringify(designerSnapshot.socialLinks);
+
   // Used only by the autosave-draft hook so refreshes don't lose typed work.
   const anyDirty =
     personalInfoDirty || designerProfileDirty || studioDirty || visibilityDirty;
@@ -437,6 +457,10 @@ export default function ProfileEditPage() {
     !visibilityDirty &&
     visibilityJustSavedAt !== null &&
     Date.now() - visibilityJustSavedAt < SAVED_NOTICE_MS;
+  const socialLinksRecentlySaved =
+    !socialLinksDirty &&
+    socialLinksJustSavedAt !== null &&
+    Date.now() - socialLinksJustSavedAt < SAVED_NOTICE_MS;
 
   // Force a re-render once each "just saved" window expires so the affordance
   // disappears. Cheap setTimeouts - no polling loop.
@@ -494,6 +518,17 @@ export default function ProfileEditPage() {
     );
     return () => window.clearTimeout(id);
   }, [visibilityJustSavedAt]);
+
+  useEffect(() => {
+    if (socialLinksJustSavedAt === null) return;
+    const elapsed = Date.now() - socialLinksJustSavedAt;
+    if (elapsed >= SAVED_NOTICE_MS) return;
+    const id = window.setTimeout(
+      () => setSocialLinksJustSavedAt(null),
+      SAVED_NOTICE_MS - elapsed
+    );
+    return () => window.clearTimeout(id);
+  }, [socialLinksJustSavedAt]);
 
   // Autosave draft so a refresh / session expiry doesn't lose work
   // (per docs/journeys/05-failure-modes.md §1.1).
@@ -842,6 +877,28 @@ export default function ProfileEditPage() {
         console.error("Save visibility failed:", err);
       }
       toast.error("Couldn't save your visibility settings. Try again.");
+    }
+  };
+
+  /** Save the social-links map (handles + per-link public flag). */
+  const handleSaveSocialLinks = async () => {
+    if (!user || !user.isDesigner || !socialLinksDirty) return;
+    try {
+      await updateProfile({
+        variables: { input: { socialLinks: designer.socialLinks } },
+      });
+      setDesignerSnapshot((prev) => ({
+        ...prev,
+        socialLinks: designer.socialLinks,
+      }));
+      clearDraft();
+      setSocialLinksJustSavedAt(Date.now());
+      toast.success("Social links saved");
+    } catch (err) {
+      if (typeof console !== "undefined") {
+        console.error("Save social links failed:", err);
+      }
+      toast.error("Couldn't save your social links. Try again.");
     }
   };
 
@@ -1410,6 +1467,51 @@ export default function ProfileEditPage() {
                     saving={savingProfile && visibilityDirty}
                     recentlySaved={visibilityRecentlySaved}
                     onSave={handleSaveVisibility}
+                  />
+                </>
+              )}
+            </GlassCard>
+          </section>
+        )}
+
+        {/* Social links - off-platform handles. Per-link public toggle
+            controls what shows on the shared profile; backend scrubs the
+            private ones for non-owners so the FE is just convenience. */}
+        {user.isDesigner && (
+          <section>
+            <header className="mb-4">
+              <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+                Off platform
+              </p>
+              <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
+                Where to find you online
+              </h2>
+              <p className="text-muted-foreground mt-1 text-sm">
+                Optional. Add any platform you want clients to see and flip its
+                switch to Public when you&apos;re ready to share.
+              </p>
+            </header>
+            <GlassCard variant="solid" className="space-y-4 p-5 sm:p-6">
+              {designerLoading && !designerHydrated ? (
+                <div className="space-y-3">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ) : (
+                <>
+                  <SocialLinksEditor
+                    value={designer.socialLinks}
+                    onChange={(next) =>
+                      setDesigner((d) => ({ ...d, socialLinks: next }))
+                    }
+                  />
+                  <SectionSaveBar
+                    label="Save links"
+                    dirty={socialLinksDirty}
+                    saving={savingProfile && socialLinksDirty}
+                    recentlySaved={socialLinksRecentlySaved}
+                    onSave={handleSaveSocialLinks}
                   />
                 </>
               )}
