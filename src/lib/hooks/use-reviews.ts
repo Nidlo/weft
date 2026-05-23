@@ -11,6 +11,7 @@ import {
   RATING_BREAKDOWN,
 } from "@/lib/graphql/queries/review";
 import { GET_ORDER } from "@/lib/graphql/queries/order";
+import { GET_DESIGNER } from "@/lib/graphql/queries/designer";
 import type {
   SubmitReviewData,
   RespondToReviewData,
@@ -27,8 +28,25 @@ export function useSubmitReview() {
     orderId: string,
     rating: number,
     comment?: string,
-    photos?: File[]
+    photos?: File[],
+    designerSlug?: string
   ): Promise<GqlReview | null> => {
+    // Refetch the order plus, when the caller knows the slug, the
+    // designer's public profile so its cached ratingAvg / totalReviews
+    // / reviews list don't lag the new submission. Without this the
+    // public profile shows old data until cache eviction or a full
+    // reload, which the user reported as "wait some time to see the
+    // review there".
+    const refetchQueries: { query: typeof GET_ORDER; variables: object }[] = [
+      { query: GET_ORDER, variables: { id: orderId } },
+    ];
+    if (designerSlug) {
+      refetchQueries.push({
+        query: GET_DESIGNER as unknown as typeof GET_ORDER,
+        variables: { slug: designerSlug },
+      });
+    }
+
     const result = await mutate({
       variables: {
         input: {
@@ -38,7 +56,7 @@ export function useSubmitReview() {
           photos: photos?.length ? photos : undefined,
         },
       },
-      refetchQueries: [{ query: GET_ORDER, variables: { id: orderId } }],
+      refetchQueries,
     });
     return result.data?.submitReview ?? null;
   };

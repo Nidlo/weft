@@ -794,6 +794,7 @@ export default function OrderDetailPage({
           open={showReviewPrompt}
           orderId={order.id}
           designerName={order.designer.fullName ?? "the designer"}
+          designerSlug={order.designer.designerProfile?.slug ?? undefined}
           onComplete={() => {
             setShowReviewPrompt(false);
             refetch();

@@ -8,6 +8,8 @@ import { CreditCard, CheckCircle2 } from "lucide-react";
 import type {
   GqlPayment,
   GqlPaymentSummary,
+  GqlPaymentSummaryInstallment,
+  PaymentInstallmentStatus,
   PaymentStatusValue,
 } from "@/types/graphql";
 import { formatPesewas } from "@/lib/utils/order";
@@ -24,6 +26,78 @@ interface PaymentSectionProps {
   summary: GqlPaymentSummary | null;
   isClient: boolean;
   orderStatus: string;
+}
+
+// One row of the per-installment progress list. Drives the new
+// Slice-5 layout where each installment from the schedule gets its
+// own line with amount + paid + status badge. Rendered when the BE
+// returns a non-empty `installments` array; legacy orders fall back
+// to the Deposit / Balance two-tile grid below.
+function InstallmentRow({
+  installment,
+}: {
+  installment: GqlPaymentSummaryInstallment;
+}) {
+  const { stageLabel, amountPesewas, paidPesewas, status } = installment;
+  const config = installmentStatusConfig(status);
+  const remaining = Math.max(0, amountPesewas - paidPesewas);
+
+  return (
+    <div
+      className="flex items-start justify-between gap-3 py-2"
+      data-testid={`installment-${installment.scheduleItemId}`}
+    >
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium">{stageLabel}</p>
+        <p className="text-muted-foreground text-xs tabular-nums">
+          {status === "paid"
+            ? `Paid ${formatPesewas(paidPesewas)}`
+            : status === "partial"
+              ? `Paid ${formatPesewas(paidPesewas)} of ${formatPesewas(amountPesewas)} - ${formatPesewas(remaining)} to go`
+              : `Owed ${formatPesewas(amountPesewas)}`}
+        </p>
+      </div>
+      <div className="flex flex-col items-end gap-1">
+        <span className="text-sm font-semibold tabular-nums">
+          {formatPesewas(amountPesewas)}
+        </span>
+        <Badge
+          variant="secondary"
+          className={`${config.bgColor} ${config.color} border-0`}
+        >
+          {config.label}
+        </Badge>
+      </div>
+    </div>
+  );
+}
+
+function installmentStatusConfig(status: PaymentInstallmentStatus): {
+  label: string;
+  bgColor: string;
+  color: string;
+} {
+  switch (status) {
+    case "paid":
+      return {
+        label: "Paid",
+        bgColor: "bg-status-success-soft",
+        color: "text-status-success-fg",
+      };
+    case "partial":
+      return {
+        label: "Partial",
+        bgColor: "bg-status-warning-soft",
+        color: "text-status-warning-fg",
+      };
+    case "unpaid":
+    default:
+      return {
+        label: "Unpaid",
+        bgColor: "bg-secondary",
+        color: "text-muted-foreground",
+      };
+  }
 }
 
 function PaymentRow({ payment }: { payment: GqlPayment }) {
@@ -87,6 +161,7 @@ export function PaymentSection({
   const depositOwed = summary?.depositOwed ?? depositAmount;
   const balanceOwed = summary?.balanceOwed ?? balanceAmount;
   const isFullyPaid = summary?.isFullyPaid ?? false;
+  const installments = summary?.installments ?? [];
 
   const canPayDeposit =
     isClient && depositOwed > 0 && depositStatus !== "pending";
@@ -118,47 +193,64 @@ export function PaymentSection({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Summary grid */}
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <p className="text-muted-foreground text-xs">Deposit</p>
-            <p className="text-sm font-semibold">
-              {formatPesewas(depositAmount)}
-            </p>
-            {depositOwed > 0 && depositOwed < depositAmount && (
-              <p className="text-xs text-orange-600">
-                Remaining: {formatPesewas(depositOwed)}
-              </p>
-            )}
-            {depositStatus && (
-              <Badge
-                variant="secondary"
-                className={`mt-1 ${getPaymentStatusConfig(depositStatus).bgColor} ${getPaymentStatusConfig(depositStatus).color} border-0`}
-              >
-                {getPaymentStatusConfig(depositStatus).label}
-              </Badge>
-            )}
+        {/* Per-installment progress (Slice 5) - one row per schedule
+            installment with paid/partial/unpaid status. Falls back to
+            the legacy Deposit/Balance grid for orders without a
+            schedule (data-migration-free upgrade path). */}
+        {installments.length > 0 ? (
+          <div className="divide-y" data-testid="payment-installment-list">
+            {installments.map((installment) => (
+              <InstallmentRow
+                key={installment.scheduleItemId}
+                installment={installment}
+              />
+            ))}
           </div>
-          <div>
-            <p className="text-muted-foreground text-xs">Balance</p>
-            <p className="text-sm font-semibold">
-              {formatPesewas(balanceAmount)}
-            </p>
-            {balanceOwed > 0 && balanceOwed < balanceAmount && (
-              <p className="text-xs text-orange-600">
-                Remaining: {formatPesewas(balanceOwed)}
+        ) : (
+          <div
+            className="grid grid-cols-2 gap-4"
+            data-testid="payment-legacy-tiles"
+          >
+            <div>
+              <p className="text-muted-foreground text-xs">Deposit</p>
+              <p className="text-sm font-semibold">
+                {formatPesewas(depositAmount)}
               </p>
-            )}
-            {balanceStatus && (
-              <Badge
-                variant="secondary"
-                className={`mt-1 ${getPaymentStatusConfig(balanceStatus).bgColor} ${getPaymentStatusConfig(balanceStatus).color} border-0`}
-              >
-                {getPaymentStatusConfig(balanceStatus).label}
-              </Badge>
-            )}
+              {depositOwed > 0 && depositOwed < depositAmount && (
+                <p className="text-xs text-orange-600">
+                  Remaining: {formatPesewas(depositOwed)}
+                </p>
+              )}
+              {depositStatus && (
+                <Badge
+                  variant="secondary"
+                  className={`mt-1 ${getPaymentStatusConfig(depositStatus).bgColor} ${getPaymentStatusConfig(depositStatus).color} border-0`}
+                >
+                  {getPaymentStatusConfig(depositStatus).label}
+                </Badge>
+              )}
+            </div>
+            <div>
+              <p className="text-muted-foreground text-xs">Balance</p>
+              <p className="text-sm font-semibold">
+                {formatPesewas(balanceAmount)}
+              </p>
+              {balanceOwed > 0 && balanceOwed < balanceAmount && (
+                <p className="text-xs text-orange-600">
+                  Remaining: {formatPesewas(balanceOwed)}
+                </p>
+              )}
+              {balanceStatus && (
+                <Badge
+                  variant="secondary"
+                  className={`mt-1 ${getPaymentStatusConfig(balanceStatus).bgColor} ${getPaymentStatusConfig(balanceStatus).color} border-0`}
+                >
+                  {getPaymentStatusConfig(balanceStatus).label}
+                </Badge>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Accounting summary */}
         {summary && summary.totalPaid > 0 && (

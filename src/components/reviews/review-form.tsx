@@ -12,11 +12,22 @@ const MAX_COMMENT = 1000;
 
 interface ReviewFormProps {
   orderId: string;
+  /**
+   * Designer's profile slug. When passed, the post-submit refetch also
+   * invalidates the designer's public profile cache so the new rating
+   * + review show up there without a hard reload.
+   */
+  designerSlug?: string;
   onSuccess: () => void;
   onSkip?: () => void;
 }
 
-export function ReviewForm({ orderId, onSuccess, onSkip }: ReviewFormProps) {
+export function ReviewForm({
+  orderId,
+  designerSlug,
+  onSuccess,
+  onSkip,
+}: ReviewFormProps) {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
@@ -33,7 +44,8 @@ export function ReviewForm({ orderId, onSuccess, onSkip }: ReviewFormProps) {
         orderId,
         rating,
         comment.trim() || undefined,
-        photos.length > 0 ? photos : undefined
+        photos.length > 0 ? photos : undefined,
+        designerSlug
       );
       toast.success("Review submitted! Thank you for your feedback.");
       onSuccess();
