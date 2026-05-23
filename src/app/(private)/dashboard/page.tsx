@@ -169,6 +169,9 @@ function DesignerDashboard({ user }: { user: AuthUser }) {
   const slug = user.designerProfile?.slug;
   const viewsThisWeek = user.designerProfile?.profileViewsThisWeek ?? 0;
   const viewsTotal = user.designerProfile?.profileViewsCount ?? 0;
+  const ratingAvg = user.designerProfile?.ratingAvg ?? 0;
+  const totalReviews = user.designerProfile?.totalReviews ?? 0;
+  const reviewsHref = slug ? `/designer/${slug}#reviews` : null;
   const profileUrl = slug
     ? `${typeof window !== "undefined" ? window.location.origin : ""}/designer/${slug}`
     : "";
@@ -204,11 +207,21 @@ function DesignerDashboard({ user }: { user: AuthUser }) {
         <DesignerStat
           icon={Star}
           label="Rating"
-          value="-"
+          value={totalReviews > 0 ? ratingAvg.toFixed(1) : "-"}
+          href={reviewsHref}
           accent={
-            <span className="text-muted-foreground text-[11px] tracking-[0.16em] uppercase">
-              No reviews yet
-            </span>
+            totalReviews > 0 ? (
+              <span className="text-muted-foreground text-[11px] tracking-[0.16em] uppercase">
+                <span className="text-foreground font-semibold tabular-nums">
+                  {totalReviews}
+                </span>{" "}
+                review{totalReviews !== 1 ? "s" : ""}
+              </span>
+            ) : (
+              <span className="text-muted-foreground text-[11px] tracking-[0.16em] uppercase">
+                No reviews yet
+              </span>
+            )
           }
         />
         <DesignerStat
@@ -430,11 +443,28 @@ interface DesignerStatProps {
   label: string;
   value: string;
   accent?: React.ReactNode;
+  /**
+   * Optional deep-link. When set, the tile wraps in a Link so the
+   * designer can drill in (e.g. Rating -> their public review list).
+   * Null disables the link cleanly while keeping the same JSX shape.
+   */
+  href?: string | null;
 }
 
-function DesignerStat({ icon: Icon, label, value, accent }: DesignerStatProps) {
-  return (
-    <GlassCard variant="solid" className="p-5 sm:p-6">
+function DesignerStat({
+  icon: Icon,
+  label,
+  value,
+  accent,
+  href,
+}: DesignerStatProps) {
+  const card = (
+    <GlassCard
+      variant="solid"
+      interactive={!!href}
+      glow={href ? "copper" : undefined}
+      className="p-5 sm:p-6"
+    >
       <div className="flex items-center gap-2">
         <Icon className="text-copper h-4 w-4" aria-hidden />
         <span className="text-muted-foreground text-[11px] font-semibold tracking-[0.16em] uppercase">
@@ -446,6 +476,18 @@ function DesignerStat({ icon: Icon, label, value, accent }: DesignerStatProps) {
       </p>
       {accent && <div className="mt-2">{accent}</div>}
     </GlassCard>
+  );
+
+  if (!href) return card;
+
+  return (
+    <Link
+      href={href}
+      className="focus-visible:ring-ring focus-visible:ring-offset-background block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+      aria-label={`${label}, ${value}. View all reviews`}
+    >
+      {card}
+    </Link>
   );
 }
 

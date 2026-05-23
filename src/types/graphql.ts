@@ -2,6 +2,8 @@ export interface GqlDesignerProfileSummary {
   slug: string | null;
   profileViewsCount: number;
   profileViewsThisWeek: number;
+  ratingAvg: number;
+  totalReviews: number;
 }
 
 export interface GqlUser {
@@ -760,7 +762,7 @@ export interface PaymentLinkByTokenData {
 
 export interface GqlOrderDetail extends GqlOrder {
   client: GqlUser | null;
-  designer: GqlUser;
+  designer: GqlUserWithProfile;
   measurement: GqlMeasurement | null;
   updates: GqlOrderUpdate[];
   items: GqlOrderItem[];

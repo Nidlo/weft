@@ -31,6 +31,8 @@ export const ME_QUERY = gql`
         slug
         profileViewsCount
         profileViewsThisWeek
+        ratingAvg
+        totalReviews
       }
     }
   }
