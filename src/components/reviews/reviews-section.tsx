@@ -32,7 +32,7 @@ export function ReviewsSection({
 
   if (totalReviews === 0) {
     return (
-      <div>
+      <div id="reviews">
         <h2 className="mb-3 text-lg font-semibold">Reviews</h2>
         <p className="text-muted-foreground text-sm">No reviews yet.</p>
       </div>
@@ -40,7 +40,7 @@ export function ReviewsSection({
   }
 
   return (
-    <div>
+    <div id="reviews">
       <h2 className="mb-4 text-lg font-semibold">Reviews</h2>
 
       {/* Rating Breakdown */}

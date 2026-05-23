@@ -34,6 +34,8 @@ export interface User {
     slug: string | null;
     profileViewsCount: number;
     profileViewsThisWeek: number;
+    ratingAvg: number;
+    totalReviews: number;
   } | null;
 }
 

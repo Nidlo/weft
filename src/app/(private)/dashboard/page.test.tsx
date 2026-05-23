@@ -55,6 +55,18 @@ const DESIGNER_USER = {
     slug: "kojo-atelier",
     profileViewsThisWeek: 12,
     profileViewsCount: 240,
+    ratingAvg: 4.6,
+    totalReviews: 17,
+  },
+};
+
+const DESIGNER_USER_NO_REVIEWS = {
+  ...DESIGNER_USER,
+  id: "u-3",
+  designerProfile: {
+    ...DESIGNER_USER.designerProfile,
+    ratingAvg: 0,
+    totalReviews: 0,
   },
 };
 
@@ -106,5 +118,32 @@ describe("DashboardPage", () => {
     render(<DashboardPage />);
     // The host is whatever jsdom produces - assert the slug is rendered.
     expect(screen.getByText(/\/designer\/kojo-atelier/)).toBeInTheDocument();
+  });
+
+  it("renders the real rating value + total reviews on the Rating tile", () => {
+    useAuthGuardSpy.mockReturnValue({ user: DESIGNER_USER, isReady: true });
+    render(<DashboardPage />);
+    // 4.6 stars, 17 reviews. The tile no longer hardcodes "-" + "No reviews yet".
+    expect(screen.getByText("4.6")).toBeInTheDocument();
+    expect(screen.getByText(/17/)).toBeInTheDocument();
+    expect(screen.queryByText(/no reviews yet/i)).not.toBeInTheDocument();
+  });
+
+  it("keeps the empty-state copy when the designer has zero reviews", () => {
+    useAuthGuardSpy.mockReturnValue({
+      user: DESIGNER_USER_NO_REVIEWS,
+      isReady: true,
+    });
+    render(<DashboardPage />);
+    expect(screen.getByText(/no reviews yet/i)).toBeInTheDocument();
+  });
+
+  it("wraps the Rating tile in a link to the public reviews anchor", () => {
+    useAuthGuardSpy.mockReturnValue({ user: DESIGNER_USER, isReady: true });
+    render(<DashboardPage />);
+    const link = screen.getByRole("link", {
+      name: /rating.*view all reviews/i,
+    });
+    expect(link).toHaveAttribute("href", "/designer/kojo-atelier#reviews");
   });
 });

@@ -61,6 +61,7 @@ export const MY_DESIGNER_PROFILE = gql`
         workshopLat
         workshopLng
         profileCompleteness
+        socialLinks
         publicVisibility
       }
     }
@@ -97,6 +98,7 @@ export const GET_DESIGNER = gql`
         onTimeRate
         responseTimeAvg
         isAcceptingOrders
+        socialLinks
         workshopName
         workshopAddress
         workshopLat
