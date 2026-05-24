@@ -1251,9 +1251,10 @@ export interface InitiatePaymentByLinkInput {
   token: string;
   method: PaymentMethodValue;
   callbackUrl: string;
-  phone: string;
-  otp?: string;
-  sessionId?: string;
+  /** Optional - the hosted POS page also asks for it. */
+  phone?: string;
+  /** Where Moolre redirects the customer after their session ends. Defaults to the callbackUrl host's /pay/{token}/done route. */
+  redirectUrl?: string;
   idempotencyKey?: string;
 }
 

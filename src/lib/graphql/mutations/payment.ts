@@ -42,8 +42,6 @@ export const INITIATE_PAYMENT_BY_LINK = gql`
       }
       authorizationUrl
       isMomo
-      requiresOtp
-      sessionId
     }
   }
 `;
