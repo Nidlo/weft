@@ -1176,7 +1176,10 @@ export type PaymentProviderValue = "moolre" | "paystack";
 export interface GqlPayment {
   id: string;
   orderId: string;
-  payerId: string;
+  /** Null for anonymous payments initiated via a public payment link (Slice 3b). */
+  payerId: string | null;
+  /** Set for payments that originated from a designer-issued payment link. */
+  paymentLinkId?: string | null;
   amount: number;
   currency: string;
   type: PaymentTypeValue;
