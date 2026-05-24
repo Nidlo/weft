@@ -31,9 +31,20 @@ vi.mock("@/lib/hooks/use-blueprint-drafts", () => ({
   useBlueprintDraft: () => ({ draft: null, loading: false }),
 }));
 
+const searchClientsSpy = vi.fn();
+const useSearchClientsReturn = {
+  searchClients: (...args: unknown[]) => searchClientsSpy(...args),
+  results: [] as { id: string; fullName: string; phone: string }[],
+  loading: false,
+};
+vi.mock("@/lib/hooks/use-orders", () => ({
+  useSearchClients: () => useSearchClientsReturn,
+}));
+
+const searchParamsSpy = vi.fn(() => null);
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => ({ get: () => null }),
+  useSearchParams: () => ({ get: (k: string) => searchParamsSpy(k) }),
 }));
 
 vi.mock("@/components/layout/app-shell", () => ({
@@ -54,8 +65,17 @@ vi.mock("./step-reference-images", () => ({
 vi.mock("./step-fabric", () => ({
   StepFabric: () => <div data-testid="step-fabric" />,
 }));
+const stepMeasurementsSpy = vi.fn();
 vi.mock("./step-measurements", () => ({
-  StepMeasurements: () => <div data-testid="step-measurements" />,
+  StepMeasurements: (props: { clientId?: string | null }) => {
+    stepMeasurementsSpy(props);
+    return (
+      <div
+        data-testid="step-measurements"
+        data-client-id={props.clientId ?? ""}
+      />
+    );
+  },
 }));
 vi.mock("./step-budget", () => ({
   StepBudget: () => <div data-testid="step-budget" />,
@@ -106,6 +126,11 @@ beforeEach(() => {
   useAuthGuardSpy.mockReset();
   useBlueprintStoreSpy.mockReset();
   useBlueprintStoreSpy.mockReturnValue(makeStore());
+  stepMeasurementsSpy.mockReset();
+  searchParamsSpy.mockReset();
+  searchParamsSpy.mockReturnValue(null);
+  useSearchClientsReturn.results = [];
+  useSearchClientsReturn.loading = false;
 });
 
 describe("BlueprintPage", () => {
@@ -154,5 +179,52 @@ describe("BlueprintPage", () => {
     useBlueprintStoreSpy.mockReturnValue(makeStore({ step: 6 }));
     render(<BlueprintPage />);
     expect(screen.getByTestId("step-review")).toBeInTheDocument();
+  });
+
+  it("routes a designer with no client context to the client picker (not the wizard)", () => {
+    useAuthGuardSpy.mockReturnValue({
+      user: { ...USER, isDesigner: true },
+      isReady: true,
+    });
+    render(<BlueprintPage />);
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: /who are you designing this for/i,
+      })
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("step-garment")).not.toBeInTheDocument();
+  });
+
+  it("passes pitchClient through to StepMeasurements when the URL is in pitch mode", () => {
+    useAuthGuardSpy.mockReturnValue({
+      user: { ...USER, isDesigner: true },
+      isReady: true,
+    });
+    searchParamsSpy.mockImplementation((k: string) =>
+      k === "pitchClient" ? "client-42" : null
+    );
+    useBlueprintStoreSpy.mockReturnValue(makeStore({ step: 4 }));
+    render(<BlueprintPage />);
+    expect(stepMeasurementsSpy).toHaveBeenCalledWith({ clientId: "client-42" });
+  });
+
+  it("resets the persisted store on a fresh entry (no draft, no pitch, no designer)", () => {
+    const store = makeStore();
+    useAuthGuardSpy.mockReturnValue({ user: USER, isReady: true });
+    useBlueprintStoreSpy.mockReturnValue(store);
+    render(<BlueprintPage />);
+    expect(store.reset).toHaveBeenCalledTimes(1);
+  });
+
+  it("does NOT reset the store when revising a draft", () => {
+    const store = makeStore();
+    useAuthGuardSpy.mockReturnValue({ user: USER, isReady: true });
+    useBlueprintStoreSpy.mockReturnValue(store);
+    searchParamsSpy.mockImplementation((k: string) =>
+      k === "reviseDraft" ? "draft-7" : null
+    );
+    render(<BlueprintPage />);
+    expect(store.reset).not.toHaveBeenCalled();
   });
 });
