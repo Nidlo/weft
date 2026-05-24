@@ -1249,6 +1249,8 @@ export interface InitiatePaymentInput {
   otp?: string;
   sessionId?: string;
   idempotencyKey?: string;
+  /** Pay one schedule installment instead of the full deposit/balance bucket. */
+  scheduleItemId?: string;
 }
 
 export interface InitiatePaymentData {
