@@ -1286,7 +1286,8 @@ export type PayoutStatusValue =
   | "processing"
   | "success"
   | "failed"
-  | "wallet_pending";
+  | "wallet_pending"
+  | "refunded";
 
 export interface GqlPayout {
   id: string;

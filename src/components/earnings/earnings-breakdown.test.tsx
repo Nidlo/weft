@@ -57,13 +57,20 @@ describe("EarningsBreakdown", () => {
           row({ payoutId: "po-a", status: "success" }),
           row({ payoutId: "po-b", status: "wallet_pending" }),
           row({ payoutId: "po-c", status: "failed" }),
+          row({ payoutId: "po-d", status: "refunded" }),
         ]}
         loading={false}
       />
     );
     expect(screen.getByText(/reached your momo/i)).toBeInTheDocument();
     expect(screen.getByText(/awaiting payout setup/i)).toBeInTheDocument();
-    expect(screen.getByText(/transfer failed/i)).toBeInTheDocument();
+    // Failed payouts: the money is still in the designer's in-app
+    // wallet, so the label tells them that instead of pointing at a
+    // "Retry" button only admin can press.
+    expect(
+      screen.getByText(/held in your nidlo wallet, support is on it/i)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/refunded to client/i)).toBeInTheDocument();
   });
 
   it("renders rows as links to the order detail page", () => {

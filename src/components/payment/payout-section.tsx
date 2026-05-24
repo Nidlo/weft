@@ -38,6 +38,11 @@ const PAYOUT_STATUS_CONFIG: Record<
     color: "text-status-warning-fg",
     bgColor: "bg-status-warning-soft",
   },
+  refunded: {
+    label: "Refunded to client",
+    color: "text-muted-foreground",
+    bgColor: "bg-secondary",
+  },
 };
 
 function getPayoutStatusConfig(status: string) {

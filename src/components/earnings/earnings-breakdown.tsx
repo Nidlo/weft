@@ -163,7 +163,12 @@ function statusLabel(status: PayoutStatusValue): string {
     case "wallet_pending":
       return "Awaiting payout setup";
     case "failed":
-      return "Transfer failed. Retry from Orders.";
+      // Funds aren't lost - they stayed in the virtual wallet when
+      // the external transfer reversed. Tell the designer that
+      // instead of pointing at a Retry button they can't use.
+      return "Held in your Nidlo wallet, support is on it";
+    case "refunded":
+      return "Refunded to client";
     case "processing":
       return "Transferring...";
     case "pending":
@@ -179,9 +184,12 @@ function statusTone(
     case "success":
       return "success";
     case "wallet_pending":
-      return "warn";
     case "failed":
-      return "danger";
+      // Both are "not on your phone yet, but not lost either" -
+      // warn (yellow), not danger (red).
+      return "warn";
+    case "refunded":
+      return "muted";
     case "processing":
     case "pending":
     default:
