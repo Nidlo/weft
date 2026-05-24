@@ -741,6 +741,10 @@ export interface GqlPaymentLink {
   scheduleItemId: string | null;
   label: string;
   amountPesewas: number;
+  /** Nidlo service fee added on top of amountPesewas. 0 means no surcharge configured for this country. */
+  surchargeAmountPesewas: number;
+  /** Customer-facing total: amountPesewas + surchargeAmountPesewas. */
+  totalChargedPesewas: number;
   token: string;
   status: PaymentLinkStatusValue;
   statusLabel: string;
@@ -766,6 +770,10 @@ export interface RevokePaymentLinkData {
 
 export interface PaymentLinkByTokenData {
   paymentLinkByToken: GqlPaymentLink | null;
+}
+
+export interface VerifyPaymentLinkPaymentData {
+  verifyPaymentLinkPayment: GqlPaymentLink | null;
 }
 
 export interface GqlOrderDetail extends GqlOrder {
@@ -1250,10 +1258,9 @@ export interface InitiatePaymentData {
 export interface InitiatePaymentByLinkInput {
   token: string;
   method: PaymentMethodValue;
-  callbackUrl: string;
-  /** Optional - the hosted POS page also asks for it. */
+  /** Optional - the hosted checkout also asks for it. */
   phone?: string;
-  /** Where Moolre redirects the customer after their session ends. Defaults to the callbackUrl host's /pay/{token}/done route. */
+  /** Where the customer's browser lands after the hosted checkout closes (success or cancel). */
   redirectUrl?: string;
   idempotencyKey?: string;
 }

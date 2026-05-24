@@ -45,3 +45,23 @@ export const INITIATE_PAYMENT_BY_LINK = gql`
     }
   }
 `;
+
+export const VERIFY_PAYMENT_LINK_PAYMENT = gql`
+  mutation VerifyPaymentLinkPayment($token: String!, $reference: String!) {
+    verifyPaymentLinkPayment(token: $token, reference: $reference) {
+      id
+      orderId
+      scheduleItemId
+      label
+      amountPesewas
+      surchargeAmountPesewas
+      totalChargedPesewas
+      token
+      status
+      statusLabel
+      usedAt
+      createdAt
+      paymentId
+    }
+  }
+`;
