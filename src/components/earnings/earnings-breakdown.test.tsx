@@ -77,7 +77,7 @@ describe("EarningsBreakdown", () => {
     expect(link).toHaveAttribute("href", "/orders/abcdef1234567890");
   });
 
-  it("displays gross − fee breakdown alongside the net", () => {
+  it("displays gross − fee breakdown alongside the net when a fee was charged", () => {
     render(
       <EarningsBreakdown
         rows={[
@@ -95,6 +95,24 @@ describe("EarningsBreakdown", () => {
     expect(
       screen.getByText(/gross GHS 1000\.00 − fee GHS 100\.00/i)
     ).toBeInTheDocument();
+  });
+
+  it("hides the gross − fee breakdown when fee is zero (designer keeps all)", () => {
+    render(
+      <EarningsBreakdown
+        rows={[
+          row({
+            grossPesewas: 100_000,
+            feePesewas: 0,
+            netPesewas: 100_000,
+          }),
+        ]}
+        loading={false}
+      />
+    );
+    expect(screen.getByText(/GHS 1000\.00/i)).toBeInTheDocument();
+    expect(screen.queryByText(/gross/i)).toBeNull();
+    expect(screen.queryByText(/fee/i)).toBeNull();
   });
 
   it("renders an Offline pill on rows where source === 'offline'", () => {

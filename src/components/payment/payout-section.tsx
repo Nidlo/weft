@@ -104,19 +104,19 @@ export function PayoutSection({
                     {formatPesewas(payout.netAmount)}
                   </p>
                   <p className="text-muted-foreground text-xs">
-                    Fee: {formatPesewas(payout.platformFee)} (
-                    {
-                      /* feeRate is basis points (1000 = 10.00%) */ payout.feeRate /
-                        100
-                    }
-                    %)
-                    {payout.transferredAt && (
+                    {payout.platformFee > 0 && (
                       <>
-                        {" "}
-                        &middot;{" "}
-                        {new Date(payout.transferredAt).toLocaleDateString()}
+                        Fee: {formatPesewas(payout.platformFee)} (
+                        {
+                          /* feeRate is basis points (1000 = 10.00%) */ payout.feeRate /
+                            100
+                        }
+                        %)
+                        {payout.transferredAt && " · "}
                       </>
                     )}
+                    {payout.transferredAt &&
+                      new Date(payout.transferredAt).toLocaleDateString()}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

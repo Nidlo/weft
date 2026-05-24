@@ -139,10 +139,12 @@ function BreakdownRow({ row }: { row: GqlEarningsBreakdownItem }) {
             >
               {formatPesewas(row.netPesewas)}
             </p>
-            <p className="text-muted-foreground text-[10px] tabular-nums">
-              gross {formatPesewas(row.grossPesewas)} − fee{" "}
-              {formatPesewas(row.feePesewas)}
-            </p>
+            {row.feePesewas > 0 && (
+              <p className="text-muted-foreground text-[10px] tabular-nums">
+                gross {formatPesewas(row.grossPesewas)} − fee{" "}
+                {formatPesewas(row.feePesewas)}
+              </p>
+            )}
           </div>
           <ArrowUpRight
             className="text-muted-foreground/60 group-hover:text-foreground h-4 w-4 transition-colors"
