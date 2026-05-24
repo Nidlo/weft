@@ -4,6 +4,14 @@ export interface GqlDesignerProfileSummary {
   profileViewsThisWeek: number;
   ratingAvg: number;
   totalReviews: number;
+  profileCompleteness: number;
+  /**
+   * Per-item bool map for the dashboard completeness checklist. Keys
+   * mirror the backend's COMPLETENESS_WEIGHTS map. Nullable because
+   * the server returns `null` for non-designer users; the FE treats
+   * absence as "nothing to show."
+   */
+  profileCompletenessChecklist: Record<string, boolean> | null;
 }
 
 export interface GqlUser {

@@ -33,6 +33,8 @@ export const ME_QUERY = gql`
         profileViewsThisWeek
         ratingAvg
         totalReviews
+        profileCompleteness
+        profileCompletenessChecklist
       }
     }
   }
