@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useMutation } from "@apollo/client/react";
 import { toast } from "sonner";
@@ -13,10 +13,14 @@ import {
   useBlueprintDraft,
   useReviseBlueprintDraft,
 } from "@/lib/hooks/use-blueprint-drafts";
+import { useSearchClients } from "@/lib/hooks/use-orders";
 import { draftToStoreFields } from "@/lib/utils/draft-to-store";
 import type { CreateOrderData, BlueprintData } from "@/types/graphql";
 import { AppShell } from "@/components/layout/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { GlassCard } from "@/components/ui/glass-card";
 import { OnboardingShell } from "@/components/shared/onboarding-shell";
 import { StepGarment } from "./step-garment";
 import { StepDesign } from "./step-design";
@@ -99,8 +103,34 @@ function BlueprintWizard() {
     }
   }, [designerSlug, store.designerId, setField]);
 
+  // Fresh entry to the wizard with no context = clear any stale state
+  // a previous session persisted to localStorage. Without this, a
+  // user who quit mid-flow without "Save as draft" would see the old
+  // blueprint resurrect on the next visit, including when they were
+  // pitching to a different client. One-shot via ref so a later URL
+  // change inside the same mount doesn't wipe in-progress work.
+  const resetRef = useRef(false);
+  useEffect(() => {
+    if (resetRef.current) return;
+    resetRef.current = true;
+    if (!reviseDraftId && !pitchClientId && !designerSlug) {
+      reset();
+    }
+  }, [reviseDraftId, pitchClientId, designerSlug, reset]);
+
   if (!isReady || !user) {
     return <BlueprintLoading />;
+  }
+
+  // Designer with no client picked + no designer slug + no draft to
+  // revise has nothing to build a blueprint against. Route them
+  // through a client picker first so we always have a counterpartyId
+  // before the wizard mutates anything. Without this gate, the wizard
+  // would render in client mode, leak the designer's own measurements,
+  // and crash on submit with `designerId: ""` against the non-null
+  // CreateOrderInput.designerId.
+  if (user.isDesigner && !pitchClientId && !reviseDraftId && !designerSlug) {
+    return <DesignerClientPicker />;
   }
 
   const handleNext = () => {
@@ -334,7 +364,7 @@ function BlueprintWizard() {
         {step === 1 && <StepDesign />}
         {step === 2 && <StepReferenceImages />}
         {step === 3 && <StepFabric />}
-        {step === 4 && <StepMeasurements />}
+        {step === 4 && <StepMeasurements clientId={pitchClientId} />}
         {step === 5 && <StepBudget />}
         {step === 6 && (
           <StepReview
@@ -349,6 +379,73 @@ function BlueprintWizard() {
           />
         )}
       </OnboardingShell>
+    </AppShell>
+  );
+}
+
+function DesignerClientPicker() {
+  const router = useRouter();
+  const { searchClients, results, loading } = useSearchClients();
+  const [q, setQ] = useState("");
+
+  return (
+    <AppShell>
+      <div className="mx-auto max-w-2xl space-y-6 px-4 py-8">
+        <header>
+          <p className="text-muted-foreground text-xs tracking-wide uppercase">
+            Pitch a design
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold">
+            Who are you designing this for?
+          </h1>
+          <p className="text-muted-foreground mt-2 text-sm">
+            Pick the client you want to pitch to. The blueprint you build will
+            be shared with them as a draft they can revise or accept.
+          </p>
+        </header>
+
+        <GlassCard className="space-y-3 p-5">
+          <Input
+            placeholder="Search a client by name or phone"
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              searchClients(e.target.value);
+            }}
+            autoFocus
+          />
+          {loading && q.length >= 2 && (
+            <p className="text-muted-foreground text-xs">Searching...</p>
+          )}
+          {!loading && q.length >= 2 && results.length === 0 && (
+            <p className="text-muted-foreground text-xs">
+              No matches. Try a different name or phone.
+            </p>
+          )}
+          <ul className="divide-y">
+            {results.map((c) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  className="hover:bg-muted/50 flex w-full items-center justify-between rounded-md px-2 py-3 text-left text-sm"
+                  onClick={() => router.push(`/blueprint?pitchClient=${c.id}`)}
+                >
+                  <span>{c.fullName ?? c.phone ?? "Client"}</span>
+                  <span className="text-muted-foreground text-xs">
+                    Start a pitch
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </GlassCard>
+
+        <div className="flex justify-end">
+          <Button variant="ghost" onClick={() => router.push("/drafts")}>
+            Cancel
+          </Button>
+        </div>
+      </div>
     </AppShell>
   );
 }

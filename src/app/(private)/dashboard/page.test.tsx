@@ -44,6 +44,16 @@ const CLIENT_USER = {
   designerProfile: null,
 };
 
+const ALL_DONE_CHECKLIST = {
+  avatar: true,
+  bio: true,
+  portfolio: true,
+  specializations: true,
+  pricing: true,
+  city: true,
+  ordersCompleted: true,
+};
+
 const DESIGNER_USER = {
   id: "u-2",
   firstName: "Kojo",
@@ -57,6 +67,8 @@ const DESIGNER_USER = {
     profileViewsCount: 240,
     ratingAvg: 4.6,
     totalReviews: 17,
+    profileCompleteness: 100,
+    profileCompletenessChecklist: ALL_DONE_CHECKLIST,
   },
 };
 
@@ -67,6 +79,24 @@ const DESIGNER_USER_NO_REVIEWS = {
     ...DESIGNER_USER.designerProfile,
     ratingAvg: 0,
     totalReviews: 0,
+  },
+};
+
+const DESIGNER_USER_PARTIAL = {
+  ...DESIGNER_USER,
+  id: "u-4",
+  designerProfile: {
+    ...DESIGNER_USER.designerProfile,
+    profileCompleteness: 35,
+    profileCompletenessChecklist: {
+      avatar: true,
+      bio: false,
+      portfolio: false,
+      specializations: true,
+      pricing: false,
+      city: true,
+      ordersCompleted: false,
+    },
   },
 };
 
@@ -145,5 +175,40 @@ describe("DashboardPage", () => {
       name: /rating.*view all reviews/i,
     });
     expect(link).toHaveAttribute("href", "/designer/kojo-atelier#reviews");
+  });
+
+  it("hides the Complete-your-profile section when the score is at or above 90", () => {
+    useAuthGuardSpy.mockReturnValue({ user: DESIGNER_USER, isReady: true });
+    render(<DashboardPage />);
+    expect(
+      screen.queryByRole("heading", { name: /complete your profile/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it("lists only the missing checklist items when the profile isn't complete", () => {
+    useAuthGuardSpy.mockReturnValue({
+      user: DESIGNER_USER_PARTIAL,
+      isReady: true,
+    });
+    render(<DashboardPage />);
+    expect(
+      screen.getByRole("heading", { name: /complete your profile/i })
+    ).toBeInTheDocument();
+    // 35/100 visible.
+    expect(screen.getByText(/35/)).toBeInTheDocument();
+
+    // Items the designer has done don't appear in the missing list.
+    expect(screen.queryByText(/add a profile photo/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/pick your specializations/i)
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/add your city/i)).not.toBeInTheDocument();
+
+    // Items still false ARE listed.
+    expect(screen.getByText(/write a short bio/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/upload at least three portfolio images/i)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/set your price range/i)).toBeInTheDocument();
   });
 });

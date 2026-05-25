@@ -4,6 +4,14 @@ export interface GqlDesignerProfileSummary {
   profileViewsThisWeek: number;
   ratingAvg: number;
   totalReviews: number;
+  profileCompleteness: number;
+  /**
+   * Per-item bool map for the dashboard completeness checklist. Keys
+   * mirror the backend's COMPLETENESS_WEIGHTS map. Nullable because
+   * the server returns `null` for non-designer users; the FE treats
+   * absence as "nothing to show."
+   */
+  profileCompletenessChecklist: Record<string, boolean> | null;
 }
 
 export interface GqlUser {
@@ -733,6 +741,10 @@ export interface GqlPaymentLink {
   scheduleItemId: string | null;
   label: string;
   amountPesewas: number;
+  /** Nidlo service fee added on top of amountPesewas. 0 means no surcharge configured for this country. */
+  surchargeAmountPesewas: number;
+  /** Customer-facing total: amountPesewas + surchargeAmountPesewas. */
+  totalChargedPesewas: number;
   token: string;
   status: PaymentLinkStatusValue;
   statusLabel: string;
@@ -758,6 +770,10 @@ export interface RevokePaymentLinkData {
 
 export interface PaymentLinkByTokenData {
   paymentLinkByToken: GqlPaymentLink | null;
+}
+
+export interface VerifyPaymentLinkPaymentData {
+  verifyPaymentLinkPayment: GqlPaymentLink | null;
 }
 
 export interface GqlOrderDetail extends GqlOrder {
@@ -1168,7 +1184,10 @@ export type PaymentProviderValue = "moolre" | "paystack";
 export interface GqlPayment {
   id: string;
   orderId: string;
-  payerId: string;
+  /** Null for anonymous payments initiated via a public payment link (Slice 3b). */
+  payerId: string | null;
+  /** Set for payments that originated from a designer-issued payment link. */
+  paymentLinkId?: string | null;
   amount: number;
   currency: string;
   type: PaymentTypeValue;
@@ -1230,6 +1249,8 @@ export interface InitiatePaymentInput {
   otp?: string;
   sessionId?: string;
   idempotencyKey?: string;
+  /** Pay one schedule installment instead of the full deposit/balance bucket. */
+  scheduleItemId?: string;
 }
 
 export interface InitiatePaymentData {
@@ -1239,10 +1260,10 @@ export interface InitiatePaymentData {
 export interface InitiatePaymentByLinkInput {
   token: string;
   method: PaymentMethodValue;
-  callbackUrl: string;
-  phone: string;
-  otp?: string;
-  sessionId?: string;
+  /** Optional - the hosted checkout also asks for it. */
+  phone?: string;
+  /** Where the customer's browser lands after the hosted checkout closes (success or cancel). */
+  redirectUrl?: string;
   idempotencyKey?: string;
 }
 
@@ -1265,7 +1286,8 @@ export type PayoutStatusValue =
   | "processing"
   | "success"
   | "failed"
-  | "wallet_pending";
+  | "wallet_pending"
+  | "refunded";
 
 export interface GqlPayout {
   id: string;
