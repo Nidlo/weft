@@ -31,9 +31,9 @@ vi.mock("@/lib/hooks/use-blueprint-drafts", () => ({
   useBlueprintDraft: () => ({ draft: null, loading: false }),
 }));
 
-const searchClientsSpy = vi.fn();
+const searchClientsSpy = vi.fn<(q: string) => void>();
 const useSearchClientsReturn = {
-  searchClients: (...args: unknown[]) => searchClientsSpy(...args),
+  searchClients: (q: string) => searchClientsSpy(q),
   results: [] as { id: string; fullName: string; phone: string }[],
   loading: false,
 };
@@ -41,7 +41,7 @@ vi.mock("@/lib/hooks/use-orders", () => ({
   useSearchClients: () => useSearchClientsReturn,
 }));
 
-const searchParamsSpy = vi.fn(() => null);
+const searchParamsSpy = vi.fn<(k: string) => string | null>(() => null);
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => ({ get: (k: string) => searchParamsSpy(k) }),
