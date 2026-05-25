@@ -139,10 +139,12 @@ function BreakdownRow({ row }: { row: GqlEarningsBreakdownItem }) {
             >
               {formatPesewas(row.netPesewas)}
             </p>
-            <p className="text-muted-foreground text-[10px] tabular-nums">
-              gross {formatPesewas(row.grossPesewas)} − fee{" "}
-              {formatPesewas(row.feePesewas)}
-            </p>
+            {row.feePesewas > 0 && (
+              <p className="text-muted-foreground text-[10px] tabular-nums">
+                gross {formatPesewas(row.grossPesewas)} − fee{" "}
+                {formatPesewas(row.feePesewas)}
+              </p>
+            )}
           </div>
           <ArrowUpRight
             className="text-muted-foreground/60 group-hover:text-foreground h-4 w-4 transition-colors"
@@ -161,7 +163,12 @@ function statusLabel(status: PayoutStatusValue): string {
     case "wallet_pending":
       return "Awaiting payout setup";
     case "failed":
-      return "Transfer failed. Retry from Orders.";
+      // Funds aren't lost - they stayed in the virtual wallet when
+      // the external transfer reversed. Tell the designer that
+      // instead of pointing at a Retry button they can't use.
+      return "Held in your Nidlo wallet, support is on it";
+    case "refunded":
+      return "Refunded to client";
     case "processing":
       return "Transferring...";
     case "pending":
@@ -177,9 +184,12 @@ function statusTone(
     case "success":
       return "success";
     case "wallet_pending":
-      return "warn";
     case "failed":
-      return "danger";
+      // Both are "not on your phone yet, but not lost either" -
+      // warn (yellow), not danger (red).
+      return "warn";
+    case "refunded":
+      return "muted";
     case "processing":
     case "pending":
     default:

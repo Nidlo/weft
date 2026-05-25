@@ -17,36 +17,8 @@ vi.mock("@/lib/hooks/use-payments", () => ({
   useInitiatePaymentByLink: () => useInitiatePaymentByLinkSpy(),
 }));
 
-// MomoPendingScreen polls a query; mock it out to a sentinel so we
-// don't have to spin up Apollo just to render the post-OTP step.
-vi.mock("@/components/payment/momo-pending-screen", () => ({
-  MomoPendingScreen: ({ reference }: { reference: string }) => (
-    <div data-testid="momo-pending">{reference}</div>
-  ),
-}));
-
-vi.mock("@/components/payment/otp-verification", () => ({
-  OtpVerification: ({ onSubmit }: { onSubmit: (otp: string) => void }) => (
-    <button type="button" onClick={() => onSubmit("123456")}>
-      submit-otp
-    </button>
-  ),
-}));
-
-vi.mock("@/components/payment/payment-method-selector", () => ({
-  PaymentMethodSelector: ({
-    onSelect,
-  }: {
-    onSelect: (method: string, phone?: string) => void;
-  }) => (
-    <button
-      type="button"
-      onClick={() => onSelect("momo_mtn", "0241111111")}
-      data-testid="pick-mtn"
-    >
-      pick-mtn
-    </button>
-  ),
+vi.mock("@/components/layout/app-shell", () => ({
+  AppShell: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
 import { useAuthStore } from "@/lib/stores/auth";
@@ -71,6 +43,12 @@ beforeEach(() => {
   initiatePaymentByLinkSpy.mockReset();
   useInitiatePaymentByLinkSpy.mockClear();
   setAuthState({ isAuthenticated: false, user: null, hasHydrated: true });
+  // jsdom doesn't navigate; stub assignment so the redirect doesn't throw.
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: { ...window.location, href: "http://localhost/" },
+    writable: true,
+  });
 });
 
 function paramsPromise(token: string): Promise<{ token: string }> {
@@ -90,6 +68,8 @@ const activeLink = {
   scheduleItemId: null,
   label: "Deposit",
   amountPesewas: 50_000,
+  surchargeAmountPesewas: 1_000,
+  totalChargedPesewas: 51_000,
   token: "abc",
   status: "active" as const,
   statusLabel: "Active",
@@ -98,7 +78,20 @@ const activeLink = {
   paymentId: null,
 };
 
-describe("PayByTokenPage (Slice 3b anonymous pay)", () => {
+/**
+ * Drive the PaymentMethodSelector: pick MTN (1st card), type the phone,
+ * click "Continue to Pay". Mirrors the in-app payment flow exactly.
+ */
+async function proceedWithMtn(phone = "0241111111"): Promise<void> {
+  const cards = await screen.findAllByText(/Mobile Money|MTN MoMo/i);
+  // First clickable card row is MTN
+  fireEvent.click(cards[0]);
+  const phoneInput = await screen.findByLabelText(/mobile money number/i);
+  fireEvent.change(phoneInput, { target: { value: phone } });
+  fireEvent.click(screen.getByRole("button", { name: /continue to pay/i }));
+}
+
+describe("PayByTokenPage (Slice 6 hosted-link redirect)", () => {
   it("renders missing / revoked / used states (link guards)", async () => {
     usePaymentLinkByTokenSpy.mockReturnValue({ link: null, loading: false });
     const { unmount } = render(<PayByTokenPage params={paramsPromise("m1")} />);
@@ -137,87 +130,124 @@ describe("PayByTokenPage (Slice 3b anonymous pay)", () => {
     expect(await screen.findByText(/already been paid/i)).toBeInTheDocument();
   });
 
-  it("hides the in-app sign-in hint on the anonymous flow (Slice 3b: no sign-in needed)", async () => {
+  it("renders the amount + method selector for an active link", async () => {
+    usePaymentLinkByTokenSpy.mockReturnValue({
+      link: activeLink,
+      loading: false,
+    });
+    render(<PayByTokenPage params={paramsPromise("abc")} />);
+    expect(await screen.findByText(/^Deposit$/)).toBeInTheDocument();
+    // Hero figure + the breakdown "Amount" row both render GHS 500.
+    expect(screen.getAllByText(/GHS 500/).length).toBeGreaterThan(0);
+    expect(screen.getByTestId("pay-method-selector")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /continue to pay/i })
+    ).toBeDisabled();
+  });
+
+  it("renders the service-fee breakdown when a surcharge is configured", async () => {
     usePaymentLinkByTokenSpy.mockReturnValue({
       link: activeLink,
       loading: false,
     });
     render(<PayByTokenPage params={paramsPromise("abc")} />);
     await screen.findByText(/^Deposit$/);
-    expect(screen.queryByTestId("anon-signin-hint")).toBeNull();
-    expect(screen.getByTestId("anon-no-signin-hint")).toBeInTheDocument();
+
+    expect(screen.getByTestId("pay-breakdown")).toBeInTheDocument();
+    expect(screen.getByTestId("pay-breakdown-fee")).toHaveTextContent(/GHS 10/);
+    expect(screen.getByTestId("pay-breakdown-total")).toHaveTextContent(
+      /GHS 510/
+    );
   });
 
-  it("calls initiatePaymentByLink with the selected method + phone", async () => {
+  it("hides the breakdown when no surcharge is configured", async () => {
+    usePaymentLinkByTokenSpy.mockReturnValue({
+      link: {
+        ...activeLink,
+        surchargeAmountPesewas: 0,
+        totalChargedPesewas: activeLink.amountPesewas,
+      },
+      loading: false,
+    });
+    render(<PayByTokenPage params={paramsPromise("abc")} />);
+    await screen.findByText(/^Deposit$/);
+    expect(screen.queryByTestId("pay-breakdown")).toBeNull();
+  });
+
+  it("calls initiatePaymentByLink with the picked method + phone + redirectUrl", async () => {
     usePaymentLinkByTokenSpy.mockReturnValue({
       link: activeLink,
       loading: false,
-      refetch: vi.fn(),
     });
     initiatePaymentByLinkSpy.mockResolvedValue({
       payment: { reference: "ref-1" },
-      requiresOtp: false,
-      sessionId: null,
+      authorizationUrl: "https://checkout.example/abc123",
       isMomo: true,
     });
 
     render(<PayByTokenPage params={paramsPromise("abc")} />);
-    await screen.findByTestId("pick-mtn");
-    fireEvent.click(screen.getByTestId("pick-mtn"));
+    await screen.findByText(/^Deposit$/);
+    await proceedWithMtn("0245555555");
 
     await waitFor(() => {
       expect(initiatePaymentByLinkSpy).toHaveBeenCalledTimes(1);
     });
-    expect(initiatePaymentByLinkSpy.mock.calls[0][0]).toMatchObject({
-      token: "abc",
-      method: "momo_mtn",
-      phone: "0241111111",
-    });
-    expect(await screen.findByTestId("momo-pending")).toBeInTheDocument();
+    const call = initiatePaymentByLinkSpy.mock.calls[0][0];
+    expect(call.token).toBe("abc");
+    expect(call.method).toBe("momo_mtn");
+    expect(call.phone).toBe("0245555555");
+    expect(call.callbackUrl).toBeUndefined();
+    expect(call.redirectUrl).toContain("/pay/abc/done");
   });
 
-  it("routes to the OTP step when the server says requiresOtp + sessionId", async () => {
+  it("redirects to the authorizationUrl returned by the BE", async () => {
     usePaymentLinkByTokenSpy.mockReturnValue({
       link: activeLink,
       loading: false,
-      refetch: vi.fn(),
     });
-    initiatePaymentByLinkSpy.mockResolvedValueOnce({
-      payment: { reference: "ref-otp" },
-      requiresOtp: true,
-      sessionId: "sess-1",
-      isMomo: true,
-    });
-    initiatePaymentByLinkSpy.mockResolvedValueOnce({
-      payment: { reference: "ref-otp" },
-      requiresOtp: false,
-      sessionId: null,
+    initiatePaymentByLinkSpy.mockResolvedValue({
+      payment: { reference: "ref-1" },
+      authorizationUrl: "https://checkout.example/test-redirect-target",
       isMomo: true,
     });
 
     render(<PayByTokenPage params={paramsPromise("abc")} />);
-    fireEvent.click(await screen.findByTestId("pick-mtn"));
-
-    // Mocked OtpVerification renders a "submit-otp" button.
-    const otpButton = await screen.findByText(/submit-otp/i);
-    fireEvent.click(otpButton);
+    await screen.findByText(/^Deposit$/);
+    await proceedWithMtn();
 
     await waitFor(() => {
-      expect(initiatePaymentByLinkSpy).toHaveBeenCalledTimes(2);
+      expect(window.location.href).toBe(
+        "https://checkout.example/test-redirect-target"
+      );
     });
-    expect(initiatePaymentByLinkSpy.mock.calls[1][0]).toMatchObject({
-      token: "abc",
-      otp: "123456",
-      sessionId: "sess-1",
-    });
-    expect(await screen.findByTestId("momo-pending")).toBeInTheDocument();
   });
 
-  it("surfaces a friendly error if the mutation rejects (e.g. throttle)", async () => {
+  it("surfaces a friendly error when the BE returns no authorizationUrl", async () => {
     usePaymentLinkByTokenSpy.mockReturnValue({
       link: activeLink,
       loading: false,
-      refetch: vi.fn(),
+    });
+    initiatePaymentByLinkSpy.mockResolvedValue({
+      payment: { reference: "ref-1" },
+      authorizationUrl: null,
+      isMomo: true,
+    });
+
+    render(<PayByTokenPage params={paramsPromise("abc")} />);
+    await screen.findByText(/^Deposit$/);
+    await proceedWithMtn();
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /didn't return a checkout url/i
+      );
+    });
+  });
+
+  it("surfaces a friendly error when the mutation rejects (e.g. throttle)", async () => {
+    usePaymentLinkByTokenSpy.mockReturnValue({
+      link: activeLink,
+      loading: false,
     });
     initiatePaymentByLinkSpy.mockRejectedValue({
       graphQLErrors: [
@@ -229,10 +259,39 @@ describe("PayByTokenPage (Slice 3b anonymous pay)", () => {
     });
 
     render(<PayByTokenPage params={paramsPromise("abc")} />);
-    fireEvent.click(await screen.findByTestId("pick-mtn"));
+    await screen.findByText(/^Deposit$/);
+    await proceedWithMtn();
 
     await waitFor(() => {
       expect(screen.getByRole("alert")).toHaveTextContent(/rate limit/i);
     });
+  });
+
+  it("renders the method selector regardless of auth state (Header handles sign-in CTAs)", async () => {
+    setAuthState({
+      isAuthenticated: true,
+      user: {
+        id: "u1",
+        firstName: "K",
+        lastName: "M",
+        otherNames: null,
+        fullName: "K M",
+        phone: "+233241111111",
+        email: null,
+        avatarUrl: null,
+        city: null,
+        isDesigner: false,
+        isOnboarded: true,
+        termsAcceptedVersion: null,
+      } as User,
+      hasHydrated: true,
+    });
+    usePaymentLinkByTokenSpy.mockReturnValue({
+      link: activeLink,
+      loading: false,
+    });
+    render(<PayByTokenPage params={paramsPromise("abc")} />);
+    await screen.findByText(/^Deposit$/);
+    expect(screen.getByTestId("pay-method-selector")).toBeInTheDocument();
   });
 });
