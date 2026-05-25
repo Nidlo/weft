@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "@apollo/client/react";
 import {
   INITIATE_PAYMENT,
   INITIATE_PAYMENT_BY_LINK,
+  VERIFY_PAYMENT_LINK_PAYMENT,
 } from "@/lib/graphql/mutations/payment";
 import { PAYMENT_STATUS, ORDER_PAYMENTS } from "@/lib/graphql/queries/payment";
 import { GET_ORDER } from "@/lib/graphql/queries/order";
@@ -16,6 +17,7 @@ import type {
   PaymentStatusData,
   OrderPaymentsData,
   PaymentStatusValue,
+  VerifyPaymentLinkPaymentData,
 } from "@/types/graphql";
 import {
   MOMO_POLL_INTERVAL_MS,
@@ -59,6 +61,28 @@ export function useInitiatePaymentByLink() {
   };
 
   return { initiatePaymentByLink, loading, error };
+}
+
+/**
+ * Verify a link payment from /pay/{token}/done?reference=... after the
+ * gateway redirects the browser back. Triggers a server-to-server
+ * status check at the gateway and flips the link to `used` on success
+ * - in localhost dev (where webhooks can't reach the BE) this is the
+ * only signal we get that the payment landed.
+ */
+export function useVerifyPaymentLinkPayment() {
+  const [mutate, { loading, error }] =
+    useMutation<VerifyPaymentLinkPaymentData>(VERIFY_PAYMENT_LINK_PAYMENT);
+
+  const verifyPaymentLinkPayment = async (input: {
+    token: string;
+    reference: string;
+  }) => {
+    const result = await mutate({ variables: input });
+    return result.data?.verifyPaymentLinkPayment ?? null;
+  };
+
+  return { verifyPaymentLinkPayment, loading, error };
 }
 
 export function usePaymentStatus(reference: string | null) {

@@ -47,6 +47,7 @@ function PaymentPageContent({ params }: { params: Promise<{ id: string }> }) {
   const paymentType = (searchParams.get("type") ?? "deposit") as
     | "deposit"
     | "balance";
+  const scheduleItemId = searchParams.get("scheduleItemId");
 
   const { user, isReady } = useAuthGuard({ requireOnboarded: true });
   const { order, loading: orderLoading } = useOrder(orderId);
@@ -65,12 +66,20 @@ function PaymentPageContent({ params }: { params: Promise<{ id: string }> }) {
 
   const confirmedPrice = order?.confirmedPrice ?? 0;
   const summary = order?.paymentSummary;
-  // Always trust server-computed amounts - never reconstruct money client-side.
-  const amount = summary
-    ? paymentType === "deposit"
-      ? summary.depositOwed
-      : summary.balanceOwed
+  // When the URL targets a specific installment, prefer that
+  // installment's owed amount. Falls back to the legacy
+  // deposit/balance buckets otherwise.
+  const installment = scheduleItemId
+    ? summary?.installments.find((i) => i.scheduleItemId === scheduleItemId)
     : null;
+  // Always trust server-computed amounts - never reconstruct money client-side.
+  const amount = installment
+    ? Math.max(0, installment.amountPesewas - installment.paidPesewas)
+    : summary
+      ? paymentType === "deposit"
+        ? summary.depositOwed
+        : summary.balanceOwed
+      : null;
 
   const callbackPath = `/orders/${orderId}/pay/callback`;
 
@@ -122,6 +131,7 @@ function PaymentPageContent({ params }: { params: Promise<{ id: string }> }) {
         method,
         callbackUrl,
         phone: phoneNumber,
+        scheduleItemId: scheduleItemId ?? undefined,
       });
 
       handleInitiationResult(result);

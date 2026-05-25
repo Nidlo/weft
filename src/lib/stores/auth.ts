@@ -36,6 +36,8 @@ export interface User {
     profileViewsThisWeek: number;
     ratingAvg: number;
     totalReviews: number;
+    profileCompleteness: number;
+    profileCompletenessChecklist: Record<string, boolean> | null;
   } | null;
 }
 

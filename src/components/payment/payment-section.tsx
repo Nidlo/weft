@@ -35,8 +35,10 @@ interface PaymentSectionProps {
 // to the Deposit / Balance two-tile grid below.
 function InstallmentRow({
   installment,
+  payHref,
 }: {
   installment: GqlPaymentSummaryInstallment;
+  payHref: string | null;
 }) {
   const { stageLabel, amountPesewas, paidPesewas, status } = installment;
   const config = installmentStatusConfig(status);
@@ -57,16 +59,28 @@ function InstallmentRow({
               : `Owed ${formatPesewas(amountPesewas)}`}
         </p>
       </div>
-      <div className="flex flex-col items-end gap-1">
-        <span className="text-sm font-semibold tabular-nums">
-          {formatPesewas(amountPesewas)}
-        </span>
-        <Badge
-          variant="secondary"
-          className={`${config.bgColor} ${config.color} border-0`}
-        >
-          {config.label}
-        </Badge>
+      <div className="flex flex-col items-end gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-semibold tabular-nums">
+            {formatPesewas(amountPesewas)}
+          </span>
+          <Badge
+            variant="secondary"
+            className={`${config.bgColor} ${config.color} border-0`}
+          >
+            {config.label}
+          </Badge>
+        </div>
+        {payHref !== null && (
+          <Button
+            size="sm"
+            variant="luxe-outline"
+            asChild
+            data-testid={`installment-pay-${installment.scheduleItemId}`}
+          >
+            <Link href={payHref}>Pay {formatPesewas(remaining)}</Link>
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -199,12 +213,31 @@ export function PaymentSection({
             schedule (data-migration-free upgrade path). */}
         {installments.length > 0 ? (
           <div className="divide-y" data-testid="payment-installment-list">
-            {installments.map((installment) => (
-              <InstallmentRow
-                key={installment.scheduleItemId}
-                installment={installment}
-              />
-            ))}
+            {installments.map((installment) => {
+              // Per-installment Pay button is visible only for the
+              // client (not the designer) and only on installments
+              // that still owe something. The pay page reads
+              // scheduleItemId from the query string and computes the
+              // remaining-owed amount server-side.
+              const installmentRemaining = Math.max(
+                0,
+                installment.amountPesewas - installment.paidPesewas
+              );
+              const showPayButton =
+                isClient &&
+                installmentRemaining > 0 &&
+                installment.status !== "paid";
+              const payHref = showPayButton
+                ? `/orders/${orderId}/pay?type=balance&scheduleItemId=${installment.scheduleItemId}`
+                : null;
+              return (
+                <InstallmentRow
+                  key={installment.scheduleItemId}
+                  installment={installment}
+                  payHref={payHref}
+                />
+              );
+            })}
           </div>
         ) : (
           <div

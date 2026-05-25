@@ -242,37 +242,11 @@ function DesignerDashboard({ user }: { user: AuthUser }) {
       {/* Earnings panel */}
       <DesignerEarningsPanel />
 
-      {/* Profile completeness */}
-      <section>
-        <SectionHeader eyebrow="Reputation" title="Complete your profile." />
-        <GlassCard variant="solid" className="p-6">
-          <p className="text-muted-foreground text-sm leading-relaxed">
-            A complete profile helps clients find and trust you. Update your
-            bio, specializations, pricing, and portfolio to stand out.
-          </p>
-          <div
-            className="bg-border mt-4 h-1.5 w-full overflow-hidden rounded-full"
-            aria-hidden
-          >
-            <div
-              className="bg-copper h-full transition-[width] duration-500 ease-out"
-              style={{ width: "0%" }}
-            />
-          </div>
-          <Button
-            variant="luxe-outline"
-            size="sm"
-            className="mt-5 gap-1.5"
-            asChild
-          >
-            <Link href="/profile">
-              <Scissors className="h-3.5 w-3.5" aria-hidden />
-              Edit profile
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-            </Link>
-          </Button>
-        </GlassCard>
-      </section>
+      {/* Profile completeness - hidden once the designer has done
+          everything in their control (90+ = avatar + bio + portfolio
+          + specs + pricing + city; the remaining 10 is the first
+          delivered-order bonus which the designer can't force). */}
+      <ProfileCompletenessSection user={user} />
 
       {/* Share your profile */}
       {slug && (
@@ -353,6 +327,105 @@ function DesignerDashboard({ user }: { user: AuthUser }) {
         </div>
       </section>
     </div>
+  );
+}
+
+/**
+ * Threshold above which the completeness section disappears. Equals
+ * the sum of every weight a designer can directly influence
+ * (avatar + bio + portfolio + specializations + pricing + city = 90).
+ * The remaining 10 points come from the first delivered order, which
+ * the designer can't make happen by editing their profile - so the
+ * banner shouldn't keep nagging them about it.
+ */
+const PROFILE_COMPLETE_THRESHOLD = 90;
+
+interface ChecklistItem {
+  key: string;
+  label: string;
+  href: string;
+}
+
+/**
+ * Friendly copy + direct action for each item the backend's checklist
+ * can mark false. `ordersCompleted` deliberately omitted: it isn't
+ * actionable from the edit page, and at >= 90 the section hides
+ * entirely anyway.
+ */
+const CHECKLIST_ITEMS: ChecklistItem[] = [
+  { key: "avatar", label: "Add a profile photo", href: "/profile/edit" },
+  { key: "bio", label: "Write a short bio", href: "/profile/edit" },
+  {
+    key: "portfolio",
+    label: "Upload at least three portfolio images",
+    href: "/profile/edit",
+  },
+  {
+    key: "specializations",
+    label: "Pick your specializations",
+    href: "/profile/edit",
+  },
+  { key: "pricing", label: "Set your price range", href: "/profile/edit" },
+  { key: "city", label: "Add your city", href: "/profile/edit" },
+];
+
+function ProfileCompletenessSection({ user }: { user: AuthUser }) {
+  const score = user.designerProfile?.profileCompleteness ?? 0;
+  const checklist = user.designerProfile?.profileCompletenessChecklist ?? null;
+
+  if (score >= PROFILE_COMPLETE_THRESHOLD) return null;
+
+  // Filter to the items the designer actually hasn't done. If the
+  // checklist field is missing for some reason (older deploy, query
+  // race), fall back to showing every item rather than the empty
+  // state - better to over-prompt than misleadingly say "all done".
+  const missing = checklist
+    ? CHECKLIST_ITEMS.filter((item) => !checklist[item.key])
+    : CHECKLIST_ITEMS;
+
+  return (
+    <section>
+      <SectionHeader eyebrow="Reputation" title="Complete your profile." />
+      <GlassCard variant="solid" className="p-6">
+        <p className="text-muted-foreground text-sm leading-relaxed">
+          A few quick things will help clients find and trust you.
+        </p>
+        <div
+          className="bg-border mt-4 h-1.5 w-full overflow-hidden rounded-full"
+          aria-hidden
+        >
+          <div
+            className="bg-copper h-full transition-[width] duration-500 ease-out"
+            style={{ width: `${Math.min(100, Math.max(0, score))}%` }}
+          />
+        </div>
+        <p className="text-muted-foreground mt-2 text-[11px] font-semibold tracking-[0.16em] uppercase">
+          <span className="text-foreground tabular-nums">{score}</span>
+          {" / 100 complete"}
+        </p>
+
+        {missing.length > 0 && (
+          <ul className="mt-5 space-y-2">
+            {missing.map((item) => (
+              <li key={item.key}>
+                <Link
+                  href={item.href}
+                  className="group hover:bg-card focus-visible:bg-card flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition-colors duration-200 focus-visible:outline-none"
+                >
+                  <span className="text-foreground text-sm font-medium">
+                    {item.label}
+                  </span>
+                  <ArrowRight
+                    className="text-muted-foreground group-hover:text-copper h-3.5 w-3.5 shrink-0 transition-all group-hover:translate-x-0.5"
+                    aria-hidden
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </GlassCard>
+    </section>
   );
 }
 

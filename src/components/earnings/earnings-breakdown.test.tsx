@@ -57,13 +57,20 @@ describe("EarningsBreakdown", () => {
           row({ payoutId: "po-a", status: "success" }),
           row({ payoutId: "po-b", status: "wallet_pending" }),
           row({ payoutId: "po-c", status: "failed" }),
+          row({ payoutId: "po-d", status: "refunded" }),
         ]}
         loading={false}
       />
     );
     expect(screen.getByText(/reached your momo/i)).toBeInTheDocument();
     expect(screen.getByText(/awaiting payout setup/i)).toBeInTheDocument();
-    expect(screen.getByText(/transfer failed/i)).toBeInTheDocument();
+    // Failed payouts: the money is still in the designer's in-app
+    // wallet, so the label tells them that instead of pointing at a
+    // "Retry" button only admin can press.
+    expect(
+      screen.getByText(/held in your nidlo wallet, support is on it/i)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/refunded to client/i)).toBeInTheDocument();
   });
 
   it("renders rows as links to the order detail page", () => {
@@ -77,7 +84,7 @@ describe("EarningsBreakdown", () => {
     expect(link).toHaveAttribute("href", "/orders/abcdef1234567890");
   });
 
-  it("displays gross − fee breakdown alongside the net", () => {
+  it("displays gross − fee breakdown alongside the net when a fee was charged", () => {
     render(
       <EarningsBreakdown
         rows={[
@@ -95,6 +102,24 @@ describe("EarningsBreakdown", () => {
     expect(
       screen.getByText(/gross GHS 1000\.00 − fee GHS 100\.00/i)
     ).toBeInTheDocument();
+  });
+
+  it("hides the gross − fee breakdown when fee is zero (designer keeps all)", () => {
+    render(
+      <EarningsBreakdown
+        rows={[
+          row({
+            grossPesewas: 100_000,
+            feePesewas: 0,
+            netPesewas: 100_000,
+          }),
+        ]}
+        loading={false}
+      />
+    );
+    expect(screen.getByText(/GHS 1000\.00/i)).toBeInTheDocument();
+    expect(screen.queryByText(/gross/i)).toBeNull();
+    expect(screen.queryByText(/fee/i)).toBeNull();
   });
 
   it("renders an Offline pill on rows where source === 'offline'", () => {

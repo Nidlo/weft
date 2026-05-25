@@ -8,6 +8,7 @@ import {
   useMeasurements,
   useCreateMeasurement,
 } from "@/lib/hooks/use-measurements";
+import { useClientMeasurements } from "@/lib/hooks/use-orders";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GlassCard } from "@/components/ui/glass-card";
@@ -45,9 +46,31 @@ const SOURCE_TILES: {
   },
 ];
 
-export function StepMeasurements() {
+interface StepMeasurementsProps {
+  /**
+   * When set, the wizard is a designer pitching to this client - so we
+   * surface the CLIENT's saved measurements (and the create/AI paths
+   * write under them too once the backend exposes that). When null, the
+   * wizard is a client building their own order and we read the actor's
+   * own profile via useMeasurements().
+   */
+  clientId?: string | null;
+}
+
+export function StepMeasurements({ clientId }: StepMeasurementsProps) {
   const { measurementSource, measurementId, setField } = useBlueprintStore();
-  const { measurements, loading, refetch } = useMeasurements();
+  const ownMeasurements = useMeasurements();
+  const clientMeasurements = useClientMeasurements(clientId ?? null);
+  const pitching = Boolean(clientId);
+  const measurements = pitching
+    ? clientMeasurements.measurements
+    : ownMeasurements.measurements;
+  const loading = pitching
+    ? clientMeasurements.loading
+    : ownMeasurements.loading;
+  const refetch = pitching
+    ? clientMeasurements.refetch
+    : ownMeasurements.refetch;
   const { createMeasurement, loading: creating } = useCreateMeasurement();
 
   const handleSaveNew = async (
@@ -106,8 +129,21 @@ export function StepMeasurements() {
         </Label>
       </div>
 
+      {pitching && (
+        <p className="text-muted-foreground text-xs">
+          You are pitching to a client. Pick from their saved measurement
+          profiles. They can add new measurements (Manual / Fitscan) from their
+          own Body Vault and you will see them here on the next visit.
+        </p>
+      )}
+
       <div className="grid gap-3 sm:grid-cols-3">
         {SOURCE_TILES.map((tile) => {
+          // Pitch mode hides Manual + Fitscan because createMeasurement
+          // writes under the actor, not the counterparty. Adding those
+          // tiles in pitch mode would silently file the client's
+          // measurements onto the designer's own Body Vault.
+          if (pitching && tile.value !== "saved_profile") return null;
           const Icon = tile.icon;
           const isActive = measurementSource === tile.value;
           const isDisabled =

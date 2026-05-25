@@ -355,6 +355,8 @@ export const PAYMENT_LINK_BY_TOKEN = gql`
       scheduleItemId
       label
       amountPesewas
+      surchargeAmountPesewas
+      totalChargedPesewas
       token
       status
       statusLabel
