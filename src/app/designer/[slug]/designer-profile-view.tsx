@@ -330,11 +330,6 @@ export function DesignerProfileView({ designer }: Props) {
                     alt={img.caption || `Portfolio image ${i + 1}`}
                     fill
                     sizes="(max-width: 640px) 50vw, 33vw"
-                    // ImageKit already serves a sized, optimized thumbnail
-                    // (tr:w-300...). Routing it through Vercel's optimizer
-                    // would re-fetch + re-encode it for no gain - an extra
-                    // hop per image. unoptimized = fetch the CDN URL direct.
-                    unoptimized
                     className="object-cover transition-transform duration-500 group-hover:scale-110"
                   />
                   {img.caption && (
