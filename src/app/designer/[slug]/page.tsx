@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { DesignerProfileView } from "./designer-profile-view";
 import { DesignerJsonLd } from "@/components/seo/designer-json-ld";
@@ -66,12 +67,16 @@ type DesignerPayload = {
  * masquerade as "not found" (the old bug: a self-signed-cert SSR fetch
  * failure rendered "Designer Not Found" for designers that exist).
  */
-async function fetchDesigner(slug: string) {
+// Wrapped in React cache() so generateMetadata + the page component
+// share a single backend round-trip per request. GraphQL is POST, which
+// Next's fetch cache does NOT dedupe, so without this the route fired
+// two identical designer queries serially - wasted latency on TTFB.
+const fetchDesigner = cache(async (slug: string) => {
   if (!SLUG_RE.test(slug)) return null;
 
   const data = await ssrGraphQL<DesignerPayload>(GET_DESIGNER_SSR, { slug });
   return data.designer ?? null;
-}
+});
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;

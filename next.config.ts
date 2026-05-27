@@ -16,6 +16,11 @@ const nextConfig: NextConfig = {
     root: __dirname,
   },
   images: {
+    // Custom loader so ImageKit URLs skip Vercel's image optimizer (which
+    // would re-fetch + re-encode an already-sized CDN asset for an extra
+    // serverless hop). See `src/lib/imagekit-loader.ts` for the trade-off.
+    loader: "custom",
+    loaderFile: "./src/lib/imagekit-loader.ts",
     remotePatterns: [
       {
         protocol: "https",
