@@ -88,6 +88,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Warm the ImageKit CDN connection during HTML parse so
+            avatars + portfolio images start downloading without
+            waiting for TLS setup to serialize behind render. Helps
+            LCP on image-heavy routes like /designer/[slug]. */}
+        <link rel="preconnect" href="https://ik.imagekit.io" />
+        <link rel="dns-prefetch" href="https://ik.imagekit.io" />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} antialiased`}
         suppressHydrationWarning

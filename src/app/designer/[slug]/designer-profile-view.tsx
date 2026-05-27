@@ -113,7 +113,13 @@ export function DesignerProfileView({ designer }: Props) {
 
           <div className="mt-4 flex flex-col gap-6 sm:flex-row sm:items-end sm:gap-8">
             <Avatar className="ring-background size-24 shrink-0 ring-2 sm:size-28">
-              <AvatarImage src={designerAvatar} alt={displayName} />
+              <AvatarImage
+                src={designerAvatar}
+                alt={displayName}
+                // Above-the-fold LCP candidate - hint the browser to
+                // fetch it ahead of below-fold portfolio images.
+                fetchPriority="high"
+              />
               <AvatarFallback className="bg-secondary text-2xl font-semibold">
                 {getInitials(profile?.displayName ?? designer.fullName)}
               </AvatarFallback>
