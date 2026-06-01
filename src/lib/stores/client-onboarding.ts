@@ -7,6 +7,7 @@ export interface ClientOnboardingState {
   firstName: string;
   lastName: string;
   email: string;
+  phone: string;
   fashionInterests: string[];
   genderPreference: string;
   location: Partial<LocationData> | null;
@@ -25,6 +26,7 @@ type ClientOnboardingFields = Pick<
   | "firstName"
   | "lastName"
   | "email"
+  | "phone"
   | "fashionInterests"
   | "genderPreference"
   | "location"
@@ -36,6 +38,7 @@ const initialFields: ClientOnboardingFields = {
   firstName: "",
   lastName: "",
   email: "",
+  phone: "",
   fashionInterests: [],
   genderPreference: "",
   location: null,

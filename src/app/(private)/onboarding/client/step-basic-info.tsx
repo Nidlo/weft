@@ -4,10 +4,19 @@ import { Mail, User } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CountryPhoneInput } from "@/components/shared/country-phone-input";
 import { useClientOnboardingStore } from "@/lib/stores/client-onboarding";
+import { useAuthStore } from "@/lib/stores/auth";
 
 export function StepBasicInfo() {
-  const { firstName, lastName, email, setField } = useClientOnboardingStore();
+  const { firstName, lastName, email, phone, setField } =
+    useClientOnboardingStore();
+  // Which handle did the user sign in with? If they came in via email
+  // OTP their auth-store user has an email but no phone, and vice
+  // versa. We render the OTHER handle as optional so the form never
+  // asks them to re-type what they just used to sign in.
+  const user = useAuthStore((s) => s.user);
+  const signedInWithEmail = !!user?.email && !user?.phone;
 
   return (
     <div className="space-y-7">
@@ -62,29 +71,45 @@ export function StepBasicInfo() {
         </div>
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="email" className="text-sm">
-          Email <span className="text-muted-foreground">(optional)</span>
-        </Label>
-        <div className="relative">
-          <Mail
-            className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
-            aria-hidden
+      {signedInWithEmail ? (
+        <div className="space-y-2">
+          <Label htmlFor="phone" className="text-sm">
+            Phone <span className="text-muted-foreground">(optional)</span>
+          </Label>
+          <CountryPhoneInput
+            id="phone"
+            value={phone}
+            onChange={(next) => setField("phone", next)}
           />
-          <Input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(e) => setField("email", e.target.value)}
-            placeholder="you@example.com"
-            className="h-11 pl-9"
-            autoComplete="email"
-          />
+          <p className="text-muted-foreground text-xs">
+            Used for SMS order updates. You can add this later.
+          </p>
         </div>
-        <p className="text-muted-foreground text-xs">
-          For receipts and notifications. You can add this later.
-        </p>
-      </div>
+      ) : (
+        <div className="space-y-2">
+          <Label htmlFor="email" className="text-sm">
+            Email <span className="text-muted-foreground">(optional)</span>
+          </Label>
+          <div className="relative">
+            <Mail
+              className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
+              aria-hidden
+            />
+            <Input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setField("email", e.target.value)}
+              placeholder="you@example.com"
+              className="h-11 pl-9"
+              autoComplete="email"
+            />
+          </div>
+          <p className="text-muted-foreground text-xs">
+            For receipts and notifications. You can add this later.
+          </p>
+        </div>
+      )}
     </div>
   );
 }
