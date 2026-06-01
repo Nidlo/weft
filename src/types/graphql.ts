@@ -675,6 +675,13 @@ export interface GqlOrder {
   budgetMax: number;
   counterPrice: number | null;
   counterMessage: string | null;
+  counterPriceBy?: {
+    id: string;
+    firstName?: string | null;
+    lastName?: string | null;
+    fullName?: string | null;
+  } | null;
+  counterPriceAt?: string | null;
   declineReason: string | null;
   confirmedPrice: number | null;
   deadline: string;
@@ -949,9 +956,25 @@ export interface OrderProfitSummaryData {
 export interface RespondToOrderInput {
   orderId: string;
   action: "accept" | "counter" | "decline";
+  /** Required when action = "accept". The amount the designer is agreeing to charge. */
+  acceptedPrice?: number;
   counterPrice?: number;
   counterMessage?: string;
   declineReason?: string;
+}
+
+export interface ProposeOrderPriceInput {
+  orderId: string;
+  amount: number;
+  message?: string;
+}
+
+export interface ProposeOrderPriceData {
+  proposeOrderPrice: GqlOrder;
+}
+
+export interface AcceptProposedPriceData {
+  acceptProposedPrice: GqlOrder;
 }
 
 export interface UpdateOrderStatusInput {

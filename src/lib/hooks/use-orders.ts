@@ -16,6 +16,8 @@ import {
   CREATE_BLUEPRINT_OPTION,
   RESPOND_TO_ORDER,
   CONFIRM_ORDER,
+  PROPOSE_ORDER_PRICE,
+  ACCEPT_PROPOSED_PRICE,
   UPDATE_ORDER_STATUS,
   CANCEL_ORDER,
   CONFIRM_DELIVERY,
@@ -65,6 +67,9 @@ import type {
   CreatePaymentLinkInput,
   RevokePaymentLinkData,
   PaymentLinkByTokenData,
+  ProposeOrderPriceData,
+  ProposeOrderPriceInput,
+  AcceptProposedPriceData,
 } from "@/types/graphql";
 
 export function useOrders(status?: string, first = 20, page = 1) {
@@ -146,6 +151,48 @@ export function useConfirmOrder() {
   };
 
   return { confirmOrder, loading, error };
+}
+
+export function useProposeOrderPrice(orderId: string | null) {
+  const [mutate, { loading, error }] = useMutation<ProposeOrderPriceData>(
+    PROPOSE_ORDER_PRICE,
+    {
+      refetchQueries: orderId
+        ? [
+            { query: GET_ORDER, variables: { id: orderId } },
+            { query: MY_ORDERS },
+          ]
+        : [{ query: MY_ORDERS }],
+    }
+  );
+
+  const proposeOrderPrice = async (input: ProposeOrderPriceInput) => {
+    const result = await mutate({ variables: { input } });
+    return result.data?.proposeOrderPrice ?? null;
+  };
+
+  return { proposeOrderPrice, loading, error };
+}
+
+export function useAcceptProposedPrice(orderId: string | null) {
+  const [mutate, { loading, error }] = useMutation<AcceptProposedPriceData>(
+    ACCEPT_PROPOSED_PRICE,
+    {
+      refetchQueries: orderId
+        ? [
+            { query: GET_ORDER, variables: { id: orderId } },
+            { query: MY_ORDERS },
+          ]
+        : [{ query: MY_ORDERS }],
+    }
+  );
+
+  const acceptProposedPrice = async (id: string) => {
+    const result = await mutate({ variables: { orderId: id } });
+    return result.data?.acceptProposedPrice ?? null;
+  };
+
+  return { acceptProposedPrice, loading, error };
 }
 
 export function useUpdateOrderStatus() {

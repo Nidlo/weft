@@ -79,6 +79,13 @@ export const GET_ORDER = gql`
       budgetMax
       counterPrice
       counterMessage
+      counterPriceBy {
+        id
+        firstName
+        lastName
+        fullName
+      }
+      counterPriceAt
       declineReason
       confirmedPrice
       deadline

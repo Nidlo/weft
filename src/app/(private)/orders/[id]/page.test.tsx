@@ -12,6 +12,11 @@ vi.mock("@/lib/hooks/use-auth-guard", () => ({
 vi.mock("@/lib/hooks/use-orders", () => ({
   useOrder: (...args: unknown[]) => useOrderSpy(...args),
   useConfirmOrder: () => ({ confirmOrder: vi.fn(), loading: false }),
+  useAcceptProposedPrice: () => ({
+    acceptProposedPrice: vi.fn(),
+    loading: false,
+  }),
+  useProposeOrderPrice: () => ({ proposeOrderPrice: vi.fn(), loading: false }),
   useCancelOrder: () => ({ cancelOrder: vi.fn(), loading: false }),
   useConfirmDelivery: () => ({ confirmDelivery: vi.fn(), loading: false }),
   usePauseOrder: () => ({ pauseOrder: vi.fn(), loading: false }),
