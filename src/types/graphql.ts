@@ -56,6 +56,13 @@ export interface RequestOtpData {
   };
 }
 
+export interface RequestEmailOtpData {
+  requestEmailOtp: {
+    success: boolean;
+    message: string;
+  };
+}
+
 /**
  * Surface set when verifyOtp matches a soft-deleted account still inside its
  * 30-day recovery window. Backend does NOT sign the caller in; the caller
@@ -80,6 +87,17 @@ export interface VerifyOtpData {
     claimedMeasurementsCount: number;
     user: GqlUser;
     /** Populated only when the phone matches a soft-deleted account inside its recovery window. The caller has NOT been signed in. */
+    pendingRestore: GqlPendingRestore | null;
+  };
+}
+
+export interface VerifyEmailOtpData {
+  verifyEmailOtp: {
+    token: string | null;
+    isNew: boolean;
+    claimedOrdersCount: number;
+    claimedMeasurementsCount: number;
+    user: GqlUser;
     pendingRestore: GqlPendingRestore | null;
   };
 }

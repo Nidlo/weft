@@ -259,6 +259,11 @@ function PhoneAuthContent() {
         // browser history, Referer headers, and access logs. sessionStorage
         // is per-tab and clears on close; the verify page reads it once.
         sessionStorage.setItem("nidlo:auth:pendingPhone", internationalPhone);
+        // Mark channel + clear any stale email marker from a previous
+        // session that hopped over to the email path. Keeps the verify
+        // page from dispatching the wrong mutation.
+        sessionStorage.setItem("nidlo:auth:pendingChannel", "phone");
+        sessionStorage.removeItem("nidlo:auth:pendingEmail");
         router.push("/auth/verify");
       } else {
         toast.error(result?.requestOtp.message || "Failed to send code");
@@ -387,6 +392,16 @@ function PhoneAuthContent() {
           </div>
         </>
       )}
+
+      <p className="text-muted-foreground mt-6 text-center text-xs">
+        SMS not arriving, or no phone?{" "}
+        <a
+          href="/auth/email"
+          className="text-foreground/80 font-medium underline-offset-4 hover:underline"
+        >
+          Sign in with email instead
+        </a>
+      </p>
 
       <p className="text-muted-foreground mt-7 text-center text-xs">
         By continuing you agree to our{" "}
