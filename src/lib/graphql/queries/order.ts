@@ -364,6 +364,7 @@ export const PAYMENT_LINK_BY_TOKEN = gql`
       amountPesewas
       surchargeAmountPesewas
       totalChargedPesewas
+      designerDisplayName
       token
       status
       statusLabel

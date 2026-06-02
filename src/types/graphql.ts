@@ -770,6 +770,8 @@ export interface GqlPaymentLink {
   surchargeAmountPesewas: number;
   /** Customer-facing total: amountPesewas + surchargeAmountPesewas. */
   totalChargedPesewas: number;
+  /** Designer's display name (or full name fallback), so the public /pay/:token page can render route-specific Open Graph metadata. Null only when the order chain is missing the designer. */
+  designerDisplayName: string | null;
   token: string;
   status: PaymentLinkStatusValue;
   statusLabel: string;

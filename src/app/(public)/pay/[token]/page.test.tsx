@@ -36,7 +36,11 @@ function setAuthState(opts: {
   } as Parameters<typeof useAuthStore.setState>[0]);
 }
 
-import PayByTokenPage from "./page";
+// Test against the client component directly; the sibling page.tsx is
+// a thin Server Component that just emits generateMetadata and renders
+// this same client. Importing page.tsx would pull in the `server-only`
+// package, which vitest can't resolve.
+import { PayByTokenClient as PayByTokenPage } from "./pay-by-token-client";
 
 beforeEach(() => {
   usePaymentLinkByTokenSpy.mockReset();
@@ -70,6 +74,7 @@ const activeLink = {
   amountPesewas: 50_000,
   surchargeAmountPesewas: 1_000,
   totalChargedPesewas: 51_000,
+  designerDisplayName: "Adwoa Studio",
   token: "abc",
   status: "active" as const,
   statusLabel: "Active",
@@ -130,37 +135,33 @@ describe("PayByTokenPage (Slice 6 hosted-link redirect)", () => {
     expect(await screen.findByText(/already been paid/i)).toBeInTheDocument();
   });
 
-  it("renders the amount + method selector for an active link", async () => {
+  it("renders the headline total + method selector for an active link", async () => {
     usePaymentLinkByTokenSpy.mockReturnValue({
       link: activeLink,
       loading: false,
     });
     render(<PayByTokenPage params={paramsPromise("abc")} />);
     expect(await screen.findByText(/^Deposit$/)).toBeInTheDocument();
-    // Hero figure + the breakdown "Amount" row both render GHS 500.
-    expect(screen.getAllByText(/GHS 500/).length).toBeGreaterThan(0);
+    // Single headline = totalChargedPesewas (510), NOT amountPesewas (500).
+    expect(screen.getByTestId("pay-total")).toHaveTextContent(/GHS 510/);
     expect(screen.getByTestId("pay-method-selector")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /continue to pay/i })
     ).toBeDisabled();
   });
 
-  it("renders the service-fee breakdown when a surcharge is configured", async () => {
+  it("never renders the service-fee breakdown on the shared page", async () => {
     usePaymentLinkByTokenSpy.mockReturnValue({
       link: activeLink,
       loading: false,
     });
     render(<PayByTokenPage params={paramsPromise("abc")} />);
     await screen.findByText(/^Deposit$/);
-
-    expect(screen.getByTestId("pay-breakdown")).toBeInTheDocument();
-    expect(screen.getByTestId("pay-breakdown-fee")).toHaveTextContent(/GHS 10/);
-    expect(screen.getByTestId("pay-breakdown-total")).toHaveTextContent(
-      /GHS 510/
-    );
+    expect(screen.queryByTestId("pay-breakdown")).toBeNull();
+    expect(screen.queryByText(/service fee/i)).toBeNull();
   });
 
-  it("hides the breakdown when no surcharge is configured", async () => {
+  it("still shows the headline total when no surcharge is configured", async () => {
     usePaymentLinkByTokenSpy.mockReturnValue({
       link: {
         ...activeLink,
@@ -171,7 +172,7 @@ describe("PayByTokenPage (Slice 6 hosted-link redirect)", () => {
     });
     render(<PayByTokenPage params={paramsPromise("abc")} />);
     await screen.findByText(/^Deposit$/);
-    expect(screen.queryByTestId("pay-breakdown")).toBeNull();
+    expect(screen.getByTestId("pay-total")).toHaveTextContent(/GHS 500/);
   });
 
   it("calls initiatePaymentByLink with the picked method + phone + redirectUrl", async () => {
