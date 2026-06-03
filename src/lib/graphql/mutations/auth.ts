@@ -38,6 +38,44 @@ export const VERIFY_OTP = gql`
   }
 `;
 
+export const REQUEST_EMAIL_OTP = gql`
+  mutation RequestEmailOtp($email: String!) {
+    requestEmailOtp(email: $email) {
+      success
+      message
+    }
+  }
+`;
+
+export const VERIFY_EMAIL_OTP = gql`
+  mutation VerifyEmailOtp($email: String!, $code: String!) {
+    verifyEmailOtp(email: $email, code: $code) {
+      isNew
+      claimedOrdersCount
+      claimedMeasurementsCount
+      user {
+        id
+        firstName
+        lastName
+        fullName
+        phone
+        email
+        avatarUrl
+        city
+        isVerified
+        isDesigner
+        isOnboarded
+        tourProgress
+      }
+      pendingRestore {
+        deletedAt
+        expiresAt
+        daysRemaining
+      }
+    }
+  }
+`;
+
 export const SOCIAL_LOGIN = gql`
   mutation SocialLogin($provider: String!, $token: String!) {
     socialLogin(provider: $provider, token: $token) {

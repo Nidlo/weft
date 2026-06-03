@@ -64,6 +64,17 @@ describe("<SharePaymentLinkButton />", () => {
     expect(createPaymentLinkSpy).not.toHaveBeenCalled();
   });
 
+  it("points the Add wallet CTA at /earnings, not the removed /profile/payout-accounts route", async () => {
+    render(<SharePaymentLinkButton orderId="o1" fullBalance />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /share payment link/i })
+    );
+    const cta = await screen.findByRole("link", { name: /add wallet/i });
+
+    expect(cta).toHaveAttribute("href", "/earnings");
+  });
+
   it("creates a link when the designer has a primary wallet", async () => {
     usePayoutAccountsSpy.mockReturnValue({
       accounts: [

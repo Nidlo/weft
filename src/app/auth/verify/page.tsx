@@ -9,21 +9,26 @@ import { toast } from "sonner";
 
 import {
   DECLINE_RESTORE,
+  REQUEST_EMAIL_OTP,
   REQUEST_OTP,
   RESTORE_ACCOUNT,
+  VERIFY_EMAIL_OTP,
   VERIFY_OTP,
 } from "@/lib/graphql/mutations/auth";
 import type {
   GqlPendingRestore,
   RestoreAccountData,
   VerifyOtpData,
+  VerifyEmailOtpData,
   RequestOtpData,
+  RequestEmailOtpData,
 } from "@/types/graphql";
 import { buildClaimedToast } from "@/lib/utils/claimed-toast";
 import { useAuthStore } from "@/lib/stores/auth";
 import { useGuestGuard } from "@/lib/hooks/use-guest-guard";
 import { useTourStore } from "@/lib/tour/use-tour";
 import { filterTourProgress } from "@/lib/tour/filter-progress";
+import { maskEmail } from "@/lib/utils/email";
 import { maskPhone } from "@/lib/utils/phone";
 import { safeNext } from "@/lib/utils/safe-next";
 import { Button } from "@/components/ui/button";
@@ -65,17 +70,38 @@ export default function VerifyOtpPage() {
   );
 }
 
-// Phone is handed off from /auth/phone via sessionStorage, never the URL,
-// so it doesn't end up in browser history, access logs, or Referer headers.
-function readPendingPhone(): string {
-  if (typeof window === "undefined") return "";
-  return sessionStorage.getItem("nidlo:auth:pendingPhone") ?? "";
+// Phone/email is handed off from /auth/phone or /auth/email via
+// sessionStorage, never the URL, so it doesn't end up in browser
+// history, access logs, or Referer headers. The channel marker tells
+// us which mutation to dispatch and what copy to render.
+type AuthChannel = "phone" | "email";
+
+interface PendingHandle {
+  channel: AuthChannel;
+  value: string;
+}
+
+function readPendingHandle(): PendingHandle {
+  if (typeof window === "undefined") return { channel: "phone", value: "" };
+
+  const channel =
+    sessionStorage.getItem("nidlo:auth:pendingChannel") === "email"
+      ? "email"
+      : "phone";
+
+  const value =
+    channel === "email"
+      ? (sessionStorage.getItem("nidlo:auth:pendingEmail") ?? "")
+      : (sessionStorage.getItem("nidlo:auth:pendingPhone") ?? "");
+
+  return { channel, value };
 }
 
 function VerifyOtpContent() {
   const { isGuest, isLoading: guestLoading } = useGuestGuard();
   const router = useRouter();
-  const [phone] = useState<string>(readPendingPhone);
+  const [{ channel, value: handle }] =
+    useState<PendingHandle>(readPendingHandle);
   const setUser = useAuthStore((s) => s.setUser);
   const reduced = useReducedMotion();
 
@@ -104,10 +130,16 @@ function VerifyOtpContent() {
   const lastSubmittedAt = useRef(0);
   const DEDUPE_WINDOW_MS = 5000;
 
-  const [verifyOtp, { loading: verifying }] = useMutation(VERIFY_OTP);
-  const [requestOtp, { loading: resending }] = useMutation(REQUEST_OTP);
+  const [verifyOtp, { loading: verifyingPhone }] = useMutation(VERIFY_OTP);
+  const [verifyEmailOtp, { loading: verifyingEmail }] =
+    useMutation(VERIFY_EMAIL_OTP);
+  const [requestOtp, { loading: resendingPhone }] = useMutation(REQUEST_OTP);
+  const [requestEmailOtp, { loading: resendingEmail }] =
+    useMutation(REQUEST_EMAIL_OTP);
   const [restoreAccount, { loading: restoring }] = useMutation(RESTORE_ACCOUNT);
   const [declineRestore, { loading: declining }] = useMutation(DECLINE_RESTORE);
+  const verifying = verifyingPhone || verifyingEmail;
+  const resending = resendingPhone || resendingEmail;
 
   // Set after verifyOtp returns pendingRestore. The modal renders off this
   // state and gates the restore / decline mutations on it.
@@ -115,15 +147,15 @@ function VerifyOtpContent() {
     useState<GqlPendingRestore | null>(null);
 
   useEffect(() => {
-    // Wait one tick for the phone-from-sessionStorage effect to run before
-    // bouncing. Otherwise direct page loads always redirect even when the
-    // value is present.
+    // Wait one tick for the handle-from-sessionStorage effect to run
+    // before bouncing. Otherwise direct page loads always redirect
+    // even when the value is present. Channel determines which
+    // entry-point page to bounce back to.
     if (typeof window === "undefined") return;
-    const stored = sessionStorage.getItem("nidlo:auth:pendingPhone");
-    if (!stored) {
-      router.replace("/auth/phone");
+    if (!handle) {
+      router.replace(channel === "email" ? "/auth/email" : "/auth/phone");
     }
-  }, [router]);
+  }, [router, channel, handle]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -145,12 +177,22 @@ function VerifyOtpContent() {
       lastSubmittedAt.current = Date.now();
       let navigated = false;
       try {
-        const { data } = await verifyOtp({
-          variables: { phone, code },
-        });
-        const result = data as VerifyOtpData | undefined;
+        // Dispatch the right verify mutation for the channel the user
+        // entered through. Both backend mutations return the same
+        // AuthPayload shape so the downstream handling is identical;
+        // only the input variable name + the response field differ.
+        const payload =
+          channel === "email"
+            ? await verifyEmailOtp({ variables: { email: handle, code } }).then(
+                (r) =>
+                  (r.data as VerifyEmailOtpData | undefined)?.verifyEmailOtp
+              )
+            : await verifyOtp({ variables: { phone: handle, code } }).then(
+                (r) => (r.data as VerifyOtpData | undefined)?.verifyOtp
+              );
 
-        if (result?.verifyOtp) {
+        if (payload) {
+          const result = { verifyOtp: payload } as VerifyOtpData;
           // Phone belongs to a soft-deleted account inside its recovery
           // window. The backend has NOT signed us in; surface the restore
           // prompt instead. submitting stays true so the auto-dispatch
@@ -182,11 +224,13 @@ function VerifyOtpContent() {
             .getState()
             .hydrate(filterTourProgress(user.tourProgress));
 
-          toast.success("Phone verified!");
-          // If a designer parked orders/measurements against this phone
-          // before signup, AuthService::linkOrphansByPhone() claimed them
-          // in the same DB transaction as user creation. Surface the
-          // counts so the user knows where the records came from.
+          toast.success(
+            channel === "email" ? "Email verified!" : "Phone verified!"
+          );
+          // If a designer parked orders/measurements against this handle
+          // before signup, AuthService claimed them in the same DB
+          // transaction as user creation. Surface the counts so the
+          // user knows where the records came from.
           const claimedCopy = buildClaimedToast(
             result.verifyOtp.claimedOrdersCount,
             result.verifyOtp.claimedMeasurementsCount
@@ -194,7 +238,11 @@ function VerifyOtpContent() {
           if (claimedCopy) {
             toast.success(claimedCopy);
           }
+          // Clear BOTH channel handoffs + the channel marker so a
+          // future cold load doesn't think there's a pending session.
           sessionStorage.removeItem("nidlo:auth:pendingPhone");
+          sessionStorage.removeItem("nidlo:auth:pendingEmail");
+          sessionStorage.removeItem("nidlo:auth:pendingChannel");
           // Honour the deep-link target captured on /auth/phone via
           // ?next=, so an SMS / email / push click lands on the
           // intended page after login. Already-onboarded users go
@@ -235,7 +283,7 @@ function VerifyOtpContent() {
         }
       }
     },
-    [phone, verifyOtp, setUser, router]
+    [handle, channel, verifyOtp, verifyEmailOtp, setUser, router]
   );
 
   const handleConfirmRestore = useCallback(async () => {
@@ -267,6 +315,8 @@ function VerifyOtpContent() {
       if (claimedCopy) toast.success(claimedCopy);
 
       sessionStorage.removeItem("nidlo:auth:pendingPhone");
+      sessionStorage.removeItem("nidlo:auth:pendingEmail");
+      sessionStorage.removeItem("nidlo:auth:pendingChannel");
       const rawNext = sessionStorage.getItem("nidlo:auth:next");
       if (rawNext) sessionStorage.removeItem("nidlo:auth:next");
 
@@ -298,8 +348,8 @@ function VerifyOtpContent() {
     toast.message(
       "Got it. Your account stays in its 30-day recovery window. Sign in again any time before then to restore it."
     );
-    router.replace("/auth/phone");
-  }, [declineRestore, router]);
+    router.replace(channel === "email" ? "/auth/email" : "/auth/phone");
+  }, [declineRestore, router, channel]);
 
   const handleChange = (index: number, value: string) => {
     if (!/^\d*$/.test(value)) return;
@@ -344,16 +394,30 @@ function VerifyOtpContent() {
 
   const handleResend = async () => {
     try {
-      const { data } = await requestOtp({ variables: { phone } });
-      const result = data as RequestOtpData | undefined;
-
-      if (result?.requestOtp.success) {
-        toast.success("New code sent!");
-        setCooldown(RESEND_COOLDOWN);
-        setDigits(Array(OTP_LENGTH).fill(""));
-        inputRefs.current[0]?.focus();
+      if (channel === "email") {
+        const { data } = await requestEmailOtp({
+          variables: { email: handle },
+        });
+        const result = data as RequestEmailOtpData | undefined;
+        if (result?.requestEmailOtp.success) {
+          toast.success("New code sent!");
+          setCooldown(RESEND_COOLDOWN);
+          setDigits(Array(OTP_LENGTH).fill(""));
+          inputRefs.current[0]?.focus();
+        } else {
+          toast.error(result?.requestEmailOtp.message || "Failed to resend");
+        }
       } else {
-        toast.error(result?.requestOtp.message || "Failed to resend");
+        const { data } = await requestOtp({ variables: { phone: handle } });
+        const result = data as RequestOtpData | undefined;
+        if (result?.requestOtp.success) {
+          toast.success("New code sent!");
+          setCooldown(RESEND_COOLDOWN);
+          setDigits(Array(OTP_LENGTH).fill(""));
+          inputRefs.current[0]?.focus();
+        } else {
+          toast.error(result?.requestOtp.message || "Failed to resend");
+        }
       }
     } catch (error) {
       const message =
@@ -362,7 +426,11 @@ function VerifyOtpContent() {
     }
   };
 
-  const maskedPhone = maskPhone(phone);
+  // Mask the handle for display: phones get the existing tail-digit
+  // mask; emails get the local-part trimmed to first char + ellipsis so
+  // we never render a full address to a shoulder-surfer.
+  const maskedHandle =
+    channel === "email" ? maskEmail(handle) : maskPhone(handle);
 
   if (guestLoading || !isGuest) {
     return (
@@ -389,12 +457,12 @@ function VerifyOtpContent() {
     <GlassCard variant="solid" className="p-8">
       <header className="mb-7">
         <h1 className="text-display text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
-          Check your phone.
+          {channel === "email" ? "Check your email." : "Check your phone."}
         </h1>
         <p className="text-muted-foreground mt-1.5 text-sm">
           We sent a 6-digit code to{" "}
           <span className="text-foreground font-medium tabular-nums">
-            {maskedPhone}
+            {maskedHandle}
           </span>
         </p>
       </header>
@@ -489,7 +557,9 @@ function VerifyOtpContent() {
         onClick={() => router.back()}
       >
         <ArrowLeft className="h-4 w-4" aria-hidden />
-        Use a different number
+        {channel === "email"
+          ? "Use a different email"
+          : "Use a different number"}
       </Button>
 
       <Dialog

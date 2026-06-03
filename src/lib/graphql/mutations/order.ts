@@ -115,6 +115,39 @@ export const CONFIRM_ORDER = gql`
   }
 `;
 
+export const PROPOSE_ORDER_PRICE = gql`
+  mutation ProposeOrderPrice($input: ProposeOrderPriceInput!) {
+    proposeOrderPrice(input: $input) {
+      id
+      status
+      counterPrice
+      counterMessage
+      counterPriceBy {
+        id
+        firstName
+        lastName
+        fullName
+      }
+      counterPriceAt
+    }
+  }
+`;
+
+export const ACCEPT_PROPOSED_PRICE = gql`
+  mutation AcceptProposedPrice($orderId: ID!) {
+    acceptProposedPrice(orderId: $orderId) {
+      id
+      status
+      confirmedPrice
+      counterPrice
+      counterMessage
+      counterPriceBy {
+        id
+      }
+    }
+  }
+`;
+
 export const UPDATE_ORDER_STATUS = gql`
   mutation UpdateOrderStatus($input: UpdateOrderStatusInput!) {
     updateOrderStatus(input: $input) {
