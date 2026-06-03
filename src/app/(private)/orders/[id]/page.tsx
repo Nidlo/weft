@@ -23,6 +23,7 @@ import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
 import { useRealtime } from "@/providers/realtime-provider";
 import { useEchoReconnect } from "@/lib/hooks/use-echo-reconnect";
 import {
+  useAcceptProposedPrice,
   useCancelOrder,
   useConfirmDelivery,
   useConfirmOrder,
@@ -51,6 +52,7 @@ import { OrderProgressBar } from "@/components/order/order-progress-bar";
 import { OrderTimeline } from "@/components/order/order-timeline";
 import { ResponseCountdown } from "@/components/order/response-countdown";
 import { DesignerResponseSheet } from "@/components/order/designer-response-sheet";
+import { PriceProposalSheet } from "@/components/order/price-proposal-sheet";
 import { CostBookPanel } from "@/components/order/cost-book-panel";
 import { OrderEditSheet } from "@/components/orders/order-edit-sheet";
 import { GarmentEaseEditor } from "@/components/orders/garment-ease-editor";
@@ -91,6 +93,8 @@ export default function OrderDetailPage({
   // events that fired while the socket was down don't leave the UI stale.
   useEchoReconnect(echo, refetch);
   const { confirmOrder, loading: confirming } = useConfirmOrder();
+  const { acceptProposedPrice, loading: acceptingProposal } =
+    useAcceptProposedPrice(id);
   const { cancelOrder, loading: cancelling } = useCancelOrder();
   const { confirmDelivery, loading: delivering } = useConfirmDelivery();
   const { updateOrderStatus, loading: updating } = useUpdateOrderStatus();
@@ -475,24 +479,98 @@ export default function OrderDetailPage({
                   />
                 )}
 
-                {isClient &&
-                  order.status === "pending" &&
-                  order.counterPrice && (
-                    <Button
-                      variant="luxe"
-                      size="lg"
-                      className="gap-1.5"
-                      onClick={async () => {
-                        await confirmOrder(order.id);
-                        refetch();
-                      }}
-                      loading={confirming}
-                      loadingLabel="Confirming..."
-                    >
-                      Accept counter ({formatPesewas(order.counterPrice)})
-                      <ArrowRight className="h-4 w-4" aria-hidden />
-                    </Button>
-                  )}
+                {/* Accept the other party's outstanding proposal.
+                    Visible whenever there's an outstanding counterPrice
+                    AND the viewer isn't the proposer. Legacy proposals
+                    with a null counterPriceBy were always designer-made,
+                    so the client is the accepting party. Works at any
+                    proposable status (Pending through Finishing), so
+                    mid-flight renegotiations get the same button. */}
+                {order.counterPrice != null &&
+                  (() => {
+                    const proposerId =
+                      order.counterPriceBy?.id ?? order.designerId;
+                    const viewerIsAccepter = proposerId !== user.id;
+                    const proposableStatuses = [
+                      "pending",
+                      "confirmed",
+                      "fabric_ready",
+                      "cutting",
+                      "sewing",
+                      "finishing",
+                    ];
+                    if (
+                      !viewerIsAccepter ||
+                      !proposableStatuses.includes(order.status)
+                    ) {
+                      return null;
+                    }
+                    return (
+                      <Button
+                        variant="luxe"
+                        size="lg"
+                        className="gap-1.5"
+                        onClick={async () => {
+                          // Pending uses the legacy confirmOrder mutation
+                          // for back-compat; renegotiations use the new
+                          // acceptProposedPrice. Both end up in the same
+                          // place server-side - confirmOrder is now a
+                          // thin alias.
+                          if (order.status === "pending") {
+                            await confirmOrder(order.id);
+                          } else {
+                            await acceptProposedPrice(order.id);
+                          }
+                          refetch();
+                        }}
+                        loading={confirming || acceptingProposal}
+                        loadingLabel="Accepting..."
+                      >
+                        Accept ({formatPesewas(order.counterPrice)})
+                        <ArrowRight className="h-4 w-4" aria-hidden />
+                      </Button>
+                    );
+                  })()}
+
+                {/* Either party can put a (new) price on the table at
+                    any proposable status. Pre-confirmation the designer
+                    has the DesignerResponseSheet for the initial
+                    accept/counter/decline triage, so we don't double up
+                    the trigger there. Post-confirmation everyone uses
+                    this sheet. */}
+                {(() => {
+                  const proposableStatuses = [
+                    "confirmed",
+                    "fabric_ready",
+                    "cutting",
+                    "sewing",
+                    "finishing",
+                  ];
+                  const clientCanProposeAtPending =
+                    isClient && order.status === "pending";
+                  if (
+                    !proposableStatuses.includes(order.status) &&
+                    !clientCanProposeAtPending
+                  ) {
+                    return null;
+                  }
+                  // Pre-fill with the current agreed price (or budget
+                  // ceiling at Pending) so the user starts from a known
+                  // anchor rather than a blank field.
+                  const anchorPesewas = order.confirmedPrice ?? order.budgetMax;
+                  return (
+                    <PriceProposalSheet
+                      order={order}
+                      defaultAmountGhs={(anchorPesewas / 100).toFixed(2)}
+                      triggerLabel={
+                        order.counterPrice != null
+                          ? "Counter-propose"
+                          : "Propose price"
+                      }
+                      onSuccess={() => refetch()}
+                    />
+                  );
+                })()}
 
                 {isDesigner && nextStage && nextStage !== "delivered" && (
                   <>

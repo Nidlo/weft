@@ -19,8 +19,9 @@ interface WalletRequiredDialogProps {
 }
 
 // Shown when a designer tries to issue a payment link without a payout
-// wallet on file. Routes them to the payout-account setup page since
-// that's the canonical place to add a MoMo number for receiving money.
+// wallet on file. Routes them to /earnings, which mounts the
+// PayoutAccountManager. The previous /profile/payout-accounts target
+// 404'd because that page does not exist.
 export function WalletRequiredDialog({
   open,
   onOpenChange,
@@ -48,7 +49,7 @@ export function WalletRequiredDialog({
             Not now
           </Button>
           <Button asChild>
-            <Link href="/profile/payout-accounts">
+            <Link href="/earnings">
               <Wallet className="h-4 w-4" aria-hidden />
               Add wallet
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />

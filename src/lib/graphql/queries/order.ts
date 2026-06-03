@@ -79,6 +79,13 @@ export const GET_ORDER = gql`
       budgetMax
       counterPrice
       counterMessage
+      counterPriceBy {
+        id
+        firstName
+        lastName
+        fullName
+      }
+      counterPriceAt
       declineReason
       confirmedPrice
       deadline
@@ -357,6 +364,7 @@ export const PAYMENT_LINK_BY_TOKEN = gql`
       amountPesewas
       surchargeAmountPesewas
       totalChargedPesewas
+      designerDisplayName
       token
       status
       statusLabel

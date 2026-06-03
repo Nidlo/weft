@@ -1,11 +1,32 @@
 "use client";
 
+import dynamic from "next/dynamic";
+
 import { Header } from "./header";
 import { MobileNav } from "./mobile-nav";
-import { TermsReacceptDialog } from "@/components/legal/terms-reaccept-dialog";
-import { PendingReviewsDialog } from "@/components/reviews/pending-reviews-dialog";
 import { useAuthStore } from "@/lib/stores/auth";
 import { cn } from "@/lib/utils";
+
+// Both dialogs only do anything AFTER hydration + auth (their internal
+// guards already skip the GraphQL query otherwise). Lazy-loading them
+// keeps their Apollo queries, modal UI, and the Radix Dialog tree out of
+// the initial bundle so cold loads on guest routes don't pay for them.
+// `loading: () => null` because they're visually empty until their
+// conditions fire.
+const TermsReacceptDialog = dynamic(
+  () =>
+    import("@/components/legal/terms-reaccept-dialog").then((m) => ({
+      default: m.TermsReacceptDialog,
+    })),
+  { ssr: false, loading: () => null }
+);
+const PendingReviewsDialog = dynamic(
+  () =>
+    import("@/components/reviews/pending-reviews-dialog").then((m) => ({
+      default: m.PendingReviewsDialog,
+    })),
+  { ssr: false, loading: () => null }
+);
 
 interface AppShellProps {
   children: React.ReactNode;
