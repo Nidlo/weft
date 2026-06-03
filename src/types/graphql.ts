@@ -56,6 +56,13 @@ export interface RequestOtpData {
   };
 }
 
+export interface RequestEmailOtpData {
+  requestEmailOtp: {
+    success: boolean;
+    message: string;
+  };
+}
+
 /**
  * Surface set when verifyOtp matches a soft-deleted account still inside its
  * 30-day recovery window. Backend does NOT sign the caller in; the caller
@@ -80,6 +87,17 @@ export interface VerifyOtpData {
     claimedMeasurementsCount: number;
     user: GqlUser;
     /** Populated only when the phone matches a soft-deleted account inside its recovery window. The caller has NOT been signed in. */
+    pendingRestore: GqlPendingRestore | null;
+  };
+}
+
+export interface VerifyEmailOtpData {
+  verifyEmailOtp: {
+    token: string | null;
+    isNew: boolean;
+    claimedOrdersCount: number;
+    claimedMeasurementsCount: number;
+    user: GqlUser;
     pendingRestore: GqlPendingRestore | null;
   };
 }
@@ -657,6 +675,13 @@ export interface GqlOrder {
   budgetMax: number;
   counterPrice: number | null;
   counterMessage: string | null;
+  counterPriceBy?: {
+    id: string;
+    firstName?: string | null;
+    lastName?: string | null;
+    fullName?: string | null;
+  } | null;
+  counterPriceAt?: string | null;
   declineReason: string | null;
   confirmedPrice: number | null;
   deadline: string;
@@ -745,6 +770,8 @@ export interface GqlPaymentLink {
   surchargeAmountPesewas: number;
   /** Customer-facing total: amountPesewas + surchargeAmountPesewas. */
   totalChargedPesewas: number;
+  /** Designer's display name (or full name fallback), so the public /pay/:token page can render route-specific Open Graph metadata. Null only when the order chain is missing the designer. */
+  designerDisplayName: string | null;
   token: string;
   status: PaymentLinkStatusValue;
   statusLabel: string;
@@ -931,9 +958,25 @@ export interface OrderProfitSummaryData {
 export interface RespondToOrderInput {
   orderId: string;
   action: "accept" | "counter" | "decline";
+  /** Required when action = "accept". The amount the designer is agreeing to charge. */
+  acceptedPrice?: number;
   counterPrice?: number;
   counterMessage?: string;
   declineReason?: string;
+}
+
+export interface ProposeOrderPriceInput {
+  orderId: string;
+  amount: number;
+  message?: string;
+}
+
+export interface ProposeOrderPriceData {
+  proposeOrderPrice: GqlOrder;
+}
+
+export interface AcceptProposedPriceData {
+  acceptProposedPrice: GqlOrder;
 }
 
 export interface UpdateOrderStatusInput {

@@ -24,6 +24,7 @@ function link(overrides: Partial<GqlPaymentLink> = {}): GqlPaymentLink {
     amountPesewas: 50_000,
     surchargeAmountPesewas: 0,
     totalChargedPesewas: 50_000,
+    designerDisplayName: null,
     token: "tok-deposit-1",
     status: "active",
     statusLabel: "Active",

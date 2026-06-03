@@ -97,6 +97,7 @@ export default function ClientOnboardingPage() {
       };
 
       if (store.email) input.email = store.email.trim();
+      if (store.phone) input.phone = store.phone.trim();
       if (store.genderPreference)
         input.genderPreference = store.genderPreference;
       if (store.fashionInterests.length > 0)
