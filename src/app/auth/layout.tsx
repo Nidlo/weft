@@ -80,10 +80,12 @@ export default function AuthLayout({
           </motion.div>
         </div>
 
-        {/* CENTER - the actual auth card */}
+        {/* CENTER - the actual auth card. Slide-only entrance (no opacity
+            fade): the card holds the page heading, which is the LCP element,
+            and opacity:0 would defer LCP until hydration. */}
         <motion.div
-          initial={reduced ? false : { opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={reduced ? false : { y: 16 }}
+          animate={{ y: 0 }}
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           className="mx-auto w-full max-w-md"
         >

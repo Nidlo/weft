@@ -47,7 +47,12 @@ export default function OrdersPage() {
         <div className="space-y-6">
           <div>
             <Skeleton className="h-3 w-32" />
-            <Skeleton className="mt-3 h-10 w-56" />
+            {/* Real heading (not a skeleton bar) so the LCP element paints
+                in the server HTML instead of waiting for the orders query.
+                The text is identical in the loaded state, so no flash. */}
+            <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+              My orders
+            </h1>
             <Skeleton className="mt-3 h-5 w-72" />
           </div>
           <Skeleton className="h-10 w-full max-w-md" />

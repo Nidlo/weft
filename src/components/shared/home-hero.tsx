@@ -42,9 +42,12 @@ export function HomeHero() {
       />
 
       <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1.1fr_1fr]">
+        {/* Slide-only entrance (no opacity fade): the headline is the LCP
+            element, and opacity:0 keeps it out of the LCP measurement until
+            JS hydrates. A transform still animates but paints immediately. */}
         <motion.div
-          initial={reduced ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={reduced ? false : { y: 8 }}
+          animate={{ y: 0 }}
           transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
           className="flex max-w-2xl flex-col items-start"
         >
