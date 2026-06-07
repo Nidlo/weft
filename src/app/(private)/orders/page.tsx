@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { ClipboardList, Plus, Search } from "lucide-react";
 
@@ -34,6 +34,10 @@ export default function OrdersPage() {
   const { user, isReady } = useAuthGuard({ requireOnboarded: true });
   const [tab, setTab] = useState<TabValue>("all");
   const [page, setPage] = useState(1);
+  // Tab switches re-render the whole order list; mark that update non-urgent
+  // so the tap stays responsive (PERF-10 / INP) instead of blocking the main
+  // thread on the synchronous re-render.
+  const [, startTransition] = useTransition();
 
   const { orders, paginatorInfo, loading, error } = useOrders(
     STATUS_FILTERS[tab],
@@ -109,8 +113,10 @@ export default function OrdersPage() {
         <Tabs
           value={tab}
           onValueChange={(v) => {
-            setTab(v as TabValue);
-            setPage(1);
+            startTransition(() => {
+              setTab(v as TabValue);
+              setPage(1);
+            });
           }}
         >
           <TabsList className="border-border bg-card w-full justify-start gap-1 rounded-full border p-1 sm:w-auto">
