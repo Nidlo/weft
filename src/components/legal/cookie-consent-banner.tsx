@@ -34,8 +34,20 @@ export function CookieConsentBanner() {
   const [dismissedThisSession, setDismissedThisSession] = useState(false);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional client-only mount flip
-    setHydrated(true);
+    // Defer the banner past the LCP window. It's a large text block AND a
+    // `fixed` overlay, so mounting it during hydration makes it win LCP on
+    // first-visit pages (measured: it was the LCP element on /designer,
+    // pushing it to ~4.9s; the real content paints in ~0.6s). Showing it on
+    // idle - after the main content has painted - keeps it out of the LCP
+    // measurement. CLS-safe: a fixed overlay never reflows the document.
+    const show = () => setHydrated(true);
+    const ric = window.requestIdleCallback;
+    if (typeof ric === "function") {
+      const id = ric(show, { timeout: 2500 });
+      return () => window.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(show, 1500);
+    return () => window.clearTimeout(id);
   }, []);
 
   const visible = hydrated && !hasDecided && !dismissedThisSession;

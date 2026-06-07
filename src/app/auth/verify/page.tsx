@@ -3,7 +3,6 @@
 import { Suspense, useState, useRef, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@apollo/client/react";
-import { motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, Clock, RotateCw } from "lucide-react";
 import { toast } from "sonner";
 
@@ -103,7 +102,6 @@ function VerifyOtpContent() {
   const [{ channel, value: handle }] =
     useState<PendingHandle>(readPendingHandle);
   const setUser = useAuthStore((s) => s.setUser);
-  const reduced = useReducedMotion();
 
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(""));
   const [cooldown, setCooldown] = useState(RESEND_COOLDOWN);
@@ -471,17 +469,10 @@ function VerifyOtpContent() {
         className="flex justify-center gap-2 sm:gap-3"
         aria-label="One-time code"
       >
+        {/* CSS transform-only entrance (no opacity, no motion/react) so an
+            OTP box can't be an opacity:0 LCP candidate (PERF-01). */}
         {digits.map((digit, index) => (
-          <motion.div
-            key={index}
-            initial={reduced ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: 0.4,
-              delay: reduced ? 0 : index * 0.05,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-          >
+          <div key={index} className="anim-slide-up">
             <input
               ref={(el) => {
                 inputRefs.current[index] = el;
@@ -505,7 +496,7 @@ function VerifyOtpContent() {
               disabled={verifying}
               aria-label={`Digit ${index + 1} of ${OTP_LENGTH}`}
             />
-          </motion.div>
+          </div>
         ))}
       </div>
 
