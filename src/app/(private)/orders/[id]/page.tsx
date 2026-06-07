@@ -33,7 +33,6 @@ import {
 } from "@/lib/hooks/use-orders";
 import { useStartConversation } from "@/lib/hooks/use-messages";
 import { AppShell } from "@/components/layout/app-shell";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
@@ -66,6 +65,7 @@ import { SharePaymentLinkButton } from "@/components/order/share-payment-link-bu
 import { IssuedPaymentLinks } from "@/components/order/issued-payment-links";
 import { ReviewPromptDialog } from "@/components/reviews/review-prompt-dialog";
 import { DepositUnpaidDialog } from "@/components/order/deposit-unpaid-dialog";
+import { OrderDetailSkeleton } from "./order-detail-skeleton";
 import { extractErrorCode } from "@/lib/graphql/error-code";
 import { StarRating } from "@/components/reviews/star-rating";
 import {
@@ -130,17 +130,7 @@ export default function OrderDetailPage({
   >(null);
 
   if (!isReady || !user || loading) {
-    return (
-      <AppShell>
-        <div className="space-y-4">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-10 w-72" />
-          <Skeleton className="h-2 w-full" />
-          <Skeleton className="h-32 w-full rounded-2xl" />
-          <Skeleton className="h-48 w-full rounded-2xl" />
-        </div>
-      </AppShell>
-    );
+    return <OrderDetailSkeleton />;
   }
 
   if (!order) {

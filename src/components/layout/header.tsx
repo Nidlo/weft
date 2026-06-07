@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion, useReducedMotion } from "motion/react";
 import {
   Bell,
   HelpCircle,
@@ -320,7 +319,6 @@ function Pip({ count }: { count: number }) {
 
 function DesktopPrimaryNav({ items }: { items: PrimaryNavItem[] }) {
   const pathname = usePathname();
-  const reduced = useReducedMotion();
   const unreadCount = useMessagesStore((s) => s.unreadCount);
 
   return (
@@ -353,15 +351,7 @@ function DesktopPrimaryNav({ items }: { items: PrimaryNavItem[] }) {
                 )}
               >
                 {isActive && (
-                  <motion.span
-                    layoutId="desktop-nav-pill"
-                    transition={
-                      reduced
-                        ? { duration: 0 }
-                        : { type: "spring", stiffness: 380, damping: 32 }
-                    }
-                    className="bg-secondary/80 absolute inset-0 -z-10 rounded-full"
-                  />
+                  <span className="bg-secondary/80 absolute inset-0 -z-10 rounded-full" />
                 )}
                 <span className="relative flex items-center">
                   <item.icon

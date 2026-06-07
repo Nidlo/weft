@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState, useCallback, useEffect, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { ArrowRight, Phone } from "lucide-react";
@@ -32,7 +33,17 @@ import {
 import { GlassCard } from "@/components/ui/glass-card";
 import { ThreadDivider } from "@/components/ui/thread-divider";
 import { Skeleton } from "@/components/ui/skeleton";
-import { GoogleSignInButton } from "./google-sign-in-button";
+
+// Lazy: pulls in @react-oauth/google + the Google GSI loader. Only ever
+// rendered when SOCIAL_LOGIN_ENABLED is on, so keep it out of the
+// /auth/phone bundle while social login is disabled.
+const GoogleSignInButton = dynamic(
+  () =>
+    import("./google-sign-in-button").then((m) => ({
+      default: m.GoogleSignInButton,
+    })),
+  { ssr: false }
+);
 
 const APPLE_CLIENT_ID = process.env.NEXT_PUBLIC_APPLE_CLIENT_ID;
 

@@ -1,18 +1,32 @@
 "use client";
 
 import { useEffect } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { motion, useReducedMotion } from "motion/react";
 import { ArrowLeft } from "lucide-react";
 
 import { NidloMark } from "@/components/brand/nidlo-mark";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import {
-  AuthLookbook,
-  AuthTagMarquee,
-} from "@/components/shared/auth-lookbook";
 import { useAuthStore } from "@/lib/stores/auth";
+
+// Decorative only + motion-heavy (marquee). Lazy + ssr:false keeps the
+// motion/react module off the /auth critical-path bundle (PERF-04); the
+// columns are hidden under lg anyway and the card carries the page.
+const AuthLookbook = dynamic(
+  () =>
+    import("@/components/shared/auth-lookbook").then((m) => ({
+      default: m.AuthLookbook,
+    })),
+  { ssr: false, loading: () => null }
+);
+const AuthTagMarquee = dynamic(
+  () =>
+    import("@/components/shared/auth-lookbook").then((m) => ({
+      default: m.AuthTagMarquee,
+    })),
+  { ssr: false, loading: () => null }
+);
 
 export default function AuthLayout({
   children,
@@ -25,7 +39,6 @@ export default function AuthLayout({
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const isLoading = useAuthStore((s) => s.isLoading);
   const _hasHydrated = useAuthStore((s) => s._hasHydrated);
-  const reduced = useReducedMotion();
 
   useEffect(() => {
     if (!_hasHydrated || isLoading) return;
@@ -70,23 +83,18 @@ export default function AuthLayout({
       <div className="relative z-10 grid flex-1 grid-cols-1 items-center gap-8 px-4 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)_minmax(0,1fr)] lg:gap-12 lg:px-12 lg:py-10">
         {/* LEFT lookbook - scrolls up. Hidden under lg. */}
         <div className="hidden h-[min(100vh-7rem,720px)] items-stretch lg:flex">
-          <motion.div
-            initial={reduced ? false : { opacity: 0, x: -24 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            className="w-full max-w-[16rem] xl:max-w-[18rem]"
+          <div
+            className="anim-fade-slide w-full max-w-[16rem] xl:max-w-[18rem]"
+            style={{ "--fs-x": "-24px" } as React.CSSProperties}
           >
             <AuthLookbook direction="up" duration={70} />
-          </motion.div>
+          </div>
         </div>
 
-        {/* CENTER - the actual auth card */}
-        <motion.div
-          initial={reduced ? false : { opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto w-full max-w-md"
-        >
+        {/* CENTER - the actual auth card. CSS slide-only entrance (no opacity
+            fade, no motion/react): the card holds the page heading, which is
+            the LCP element, so it must paint at full opacity immediately. */}
+        <div className="anim-slide-up mx-auto w-full max-w-md">
           <div className="mb-8 flex flex-col items-center text-center">
             <NidloMark variant="wordmark" size={36} />
             <p className="text-muted-foreground mt-3 text-[11px] font-semibold tracking-[0.18em] uppercase">
@@ -95,22 +103,21 @@ export default function AuthLayout({
           </div>
 
           {children}
-        </motion.div>
+        </div>
 
         {/* RIGHT lookbook - scrolls down. Hidden under lg. */}
         <div className="hidden h-[min(100vh-7rem,720px)] items-stretch justify-end lg:flex">
-          <motion.div
-            initial={reduced ? false : { opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{
-              duration: 0.7,
-              delay: 0.1,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-            className="w-full max-w-[16rem] xl:max-w-[18rem]"
+          <div
+            className="anim-fade-slide w-full max-w-[16rem] xl:max-w-[18rem]"
+            style={
+              {
+                "--fs-x": "24px",
+                animationDelay: "0.1s",
+              } as React.CSSProperties
+            }
           >
             <AuthLookbook direction="down" duration={80} />
-          </motion.div>
+          </div>
         </div>
       </div>
 
