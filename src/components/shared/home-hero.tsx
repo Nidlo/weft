@@ -1,33 +1,22 @@
-"use client";
-
-import dynamic from "next/dynamic";
-import { motion, useReducedMotion } from "motion/react";
+import { Suspense } from "react";
 
 import { HeroCta } from "@/components/shared/hero-cta";
+import { HomeLookbook } from "@/components/shared/home-lookbook";
 import { cn } from "@/lib/utils";
 
-// Lazy-load the lookbook so the heavy marquee + motion machinery aren't
-// in the home page's initial bundle (matters on mobile) and don't fire on
-// viewports that hide it (lg:block-only).
-const AuthLookbook = dynamic(
-  () =>
-    import("@/components/shared/auth-lookbook").then((m) => ({
-      default: m.AuthLookbook,
-    })),
-  { ssr: false, loading: () => null }
-);
-
 /**
- * Home hero. Copy is global: the platform is for designers and clients
- * anywhere, with Ghana as the launch market rather than the only market.
+ * Home hero. Server-rendered: the headline is the LCP element, so the copy
+ * column must be in the initial HTML (paints immediately, no layout shift).
+ * Only the decorative lookbook column is client-only (see HomeLookbook) -
+ * keeping its `ssr:false` import out of this component is what stops the
+ * whole hero from bailing to client-side rendering.
  *
- * Layout intentionally splits at lg: a copy column on the left, a slow
- * lookbook marquee on the right. The marquee is hidden on small screens
- * (where the copy carries the page) so mobile loads stay fast.
+ * Copy is global: the platform is for designers and clients anywhere, with
+ * Ghana as the launch market rather than the only market. Layout splits at
+ * lg: copy on the left, a slow lookbook marquee on the right (hidden on
+ * small screens so mobile loads stay fast).
  */
 export function HomeHero() {
-  const reduced = useReducedMotion();
-
   return (
     <section
       className={cn(
@@ -42,12 +31,10 @@ export function HomeHero() {
       />
 
       <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1.1fr_1fr]">
-        <motion.div
-          initial={reduced ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          className="flex max-w-2xl flex-col items-start"
-        >
+        {/* CSS slide-only entrance (no opacity fade, no motion/react): the
+            headline is the LCP element, so it must paint at full opacity
+            immediately. `anim-slide-up` animates transform only (PERF-01). */}
+        <div className="anim-slide-up flex max-w-2xl flex-col items-start">
           <span className="border-border bg-background/60 text-foreground/80 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-[0.18em] uppercase backdrop-blur">
             Nidlo
           </span>
@@ -64,15 +51,13 @@ export function HomeHero() {
           </p>
 
           <HeroCta />
-        </motion.div>
-
-        <div className="relative hidden h-[460px] lg:block">
-          <AuthLookbook direction="up" />
-          <div
-            className="from-background to-background pointer-events-none absolute inset-0 bg-gradient-to-t via-transparent"
-            aria-hidden
-          />
         </div>
+
+        {/* Suspense contains the lookbook's ssr:false bail to THIS boundary
+            so it can't knock the hero copy (above) out of the server render. */}
+        <Suspense fallback={null}>
+          <HomeLookbook />
+        </Suspense>
       </div>
 
       <div

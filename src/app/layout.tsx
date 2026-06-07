@@ -12,9 +12,14 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
+// Not preloaded: the mono face only appears in a few non-critical spots
+// (delete-account confirm field, copy-link rows, maintenance banner), never
+// above the fold. Preloading it competed for bandwidth on first paint of
+// every route. It still loads on demand with `display: swap` where used.
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  preload: false,
 });
 
 // Editorial display serif. Paired with Geist for body copy; the

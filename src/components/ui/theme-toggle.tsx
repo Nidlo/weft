@@ -3,7 +3,6 @@
 import * as React from "react";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -21,7 +20,6 @@ interface Props {
 export function ThemeToggle({ className, size = "icon" }: Props) {
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
-  const reduced = useReducedMotion();
 
   React.useEffect(() => setMounted(true), []);
 
@@ -55,27 +53,9 @@ export function ThemeToggle({ className, size = "icon" }: Props) {
       aria-label={`Switch to ${next} theme`}
       title={`Switch to ${next} theme`}
     >
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.span
-          key={isDark ? "moon" : "sun"}
-          initial={
-            reduced ? { opacity: 0 } : { opacity: 0, rotate: -45, scale: 0.6 }
-          }
-          animate={
-            reduced ? { opacity: 1 } : { opacity: 1, rotate: 0, scale: 1 }
-          }
-          exit={
-            reduced ? { opacity: 0 } : { opacity: 0, rotate: 45, scale: 0.6 }
-          }
-          transition={{
-            duration: reduced ? 0.1 : 0.32,
-            ease: [0.22, 1, 0.36, 1],
-          }}
-          className="flex"
-        >
-          {isDark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-        </motion.span>
-      </AnimatePresence>
+      <span className="flex">
+        {isDark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+      </span>
     </Button>
   );
 }
