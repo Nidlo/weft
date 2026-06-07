@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { motion, useReducedMotion } from "motion/react";
 
 import { HeroCta } from "@/components/shared/hero-cta";
 import { cn } from "@/lib/utils";
@@ -26,8 +25,6 @@ const AuthLookbook = dynamic(
  * (where the copy carries the page) so mobile loads stay fast.
  */
 export function HomeHero() {
-  const reduced = useReducedMotion();
-
   return (
     <section
       className={cn(
@@ -42,15 +39,10 @@ export function HomeHero() {
       />
 
       <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1.1fr_1fr]">
-        {/* Slide-only entrance (no opacity fade): the headline is the LCP
-            element, and opacity:0 keeps it out of the LCP measurement until
-            JS hydrates. A transform still animates but paints immediately. */}
-        <motion.div
-          initial={reduced ? false : { y: 8 }}
-          animate={{ y: 0 }}
-          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          className="flex max-w-2xl flex-col items-start"
-        >
+        {/* CSS slide-only entrance (no opacity fade, no motion/react): the
+            headline is the LCP element, so it must paint at full opacity
+            immediately. `anim-slide-up` animates transform only (PERF-01). */}
+        <div className="anim-slide-up flex max-w-2xl flex-col items-start">
           <span className="border-border bg-background/60 text-foreground/80 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-[0.18em] uppercase backdrop-blur">
             Nidlo
           </span>
@@ -67,7 +59,7 @@ export function HomeHero() {
           </p>
 
           <HeroCta />
-        </motion.div>
+        </div>
 
         <div className="relative hidden h-[460px] lg:block">
           <AuthLookbook direction="up" />

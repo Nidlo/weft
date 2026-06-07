@@ -443,6 +443,89 @@
   }
 }
 
+/* Brand mark (NidloMark) entrance + idle. Pure CSS so the mark stays off
+ * the critical-path bundle (PERF-04) - it renders on every route via the
+ * splash + header. Reduced-motion is handled by the global block below. */
+@keyframes nidlo-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes nidlo-needle-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes nidlo-word-in {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes nidlo-eye-shimmer {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+.nidlo-anim-thread {
+  animation: nidlo-fade-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.nidlo-anim-needle {
+  animation: nidlo-needle-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both;
+}
+.nidlo-anim-word {
+  animation: nidlo-word-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both;
+}
+.nidlo-anim-eye {
+  animation: nidlo-eye-shimmer 2.2s ease-in-out 1.1s infinite;
+}
+
+/* Transform-ONLY entrance (no opacity) so an LCP element animated with it
+ * still paints immediately and counts for LCP (PERF-01). Replaces small
+ * motion/react entrances on the hero + auth card. */
+@keyframes slide-up-only {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.anim-slide-up {
+  animation: slide-up-only 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Decorative fade+slide for non-LCP side elements (auth lookbook columns). */
+@keyframes fade-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--fs-x, 0));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.anim-fade-slide {
+  animation: fade-slide-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
