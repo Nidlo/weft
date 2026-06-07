@@ -135,6 +135,14 @@ describe("PayByTokenPage (Slice 6 hosted-link redirect)", () => {
     expect(await screen.findByText(/already been paid/i)).toBeInTheDocument();
   });
 
+  it("shows the static 'Pay your designer' heading while the link is loading", async () => {
+    usePaymentLinkByTokenSpy.mockReturnValue({ link: null, loading: true });
+    render(<PayByTokenPage params={paramsPromise("loading")} />);
+    // Real text (not just skeleton bars) so there's an LCP candidate on
+    // screen before the link query resolves.
+    expect(await screen.findByText(/pay your designer/i)).toBeInTheDocument();
+  });
+
   it("renders the headline total + method selector for an active link", async () => {
     usePaymentLinkByTokenSpy.mockReturnValue({
       link: activeLink,

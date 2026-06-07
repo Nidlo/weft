@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion, useReducedMotion } from "motion/react";
 
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/lib/stores/auth";
@@ -13,7 +12,6 @@ export function MobileNav() {
   const pathname = usePathname();
   const user = useAuthStore((s) => s.user);
   const unreadCount = useMessagesStore((s) => s.unreadCount);
-  const reduced = useReducedMotion();
 
   const navItems = navItemsForUser(user?.isDesigner);
 
@@ -46,15 +44,7 @@ export function MobileNav() {
               aria-current={isActive ? "page" : undefined}
             >
               {isActive && (
-                <motion.span
-                  layoutId="mobile-nav-pill"
-                  transition={
-                    reduced
-                      ? { duration: 0 }
-                      : { type: "spring", stiffness: 380, damping: 32 }
-                  }
-                  className="bg-copper absolute inset-x-3 top-1.5 z-0 h-1 rounded-full"
-                />
+                <span className="bg-copper absolute inset-x-3 top-1.5 z-0 h-1 rounded-full" />
               )}
               <span className="relative">
                 <item.icon

@@ -37,14 +37,30 @@ export function PayByTokenClient({
       fallback={
         <AppShell>
           <PayShellInner>
-            <Skeleton className="h-8 w-48" />
-            <Skeleton className="mt-4 h-32 w-full" />
+            <PayLoading />
           </PayShellInner>
         </AppShell>
       }
     >
       <PayByTokenContent params={params} />
     </Suspense>
+  );
+}
+
+/**
+ * Loading state for the pay surface. Renders the static "Pay your designer"
+ * eyebrow as real text so there's an LCP candidate on screen immediately,
+ * instead of waiting for the link query to resolve a contentful element.
+ */
+function PayLoading() {
+  return (
+    <>
+      <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+        Pay your designer
+      </p>
+      <Skeleton className="mt-2 h-9 w-48" />
+      <Skeleton className="mt-5 h-40 w-full rounded-2xl" />
+    </>
   );
 }
 
@@ -60,8 +76,7 @@ function PayByTokenContent({ params }: { params: Promise<{ token: string }> }) {
     return (
       <AppShell>
         <PayShellInner>
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="mt-4 h-32 w-full" />
+          <PayLoading />
         </PayShellInner>
       </AppShell>
     );

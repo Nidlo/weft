@@ -1,7 +1,4 @@
-"use client";
-
 import * as React from "react";
-import { motion, useReducedMotion } from "motion/react";
 
 import { cn } from "@/lib/utils";
 
@@ -35,8 +32,11 @@ export function NidloMark({
   static: isStatic = false,
   className,
 }: Props) {
-  const reduced = useReducedMotion();
-  const animate = !reduced && !isStatic;
+  // Entrance + idle run via CSS classes (see globals.css) instead of
+  // motion/react, so the brand mark stays off the critical-path bundle
+  // (it renders on every route via the splash + header). prefers-reduced-
+  // motion is honored by the global override in globals.css.
+  const animate = !isStatic;
 
   if (variant === "logo") {
     return (
@@ -67,15 +67,7 @@ export function NidloMark({
       fill="none"
     >
       <NeedleAndThread animate={animate} />
-      <motion.g
-        initial={animate ? { opacity: 0, x: -4 } : false}
-        animate={animate ? { opacity: 1, x: 0 } : { opacity: 1 }}
-        transition={{
-          duration: 0.6,
-          delay: animate ? 0.55 : 0,
-          ease: [0.22, 1, 0.36, 1],
-        }}
-      >
+      <g className={animate ? "nidlo-anim-word" : undefined}>
         <text
           x="56"
           y="32"
@@ -100,7 +92,7 @@ export function NidloMark({
             {TAGLINE_DISPLAY}
           </text>
         )}
-      </motion.g>
+      </g>
     </svg>
   );
 }
@@ -113,31 +105,18 @@ export function NidloMark({
 function NeedleAndThread({ animate }: { animate: boolean }) {
   return (
     <g>
-      {/* Thread loop - draws in on mount, then idle floats */}
-      <motion.path
+      {/* Thread loop - fades in on mount (CSS) */}
+      <path
+        className={animate ? "nidlo-anim-thread" : undefined}
         d="M 4 30 C 8 18, 18 14, 28 22 C 34 27, 38 30, 42 30"
         stroke="var(--copper)"
         strokeWidth="1.6"
         strokeLinecap="round"
         strokeDasharray="3 3"
         fill="none"
-        initial={animate ? { pathLength: 0, opacity: 0 } : false}
-        animate={animate ? { pathLength: 1, opacity: 1 } : { opacity: 1 }}
-        transition={{
-          pathLength: { duration: 0.7, ease: [0.22, 1, 0.36, 1] },
-          opacity: { duration: 0.2 },
-        }}
       />
-      {/* Needle body - slides into place tracing the thread end */}
-      <motion.g
-        initial={animate ? { x: -8, opacity: 0 } : false}
-        animate={animate ? { x: 0, opacity: 1 } : { opacity: 1 }}
-        transition={{
-          duration: 0.5,
-          delay: animate ? 0.4 : 0,
-          ease: [0.22, 1, 0.36, 1],
-        }}
-      >
+      {/* Needle body - slides into place (CSS) */}
+      <g className={animate ? "nidlo-anim-needle" : undefined}>
         {/* Needle shaft */}
         <line
           x1="14"
@@ -150,8 +129,9 @@ function NeedleAndThread({ animate }: { animate: boolean }) {
         />
         {/* Needle tip */}
         <path d="M 40 14 L 44 10 L 42 16 Z" fill="currentColor" />
-        {/* Eye of the needle - copper, catches the shimmer */}
-        <motion.ellipse
+        {/* Eye of the needle - copper, catches the shimmer (CSS idle pulse) */}
+        <ellipse
+          className={animate ? "nidlo-anim-eye" : undefined}
           cx="15.5"
           cy="36.5"
           rx="2.4"
@@ -160,25 +140,8 @@ function NeedleAndThread({ animate }: { animate: boolean }) {
           stroke="var(--copper)"
           strokeWidth="1.8"
           fill="none"
-          animate={
-            animate
-              ? {
-                  opacity: [1, 0.55, 1],
-                }
-              : { opacity: 1 }
-          }
-          transition={
-            animate
-              ? {
-                  duration: 2.2,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                  delay: 1.1,
-                }
-              : undefined
-          }
         />
-      </motion.g>
+      </g>
     </g>
   );
 }
