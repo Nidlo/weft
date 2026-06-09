@@ -224,14 +224,26 @@ export function OrderEditSheet({
               </div>
 
               {/* Budget - locked once a confirmed price exists. The
-                  renegotiation path is the counter-offer flow on the
-                  order detail page. */}
+                  renegotiation path is the propose-price flow on the
+                  order detail page. The explainer below tells the
+                  designer where the live affordance lives so they
+                  don't dead-end here looking for an editable field. */}
               {budgetLocked ? (
-                <div className="border-border bg-muted/40 rounded-md border p-3 text-xs">
-                  <p className="text-foreground font-medium">Budget locked</p>
+                <div
+                  className="border-border bg-muted/40 rounded-md border p-3 text-xs"
+                  data-testid="budget-locked-explainer"
+                >
+                  <p className="text-foreground font-medium">
+                    Budget agreed at the confirmed price
+                  </p>
                   <p className="text-muted-foreground mt-1">
-                    Pricing is fixed at the confirmed price. To renegotiate,
-                    send a counter-offer from the order detail page.
+                    To change what the client owes, close this sheet and tap{" "}
+                    <span className="text-foreground font-medium">
+                      Update price
+                    </span>{" "}
+                    on the order page. The client gets a notification and can
+                    accept the new amount; everything downstream (schedule,
+                    offline payments) re-aligns automatically.
                   </p>
                 </div>
               ) : (
