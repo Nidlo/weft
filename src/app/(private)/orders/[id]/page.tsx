@@ -535,6 +535,7 @@ export default function OrderDetailPage({
                     "cutting",
                     "sewing",
                     "finishing",
+                    "ready",
                   ];
                   const clientCanProposeAtPending =
                     isClient && order.status === "pending";
@@ -555,7 +556,9 @@ export default function OrderDetailPage({
                       triggerLabel={
                         order.counterPrice != null
                           ? "Counter-propose"
-                          : "Propose price"
+                          : isDesigner
+                            ? "Update price"
+                            : "Propose price"
                       }
                       onSuccess={() => refetch()}
                     />
