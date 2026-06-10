@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 import type { GqlOrderDetail } from "@/types/graphql";
 
@@ -19,8 +19,6 @@ vi.mock("@/lib/hooks/use-orders", () => ({
   }),
 }));
 
-// Heavy sub-components aren't relevant to the explainer assertion -
-// stub them so the sheet body renders without requiring their data.
 vi.mock("./garment-type-combobox", () => ({
   GarmentTypeCombobox: () => <div data-testid="garment-type" />,
 }));
@@ -95,30 +93,62 @@ beforeEach(() => {
 });
 
 describe("<OrderEditSheet />", () => {
-  it("shows the budget-locked explainer pointing at Update price when a confirmed price exists", () => {
-    const order = fixture({ confirmedPrice: 200_000 });
+  it("renders an editable Agreed price input + editable budget range for the designer post-confirmation", () => {
     render(
-      <OrderEditSheet order={order} isDesigner onSuccess={() => undefined} />
+      <OrderEditSheet
+        order={fixture({ confirmedPrice: 200_000 })}
+        isDesigner
+        onSuccess={() => undefined}
+      />
     );
-
-    fireEvent.click(screen.getByRole("button", { name: /edit/i }));
-
-    const explainer = screen.getByTestId("budget-locked-explainer");
-    expect(explainer).toBeInTheDocument();
-    expect(explainer.textContent).toMatch(/Update price/);
-    expect(explainer.textContent).toMatch(/notification/i);
-  });
-
-  it("renders the editable budget inputs before any price is confirmed", () => {
-    const order = fixture({ confirmedPrice: null });
-    render(
-      <OrderEditSheet order={order} isDesigner onSuccess={() => undefined} />
-    );
-
     fireEvent.click(screen.getByRole("button", { name: /edit/i }));
 
     expect(screen.queryByTestId("budget-locked-explainer")).toBeNull();
+    expect(screen.getByLabelText(/Agreed price/i)).toHaveValue(2000);
     expect(screen.getByText(/Budget Range/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/Min e\.g\./i)).toBeInTheDocument();
+  });
+
+  it("sends confirmedPrice in pesewas when the designer saves a new amount", async () => {
+    updateOrderSpy.mockResolvedValue({ id: "o-1" });
+    render(
+      <OrderEditSheet
+        order={fixture({ confirmedPrice: 200_000 })}
+        isDesigner
+        onSuccess={() => undefined}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /edit/i }));
+
+    fireEvent.change(screen.getByLabelText(/Agreed price/i), {
+      target: { value: "2500" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() => expect(updateOrderSpy).toHaveBeenCalledTimes(1));
+    expect(updateOrderSpy.mock.calls[0][0]).toMatchObject({
+      orderId: "o-1",
+      confirmedPrice: 250_000,
+    });
+  });
+
+  it("leaves confirmedPrice untouched when the designer doesn't change it", async () => {
+    updateOrderSpy.mockResolvedValue({ id: "o-1" });
+    render(
+      <OrderEditSheet
+        order={fixture({ confirmedPrice: 200_000 })}
+        isDesigner
+        onSuccess={() => undefined}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /edit/i }));
+
+    fireEvent.change(screen.getByLabelText(/Agreed price/i), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() => expect(updateOrderSpy).toHaveBeenCalledTimes(1));
+    expect(updateOrderSpy.mock.calls[0][0].confirmedPrice).toBeUndefined();
   });
 });

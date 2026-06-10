@@ -6,6 +6,7 @@ import { useUpdateOrder } from "@/lib/hooks/use-orders";
 import { pesewasToGhs } from "@/lib/utils/order";
 import type { GqlOrderDetail } from "@/types/graphql";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -52,6 +53,7 @@ export function OrderEditSheet({
   >([]);
   const [budgetMinGhs, setBudgetMinGhs] = useState("");
   const [budgetMaxGhs, setBudgetMaxGhs] = useState("");
+  const [confirmedPriceGhs, setConfirmedPriceGhs] = useState("");
   const [notes, setNotes] = useState("");
   const [measurementId, setMeasurementId] = useState<string | undefined>(
     undefined
@@ -77,24 +79,21 @@ export function OrderEditSheet({
     );
     setBudgetMinGhs(pesewasToGhs(order.budgetMin));
     setBudgetMaxGhs(pesewasToGhs(order.budgetMax));
+    setConfirmedPriceGhs(
+      order.confirmedPrice !== null ? pesewasToGhs(order.confirmedPrice) : ""
+    );
     setNotes(order.notes ?? "");
     setMeasurementId(order.measurementId ?? undefined);
   } else if (!open && seededFor !== null) {
     setSeededFor(null);
   }
 
-  // Budget edits lock server-side once a confirmed price is set (designer
-  // accepted, client may have paid). Send the budget fields only when the
-  // server would actually accept them - otherwise an unrelated edit (e.g.
-  // adding a fabric type after confirmation) gets rejected with "Pricing is
-  // locked", because the server treats *presence* of budget keys as intent.
-  const budgetLocked = order.confirmedPrice !== null;
-
   const handleSave = async () => {
     let budgetMin: number | undefined;
     let budgetMax: number | undefined;
+    let confirmedPriceInput: number | null | undefined;
 
-    if (isDesigner && !budgetLocked) {
+    if (isDesigner) {
       budgetMin = Math.round(parseFloat(budgetMinGhs) * 100);
       budgetMax = Math.round(parseFloat(budgetMaxGhs) * 100);
 
@@ -102,13 +101,29 @@ export function OrderEditSheet({
         toast.error("Invalid budget range.");
         return;
       }
+
+      const trimmedPrice = confirmedPriceGhs.trim();
+      if (trimmedPrice === "") {
+        confirmedPriceInput = undefined;
+      } else {
+        const pesewas = Math.round(parseFloat(trimmedPrice) * 100);
+        if (isNaN(pesewas) || pesewas <= 0) {
+          toast.error("Agreed price must be greater than zero.");
+          return;
+        }
+        confirmedPriceInput = pesewas;
+      }
     }
 
     const result = await updateOrder({
       orderId: order.id,
       ...(isDesigner && {
         garmentType: garmentType || undefined,
-        ...(!budgetLocked && { budgetMin, budgetMax }),
+        budgetMin,
+        budgetMax,
+        ...(confirmedPriceInput !== undefined && {
+          confirmedPrice: confirmedPriceInput,
+        }),
         description: description.trim() || undefined,
         referenceImages:
           referenceImages.length > 0 ? referenceImages : undefined,
@@ -223,37 +238,35 @@ export function OrderEditSheet({
                 />
               </div>
 
-              {/* Budget - locked once a confirmed price exists. The
-                  renegotiation path is the propose-price flow on the
-                  order detail page. The explainer below tells the
-                  designer where the live affordance lives so they
-                  don't dead-end here looking for an editable field. */}
-              {budgetLocked ? (
-                <div
-                  className="border-border bg-muted/40 rounded-md border p-3 text-xs"
-                  data-testid="budget-locked-explainer"
-                >
-                  <p className="text-foreground font-medium">
-                    Budget agreed at the confirmed price
-                  </p>
-                  <p className="text-muted-foreground mt-1">
-                    To change what the client owes, close this sheet and tap{" "}
-                    <span className="text-foreground font-medium">
-                      Update price
-                    </span>{" "}
-                    on the order page. The client gets a notification and can
-                    accept the new amount; everything downstream (schedule,
-                    offline payments) re-aligns automatically.
-                  </p>
-                </div>
-              ) : (
-                <BudgetInput
-                  minGhs={budgetMinGhs}
-                  maxGhs={budgetMaxGhs}
-                  onMinChange={setBudgetMinGhs}
-                  onMaxChange={setBudgetMaxGhs}
+              <BudgetInput
+                minGhs={budgetMinGhs}
+                maxGhs={budgetMaxGhs}
+                onMinChange={setBudgetMinGhs}
+                onMaxChange={setBudgetMaxGhs}
+              />
+
+              <div className="space-y-2" data-testid="confirmed-price-field">
+                <Label htmlFor="confirmed-price">Agreed price (GHS)</Label>
+                <Input
+                  id="confirmed-price"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder={
+                    order.confirmedPrice !== null
+                      ? "e.g. 250.00"
+                      : "Leave blank to keep the budget range"
+                  }
+                  value={confirmedPriceGhs}
+                  onChange={(e) => setConfirmedPriceGhs(e.target.value)}
                 />
-              )}
+                <p className="text-muted-foreground text-xs">
+                  Saved as the new agreed total. The client gets a notification;
+                  they can pay or propose a counter, but the amount you set is
+                  what the schedule and offline-payment totals reconcile
+                  against.
+                </p>
+              </div>
 
               {/* Measurement - picks from the linked client's vault when
                   client_id is set, the walk-in's pending rows when only
