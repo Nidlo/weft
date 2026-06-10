@@ -77,11 +77,7 @@ export function PriceProposalSheet({
       </SheetTrigger>
       <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
         <SheetHeader>
-          <SheetTitle>
-            {order.confirmedPrice != null
-              ? "Update the agreed price"
-              : "Propose a price"}
-          </SheetTitle>
+          <SheetTitle>Propose a price</SheetTitle>
           <SheetDescription>
             Budget: {formatPesewas(order.budgetMin)} -{" "}
             {formatPesewas(order.budgetMax)}
