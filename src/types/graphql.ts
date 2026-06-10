@@ -1114,7 +1114,8 @@ export interface UpdateOrderInput {
   garmentType?: string;
   budgetMin?: number;
   budgetMax?: number;
-  confirmedPrice?: number;
+  /** Designer-only direct write to the agreed price (pesewas). Server rejects this field from clients; clients use proposeOrderPrice instead. */
+  confirmedPrice?: number | null;
   deadline?: string;
   deadlineStart?: string;
   notes?: string;
