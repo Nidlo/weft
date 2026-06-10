@@ -522,14 +522,10 @@ export default function OrderDetailPage({
                     );
                   })()}
 
-                {/* Either party can put a (new) price on the table at
-                    any proposable status. Pre-confirmation the designer
-                    has the DesignerResponseSheet for the initial
-                    accept/counter/decline triage, so we don't double up
-                    the trigger there. Post-confirmation everyone uses
-                    this sheet. */}
                 {(() => {
+                  if (!isClient) return null;
                   const proposableStatuses = [
+                    "pending",
                     "confirmed",
                     "fabric_ready",
                     "cutting",
@@ -537,17 +533,7 @@ export default function OrderDetailPage({
                     "finishing",
                     "ready",
                   ];
-                  const clientCanProposeAtPending =
-                    isClient && order.status === "pending";
-                  if (
-                    !proposableStatuses.includes(order.status) &&
-                    !clientCanProposeAtPending
-                  ) {
-                    return null;
-                  }
-                  // Pre-fill with the current agreed price (or budget
-                  // ceiling at Pending) so the user starts from a known
-                  // anchor rather than a blank field.
+                  if (!proposableStatuses.includes(order.status)) return null;
                   const anchorPesewas = order.confirmedPrice ?? order.budgetMax;
                   return (
                     <PriceProposalSheet
@@ -556,9 +542,7 @@ export default function OrderDetailPage({
                       triggerLabel={
                         order.counterPrice != null
                           ? "Counter-propose"
-                          : isDesigner
-                            ? "Update price"
-                            : "Propose price"
+                          : "Propose price"
                       }
                       onSuccess={() => refetch()}
                     />
