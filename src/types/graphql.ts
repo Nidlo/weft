@@ -983,6 +983,8 @@ export interface UpdateOrderStatusInput {
   orderId: string;
   status: string;
   notes?: string;
+  /** Up to 5 progress photos. Apollo's UploadHttpLink ships them as multipart; the backend caps at 5 and rejects mime mismatches. */
+  photos?: File[];
   /**
    * Set by the FE after the designer confirms a "deposit not recorded"
    * dialog. Tells the backend to bypass the deposit gate and record the
