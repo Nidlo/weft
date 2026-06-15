@@ -49,6 +49,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { OrderProgressBar } from "@/components/order/order-progress-bar";
 import { OrderTimeline } from "@/components/order/order-timeline";
+import { TransitionPhotoPicker } from "@/components/order/transition-photo-picker";
 import { ResponseCountdown } from "@/components/order/response-countdown";
 import { DesignerResponseSheet } from "@/components/order/designer-response-sheet";
 import { PriceProposalSheet } from "@/components/order/price-proposal-sheet";
@@ -107,6 +108,7 @@ export default function OrderDetailPage({
   const [showPause, setShowPause] = useState(false);
   const [pauseReason, setPauseReason] = useState("");
   const [updateNotes, setUpdateNotes] = useState("");
+  const [progressPhotos, setProgressPhotos] = useState<File[]>([]);
   const [showUpdate, setShowUpdate] = useState(false);
   // Deep-link from the global PendingReviewsDialog: /orders/:id?review=1
   // opens the existing prompt sheet on mount so the client lands on the
@@ -229,12 +231,14 @@ export default function OrderDetailPage({
         orderId: order.id,
         status: nextStage,
         notes: updateNotes || undefined,
+        photos: progressPhotos.length > 0 ? progressPhotos : undefined,
         acceptUnpaidDeposit,
       });
       setShowUpdate(false);
       setShowDepositConfirm(false);
       setDepositConfirmTarget(null);
       setUpdateNotes("");
+      setProgressPhotos([]);
       refetch();
     } catch (err) {
       // DEPOSIT_NOT_PAID is a soft signal, not a failure. Hand off to
@@ -573,6 +577,16 @@ export default function OrderDetailPage({
                           rows={3}
                           className="mt-2"
                         />
+                        <div className="mt-4 space-y-2">
+                          <Label className="text-sm">
+                            Progress photos (optional)
+                          </Label>
+                          <TransitionPhotoPicker
+                            files={progressPhotos}
+                            onChange={setProgressPhotos}
+                            disabled={updating}
+                          />
+                        </div>
                         <div className="mt-3 flex gap-2">
                           <Button
                             variant="luxe"
@@ -586,7 +600,11 @@ export default function OrderDetailPage({
                           <Button
                             variant="ghost"
                             size="lg"
-                            onClick={() => setShowUpdate(false)}
+                            onClick={() => {
+                              setShowUpdate(false);
+                              setProgressPhotos([]);
+                              setUpdateNotes("");
+                            }}
                           >
                             Cancel
                           </Button>
