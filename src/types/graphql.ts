@@ -1344,8 +1344,7 @@ export interface RequestPayoutData {
   requestPayout: GqlPayout;
 }
 
-export interface OrderPayoutsData {
-}
+export interface OrderPayoutsData {}
 
 // --- Sprint 7: Reviews & Ratings ---
 
