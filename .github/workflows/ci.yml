@@ -28,6 +28,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  actions: read # verified_tree.sh looks up the marker artifact
+
 env:
   # Force JS actions (e.g. actions/github-script in x-check) onto Node 24.
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
@@ -49,13 +53,33 @@ env:
   NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: test-key
 
 jobs:
+  # An unchanged code tree is verified once, not again at every promotion hop:
+  # a merge commit changes the commit SHA but not the tree.
+  gate:
+    name: Already verified?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      verified: ${{ steps.gate.outputs.verified }}
+      marker: ${{ steps.gate.outputs.marker }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFY_SALT: ci-v1
+        run: bash .github/scripts/verified_tree.sh
+
   fast:
     name: Lint, format, typecheck
     runs-on: ubuntu-22.04
+    needs: gate
+    if: needs.gate.outputs.verified != 'true'
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           # 22 = current Node LTS. Required by lint-staged@17 (>=22.22.1)
           # which we pull in for the husky pre-commit auto-format.
@@ -72,14 +96,15 @@ jobs:
   full:
     name: Test & build
     runs-on: ubuntu-22.04
-    needs: fast
+    needs: [gate, fast]
     # Skip on dev-snad pushes. Heavy lane runs on PR and on
     # promotion-branch pushes (development/staging/production).
-    if: github.event_name != 'push' || github.ref != 'refs/heads/dev-snad'
+    if: needs.gate.outputs.verified != 'true' && (github.event_name != 'push' || github.ref != 'refs/heads/dev-snad')
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: "22"
           cache: yarn
@@ -89,3 +114,20 @@ jobs:
 
       - run: yarn test
       - run: yarn build
+
+  # Written only after both lanes pass, so the marker means "this tree passed lint,
+  # format, types, tests and build".
+  mark-verified:
+    needs: [gate, fast, full]
+    if: ${{ success() && needs.gate.outputs.verified != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          SHA: ${{ github.sha }}
+        run: echo "$SHA" > verified.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ needs.gate.outputs.marker }}
+          path: verified.txt
+          retention-days: 30
