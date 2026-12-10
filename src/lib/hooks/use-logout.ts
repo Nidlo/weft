@@ -59,7 +59,7 @@ export function useSignOutAllDevices() {
     try {
       await signOutAllMutation();
     } catch {
-      // Mutation failed — still clear local state on this device.
+      // Mutation failed - still clear local state on this device.
     }
 
     logout();

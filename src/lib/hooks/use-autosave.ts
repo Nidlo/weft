@@ -32,7 +32,7 @@ function readInitial<T>(key: string): T | null {
  *     (parent can choose whether to apply it via a "Resume?" prompt or
  *     replace state directly).
  *   - On each `value` change, debounce-writes the new value back to storage.
- *   - `clear()` removes the stored draft — call after a successful submit so
+ *   - `clear()` removes the stored draft - call after a successful submit so
  *     the next page load doesn't offer a stale draft.
  *
  * Storage failures (private mode, quota) are non-fatal: best-effort.
@@ -58,7 +58,7 @@ export function useAutosave<T>(
       try {
         window.localStorage.setItem(key, JSON.stringify(value));
       } catch {
-        // Storage may be unavailable (private mode, quota) — non-fatal.
+        // Storage may be unavailable (private mode, quota) - non-fatal.
       }
     }, debounceMs);
 

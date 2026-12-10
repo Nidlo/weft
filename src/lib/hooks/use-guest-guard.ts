@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/stores/auth";
 
 /**
- * Inverse of useAuthGuard — protects guest-only pages.
+ * Inverse of useAuthGuard - protects guest-only pages.
  * Redirects authenticated users to the correct destination:
  *   - Not onboarded → /auth/role
  *   - Onboarded     → /dashboard

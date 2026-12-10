@@ -15,7 +15,7 @@ interface Props extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 /**
- * Word-by-word kinetic reveal — used for editorial display headlines.
+ * Word-by-word kinetic reveal - used for editorial display headlines.
  * Each word fades + slides up on mount, with a brand-curve ease.
  *
  * Use sparingly (one per page max). Pair with `text-display` for the

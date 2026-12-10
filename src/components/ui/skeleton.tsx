@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Branded skeleton loader. A soft copper sweep traverses a muted base —
+ * Branded skeleton loader. A soft copper sweep traverses a muted base -
  * crispier than a flat `animate-pulse`, but subtle enough not to compete
  * with real content as it lands.
  *

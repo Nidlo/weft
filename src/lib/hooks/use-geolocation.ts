@@ -46,7 +46,7 @@ export function useGeolocation() {
 
   // Auto-request on mount. We inline the geolocation call so all setState
   // happens inside the async browser callback (not synchronously in the
-  // effect body) — required by the React 19 cascading-render rule.
+  // effect body) - required by the React 19 cascading-render rule.
   useEffect(() => {
     if (requestedRef.current) return;
     requestedRef.current = true;

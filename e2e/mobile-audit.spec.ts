@@ -4,13 +4,13 @@ import { test, expect, type Page } from "@playwright/test";
  * Mobile-first audit. We visit every public surface at three real device
  * widths and assert:
  *
- *   1. No horizontal overflow on `<body>` (a #1 mobile sin — even 1px causes
+ *   1. No horizontal overflow on `<body>` (a #1 mobile sin - even 1px causes
  *      the user's swipe-back gesture to misfire on iOS).
  *   2. Every page sets `lang` on `<html>` (set in root layout, but verifies
  *      not accidentally stripped on a per-route override).
  *   3. The bottom-nav is hidden on routes that don't auth (we render it only
  *      when the auth store is hydrated + authenticated). Public surfaces
- *      should NEVER show it — checking that `<nav>` with the mobile-nav
+ *      should NEVER show it - checking that `<nav>` with the mobile-nav
  *      classes is absent.
  *   4. Tap targets meet the iOS minimum: every visible <a>, <button>, and
  *      role="link" should be at least 44px in either dimension. Reported as

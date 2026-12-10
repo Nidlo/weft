@@ -60,7 +60,7 @@ async function auditTapTargets(page: Page): Promise<Violation[]> {
       if (el.closest("[data-tap-target-skip]")) continue;
       // Skip explicitly aria-hidden.
       if (el.getAttribute("aria-hidden") === "true") continue;
-      // Skip if any interactive ancestor exists — the parent provides
+      // Skip if any interactive ancestor exists - the parent provides
       // the hit area and we don't want to double-count nested spans.
       let parent = el.parentElement;
       let nestedInsideInteractive = false;
@@ -117,7 +117,7 @@ test.describe("Tap-target audit @ iPhone SE (320px)", () => {
         const lines = violations
           .map(
             (v) =>
-              `  ${v.selector} — ${v.width}x${v.height}px — "${v.text}"`
+              `  ${v.selector} - ${v.width}x${v.height}px - "${v.text}"`
           )
           .join("\n");
         // Surface a readable diff in the test output.

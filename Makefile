@@ -1,15 +1,15 @@
 # =============================================================================
-# StitchHub Frontend — Makefile
+# StitchHub Frontend - Makefile
 # =============================================================================
 # Self-contained interface for the Next.js frontend.
 # Deployment is handled by Vercel (push to main → auto-deploy).
 #
 # Usage:
-#   make setup     — First-time local setup
-#   make dev       — Start dev server (port 3000)
-#   make test      — Run all tests
-#   make build     — Production build
-#   make help      — Show all commands
+#   make setup     - First-time local setup
+#   make dev       - Start dev server (port 3000)
+#   make test      - Run all tests
+#   make build     - Production build
+#   make help      - Show all commands
 # =============================================================================
 
 .DEFAULT_GOAL := help
@@ -38,7 +38,7 @@ env: ## Create .env.local from example if missing
 			echo "NEXT_PUBLIC_API_URL=https://backend.stitchhub.test" > .env.local; \
 			echo "NEXT_PUBLIC_WS_URL=ws://localhost:8080" >> .env.local; \
 		fi; \
-		echo ".env.local created — update values as needed"; \
+		echo ".env.local created - update values as needed"; \
 	else \
 		echo ".env.local already exists"; \
 	fi
@@ -117,7 +117,7 @@ analyze: ## Analyze bundle size (requires @next/bundle-analyzer)
 
 help: ## Show this help message
 	@echo ""
-	@echo "  StitchHub Frontend — Commands"
+	@echo "  StitchHub Frontend - Commands"
 	@echo "  ════════════════════════════════════════════════════════════"
 	@echo ""
 	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z_-]+:.*?## / {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)

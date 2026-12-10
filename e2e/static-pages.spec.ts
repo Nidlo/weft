@@ -4,7 +4,7 @@ interface PageCase {
   path: string;
   /** Expected substring of the visible h1 */
   h1: RegExp;
-  /** Path-suffix appended to baseURL — used so we can include query strings */
+  /** Path-suffix appended to baseURL - used so we can include query strings */
   query?: string;
 }
 
@@ -15,7 +15,7 @@ interface PageCase {
 const PUBLIC_ROUTES: PageCase[] = [
   { path: "/privacy", h1: /privacy policy/i },
   { path: "/terms", h1: /terms of service/i },
-  { path: "/offline", h1: /you[’']re offline/i },
+  { path: "/offline", h1: /you're offline/i },
 ];
 
 // Non-fatal console messages we tolerate (e.g. analytics not configured in
@@ -66,7 +66,7 @@ test.describe("Unsubscribe page handles both branches", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: /manage email preferences/i })
     ).toBeVisible();
-    await expect(page.getByText(/didn[’']t find an unsubscribe token/i)).toBeVisible();
+    await expect(page.getByText(/didn't find an unsubscribe token/i)).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -76,9 +76,9 @@ test.describe("Unsubscribe page handles both branches", () => {
       waitUntil: "domcontentloaded",
     });
     await expect(
-      page.getByRole("heading", { level: 1, name: /you[’']re unsubscribing/i })
+      page.getByRole("heading", { level: 1, name: /you're unsubscribing/i })
     ).toBeVisible();
-    await expect(page.getByText(/we[’']ve received your request/i)).toBeVisible();
+    await expect(page.getByText(/we've received your request/i)).toBeVisible();
     expect(errors).toEqual([]);
   });
 });
@@ -90,7 +90,7 @@ test.describe("Not-found page", () => {
     });
     expect(response?.status()).toBe(404);
     await expect(
-      page.getByRole("heading", { level: 1, name: /can[’']t find that page/i })
+      page.getByRole("heading", { level: 1, name: /can't find that page/i })
     ).toBeVisible();
     await expect(page.getByRole("link", { name: /^home$/i })).toBeVisible();
     await expect(

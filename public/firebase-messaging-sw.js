@@ -9,7 +9,7 @@
 //       `&messagingSenderId=${s}&appId=${a}`
 //   );
 //
-// If any required field is missing (current state — FCM is schema-only
+// If any required field is missing (current state - FCM is schema-only
 // in private beta), the SW exits without initializing Firebase. That
 // avoids the previous footgun where placeholder values silently
 // initialized Firebase and then dropped every push payload (audit
@@ -46,7 +46,7 @@ if (isConfigured) {
     if (title) {
       self.registration.showNotification(title, {
         body: body || "",
-        // Use the SVG icon we actually ship — the previous PNG paths
+        // Use the SVG icon we actually ship - the previous PNG paths
         // (icon-192x192.png, badge-72x72.png) didn't exist, so the
         // browser fell back to a generic globe glyph.
         icon: "/icons/icon-192x192.svg",
@@ -60,7 +60,7 @@ if (isConfigured) {
   // somehow get registered; everything else is dormant until a real
   // FCM config is supplied at registration time.
   console.warn(
-    "[firebase-messaging-sw] no FCM config in registration URL — push disabled"
+    "[firebase-messaging-sw] no FCM config in registration URL - push disabled"
   );
 }
 
