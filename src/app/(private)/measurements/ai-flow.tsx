@@ -48,9 +48,8 @@ interface AiFlowProps {
     unit: string,
     data: MeasurementData,
     landmarks: Landmarks | null,
-    photoUrl: string | null,
-    photoPublicId: string | null,
-    photoDisk: string | null
+    /** The completed scan whose stored photo the saved measurement uses. */
+    scanJobId: string | null
   ) => Promise<void>;
   saving?: boolean;
   onCancel?: () => void;
@@ -151,13 +150,11 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
   );
   const [extractedLandmarks, setExtractedLandmarks] =
     useState<Landmarks | null>(null);
-  // S2.5c - disk-aware photo references captured from extractAiMeasurements
-  // so the saved overlay can re-render on revisit. The triplet
-  // (url / public_id / disk) is what the backend resolver needs to
-  // build the right URL at read time. Pass through verbatim on save.
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const [photoPublicId, setPhotoPublicId] = useState<string | null>(null);
-  const [photoDisk, setPhotoDisk] = useState<string | null>(null);
+  // Where the scan photo is stored stays on the server: saving sends the
+  // completed scan's id and the server attaches its photo.
+  const [completedScanJobId, setCompletedScanJobId] = useState<string | null>(
+    null
+  );
   // FS-NIDLO-VALID-03 - Structured signals from the AI run. When
   // non-empty (e.g. ["validators_disagree"]) we render a "Manual
   // review recommended" notice on the review step so designers /
@@ -248,9 +245,7 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
       // bigger" bug.)
       setExtractedData(job.result.data ?? null);
       setExtractedLandmarks(job.result.landmarks ?? null);
-      setPhotoUrl(job.result.photoUrl ?? null);
-      setPhotoPublicId(job.result.photoPublicId ?? null);
-      setPhotoDisk(job.result.photoDisk ?? null);
+      setCompletedScanJobId(job.id);
       setDegradedModes(job.result.degradedModes ?? []);
       setAiStep("review");
       setScanJobId(null);
@@ -743,15 +738,7 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
         }
         lowConfidenceFields={lowConfidenceFields}
         onSave={(label, unit, data) =>
-          onComplete(
-            label,
-            unit,
-            data,
-            extractedLandmarks,
-            photoUrl,
-            photoPublicId,
-            photoDisk
-          )
+          onComplete(label, unit, data, extractedLandmarks, completedScanJobId)
         }
         saving={saving}
         onCancel={onCancel}

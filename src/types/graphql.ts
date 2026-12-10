@@ -462,18 +462,11 @@ export interface GqlMeasurement {
    */
   landmarksNormalized: Landmarks | null;
   /**
-   * Read-time URL for the AI-extracted source photo (S2.5c). The shape
-   * depends on `photoDisk`: a signed Laravel route for `'local'`, the
-   * stable CDN URL for `'imagekit'`, or a short-lived signed URL for
-   * `'s3'`. Null on manual rows or rows whose upload failed.
+   * Read-time URL for the AI-extracted source photo: a signed Laravel
+   * route, the stable CDN URL, or a short-lived signed URL depending on
+   * where the server stored it. Null on manual rows or failed uploads.
    */
   photoUrl: string | null;
-  /**
-   * Which storage backend wrote the photo. `'local'` (default) | `'imagekit'`
-   * | `'s3'`. Surfaced so callers can decide rendering strategy if
-   * needed; null on rows without a photo.
-   */
-  photoDisk: string | null;
   confirmedAt: string | null;
   source: string;
   isDefault: boolean;
@@ -569,10 +562,6 @@ export interface ExtractAiMeasurementsResult {
   landmarks: Landmarks | null;
   /** Cached URL when the disk returns one (ImageKit); null for local + s3 (those are computed at read time). */
   photoUrl: string | null;
-  /** Disk-specific identifier the storage layer needs to delete the asset. */
-  photoPublicId: string | null;
-  /** Which disk wrote the asset: `'local'` | `'imagekit'` | `'s3'`. Pass through verbatim on save. */
-  photoDisk: string | null;
   /**
    * Structured signals about the AI run (FS-NIDLO-VALID-03). Empty when
    * nothing degraded. Currently emitted: `'validators_disagree'` when
@@ -626,12 +615,8 @@ export interface CreateMeasurementInput {
   source?: string;
   /** User-corrected landmark coordinates from the editable overlay (S2.5b). */
   landmarks?: Landmarks;
-  /** Cached URL of the source photo (S2.5c). Set only for the imagekit disk; pass through verbatim from the extractAiMeasurements result. */
-  photoUrl?: string;
-  /** Disk-specific identifier (path on local, fileId on imagekit, S3 key on backblaze). */
-  photoPublicId?: string;
-  /** Which storage disk wrote the asset; pass through verbatim from extractAiMeasurements. */
-  photoDisk?: string;
+  /** Completed AI scan whose stored photo the measurement uses; the server takes the photo from it. */
+  scanJobId?: string;
 }
 
 export interface UpdateMeasurementInput {

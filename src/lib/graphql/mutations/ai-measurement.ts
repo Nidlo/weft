@@ -40,8 +40,6 @@ export const MEASUREMENT_SCAN_JOB = gql`
         data
         landmarks
         photoUrl
-        photoPublicId
-        photoDisk
         degradedModes
       }
     }

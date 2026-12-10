@@ -77,10 +77,17 @@ export function StepMeasurements({ clientId }: StepMeasurementsProps) {
     label: string,
     unit: string,
     data: MeasurementData,
-    source: string
+    source: string,
+    scanJobId?: string | null
   ) => {
     try {
-      const result = await createMeasurement({ label, unit, data, source });
+      const result = await createMeasurement({
+        label,
+        unit,
+        data,
+        source,
+        scanJobId: scanJobId ?? undefined,
+      });
       if (result) {
         setField("measurementId", result.id);
         setField("measurementSource", "saved_profile");
@@ -112,8 +119,8 @@ export function StepMeasurements({ clientId }: StepMeasurementsProps) {
   if (measurementSource === "ai_photo") {
     return (
       <AiFlow
-        onComplete={(label, unit, data) =>
-          handleSaveNew(label, unit, data, "ai_photo")
+        onComplete={(label, unit, data, _landmarks, scanJobId) =>
+          handleSaveNew(label, unit, data, "ai_photo", scanJobId)
         }
         saving={creating}
         onCancel={() => setField("measurementSource", "")}

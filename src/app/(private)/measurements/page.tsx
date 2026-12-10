@@ -101,20 +101,15 @@ export default function MeasurementsPage() {
     unit: string,
     data: MeasurementData,
     landmarks: Landmarks | null,
-    photoUrl: string | null,
-    photoPublicId: string | null,
-    photoDisk: string | null
+    scanJobId: string | null
   ) => {
     try {
       await createMeasurement({
         label,
         unit,
         data,
-        source: "ai_photo",
         landmarks: landmarks ?? undefined,
-        photoUrl: photoUrl ?? undefined,
-        photoPublicId: photoPublicId ?? undefined,
-        photoDisk: photoDisk ?? undefined,
+        scanJobId: scanJobId ?? undefined,
       });
       toast.success("AI measurement profile saved!");
       setViewMode("list");
