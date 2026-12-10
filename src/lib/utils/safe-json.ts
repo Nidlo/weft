@@ -11,7 +11,7 @@ const PS_RE = new RegExp("\\u2029", "g");
  *   out of the script element (FE-XSS, audit A5).
  * - U+2028 (LINE SEPARATOR) + U+2029 (PARAGRAPH SEPARATOR), which are valid
  *   inside JSON strings but illegal as raw line terminators in older JS
- *   engines and parsing modes — they'd raise a SyntaxError when the inline
+ *   engines and parsing modes - they'd raise a SyntaxError when the inline
  *   script executes.
  *
  * Returns a string suitable for `dangerouslySetInnerHTML`.

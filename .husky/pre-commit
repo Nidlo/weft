@@ -1,4 +1,4 @@
-# 1) Auto-fix prettier + eslint on staged files (fast — touches only what's staged).
+# 1) Auto-fix prettier + eslint on staged files (fast - touches only what's staged).
 npx --no-install lint-staged
 
 # 2) Then run the project's critical-rule scan (S-02 .env files, etc.).

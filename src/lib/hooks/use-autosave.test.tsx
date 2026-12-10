@@ -33,7 +33,7 @@ describe("useAutosave", () => {
     });
   });
 
-  it("debounces — rapid changes only write once", () => {
+  it("debounces - rapid changes only write once", () => {
     const { rerender } = renderHook(
       ({ value }) =>
         useAutosave("nidlo:draft:test", value, { debounceMs: 500 }),
@@ -45,11 +45,11 @@ describe("useAutosave", () => {
     rerender({ value: { name: "Kwam" } });
     rerender({ value: { name: "Kwame" } });
 
-    // Less than debounce — nothing yet.
+    // Less than debounce - nothing yet.
     act(() => vi.advanceTimersByTime(400));
     expect(localStorage.getItem("nidlo:draft:test")).toBeNull();
 
-    // After debounce settles — only the latest value.
+    // After debounce settles - only the latest value.
     act(() => vi.advanceTimersByTime(200));
     expect(JSON.parse(localStorage.getItem("nidlo:draft:test")!)).toEqual({
       name: "Kwame",
@@ -90,7 +90,7 @@ describe("useAutosave", () => {
     expect(localStorage.getItem("nidlo:draft:test")).toBeNull();
   });
 
-  it("respects `enabled: false` — does not write", () => {
+  it("respects `enabled: false` - does not write", () => {
     renderHook(() =>
       useAutosave(
         "nidlo:draft:test",

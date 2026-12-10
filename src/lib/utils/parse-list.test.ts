@@ -42,7 +42,7 @@ describe("parseStringList", () => {
   });
 
   it("returns empty when JSON parses to a scalar", () => {
-    // Critical: '"hello"' parses to "hello" — without the array guard we'd
+    // Critical: '"hello"' parses to "hello" - without the array guard we'd
     // accidentally return ['h','e','l','l','o'] from `[...string]` somewhere.
     expect(parseStringList('"hello"')).toEqual([]);
   });
