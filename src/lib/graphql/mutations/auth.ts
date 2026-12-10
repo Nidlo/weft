@@ -101,8 +101,8 @@ export const SOCIAL_LOGIN = gql`
 `;
 
 export const BECOME_DESIGNER = gql`
-  mutation BecomeDesigner {
-    becomeDesigner {
+  mutation BecomeDesigner($inviteCode: String) {
+    becomeDesigner(inviteCode: $inviteCode) {
       id
       isDesigner
       designerProfile {

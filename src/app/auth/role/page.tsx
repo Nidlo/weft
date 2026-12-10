@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@apollo/client/react";
 import { motion, useReducedMotion, type Variants } from "motion/react";
@@ -16,7 +17,11 @@ import { BECOME_DESIGNER } from "@/lib/graphql/mutations/auth";
 import type { BecomeDesignerData } from "@/types/graphql";
 import { useAuthStore } from "@/lib/stores/auth";
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
+import { extractErrorMessage } from "@/lib/graphql/error-code";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -78,6 +83,10 @@ export default function RoleSelectionPage() {
   const { isReady } = useAuthGuard({ redirectOnboardedTo: "/dashboard" });
   const [becomeDesigner, { loading }] = useMutation(BECOME_DESIGNER);
   const reduced = useReducedMotion();
+  // Designer signup is invite-only: picking "Designer" asks for the code
+  // an admin sent before the account becomes a designer.
+  const [askingInvite, setAskingInvite] = useState(false);
+  const [inviteCode, setInviteCode] = useState("");
 
   if (!isReady) {
     return (
@@ -99,29 +108,81 @@ export default function RoleSelectionPage() {
       return;
     }
 
-    try {
-      if (key === "DESIGNER") {
-        const { data } = await becomeDesigner();
-        const result = data as BecomeDesignerData | undefined;
+    if (key === "DESIGNER") {
+      setAskingInvite(true);
+      return;
+    }
 
-        if (result?.becomeDesigner) {
-          setUser({
-            ...user!,
-            isDesigner: true,
-          });
-          toast.success("Welcome to Nidlo!");
-          router.push("/onboarding");
-        }
-      } else {
+    toast.success("Welcome to Nidlo!");
+    router.push("/onboarding/client");
+  };
+
+  const handleInviteSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    try {
+      const { data } = await becomeDesigner({
+        variables: { inviteCode: inviteCode.trim() },
+      });
+      const result = data as BecomeDesignerData | undefined;
+
+      if (result?.becomeDesigner) {
+        setUser({
+          ...user!,
+          isDesigner: true,
+        });
         toast.success("Welcome to Nidlo!");
-        router.push("/onboarding/client");
+        router.push("/onboarding");
       }
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Something went wrong";
-      toast.error(message);
+      toast.error(extractErrorMessage(error));
     }
   };
+
+  if (askingInvite) {
+    return (
+      <GlassCard variant="solid" className="p-8">
+        <header className="mb-6">
+          <h1 className="text-display text-2xl leading-tight font-semibold tracking-tight">
+            Enter your designer invite
+          </h1>
+          <p className="text-muted-foreground mt-1.5 text-sm">
+            Nidlo designers join by invitation. Enter the code we sent you.
+          </p>
+        </header>
+        <form onSubmit={handleInviteSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="invite-code">Invite code</Label>
+            <Input
+              id="invite-code"
+              value={inviteCode}
+              onChange={(e) => setInviteCode(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              required
+            />
+          </div>
+          <div className="flex gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setAskingInvite(false)}
+              disabled={loading}
+            >
+              Back
+            </Button>
+            <Button
+              type="submit"
+              className="flex-1"
+              disabled={loading || inviteCode.trim() === ""}
+            >
+              {loading ? "Checking..." : "Continue as designer"}
+            </Button>
+          </div>
+        </form>
+      </GlassCard>
+    );
+  }
 
   return (
     <GlassCard variant="solid" className="p-8">
