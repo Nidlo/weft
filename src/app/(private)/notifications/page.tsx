@@ -37,6 +37,7 @@ import {
 import { useNotificationsStore } from "@/lib/stores/notifications";
 import { usePushPermission } from "@/lib/hooks/use-push-notifications";
 import { cn } from "@/lib/utils";
+import { safeNext } from "@/lib/utils/safe-next";
 import type {
   GqlNotification,
   MyNotificationsData,
@@ -116,7 +117,8 @@ export default function NotificationsPage() {
         }
       }
       if (notification.actionUrl) {
-        router.push(notification.actionUrl);
+        // Links come from the server but still only ever navigate in-app.
+        router.push(safeNext(notification.actionUrl, "/notifications"));
       }
     },
     [markRead, router]
