@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   act,
@@ -20,11 +21,19 @@ import {
 
 let ask: () => Promise<AiPhotoConsentOutcome>;
 
-function Harness() {
+function Harness({
+  onReady,
+}: {
+  onReady: (askConsent: () => Promise<AiPhotoConsentOutcome>) => void;
+}) {
   const { askConsent, consentDialog } = useAiPhotoConsent();
-  ask = askConsent;
+  useEffect(() => onReady(askConsent), [askConsent, onReady]);
   return consentDialog;
 }
+
+const exposeAsk = (askConsent: () => Promise<AiPhotoConsentOutcome>) => {
+  ask = askConsent;
+};
 
 beforeEach(() => {
   grantSpy.mockReset();
@@ -35,7 +44,7 @@ describe("useAiPhotoConsent", () => {
     grantSpy.mockResolvedValue({
       data: { grantAiPhotoConsent: { id: "c-1" } },
     });
-    render(<Harness />);
+    render(<Harness onReady={exposeAsk} />);
 
     let outcome: Promise<AiPhotoConsentOutcome>;
     act(() => {
@@ -51,7 +60,7 @@ describe("useAiPhotoConsent", () => {
   });
 
   it("returns null without recording consent when the user says no", async () => {
-    render(<Harness />);
+    render(<Harness onReady={exposeAsk} />);
 
     let outcome: Promise<AiPhotoConsentOutcome>;
     act(() => {
@@ -64,7 +73,7 @@ describe("useAiPhotoConsent", () => {
   });
 
   it("returns undefined (cancel the scan) when the prompt is closed", async () => {
-    render(<Harness />);
+    render(<Harness onReady={exposeAsk} />);
 
     let outcome: Promise<AiPhotoConsentOutcome>;
     act(() => {
