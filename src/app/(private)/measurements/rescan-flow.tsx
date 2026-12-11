@@ -5,6 +5,7 @@ import { useMutation } from "@apollo/client/react";
 import { ArrowLeft, ArrowRight, Camera, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
+import { useAiPhotoConsent } from "@/lib/hooks/use-ai-photo-consent";
 import { EXTRACT_AI_MEASUREMENTS } from "@/lib/graphql/mutations/ai-measurement";
 import { ME_QUERY } from "@/lib/graphql/queries/auth";
 import { useAuthStore } from "@/lib/stores/auth";
@@ -117,6 +118,7 @@ export function RescanFlow({
   });
 
   const cancelledRef = useRef(false);
+  const { askConsent, consentDialog } = useAiPhotoConsent();
 
   const handleExtract = async () => {
     if (!frontImage) {
@@ -143,12 +145,18 @@ export function RescanFlow({
       }
     }
 
+    // Ask before every scan. "No thanks" still scans, on Nidlo's own
+    // measurer; closing the prompt cancels.
+    const consentId = await askConsent();
+    if (consentId === undefined) return;
+
     cancelledRef.current = false;
     setStep("processing");
 
     try {
       const variables: Record<string, unknown> = { frontImage };
       if (sideImage) variables.sideImage = sideImage;
+      if (consentId) variables.consentId = consentId;
       if (heightCmForRequest !== null) {
         variables.heightCm = heightCmForRequest;
       }
@@ -217,6 +225,7 @@ export function RescanFlow({
   if (step === "upload") {
     return (
       <div className="space-y-6">
+        {consentDialog}
         <button
           type="button"
           onClick={onCancel}

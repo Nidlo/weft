@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useAiPhotoConsent } from "@/lib/hooks/use-ai-photo-consent";
 import { EXTRACT_AI_MEASUREMENTS } from "@/lib/graphql/mutations/ai-measurement";
 import { ME_QUERY } from "@/lib/graphql/queries/auth";
 import { useAuthStore } from "@/lib/stores/auth";
@@ -260,6 +261,7 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
   });
 
   const cancelledRef = useRef(false);
+  const { askConsent, consentDialog } = useAiPhotoConsent();
 
   const handleCancelProcessing = () => {
     cancelledRef.current = true;
@@ -295,12 +297,24 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
       }
     }
 
+    // Ask before every scan. "No thanks" still scans, on Nidlo's own
+    // measurer; closing the prompt cancels.
+    const consentId = await askConsent();
+    if (consentId === undefined) return;
+    if (consentId === null && useEstimatedHeight) {
+      toast.error(
+        "Estimating your height from the photo needs the AI check. Enter your height, or allow the AI check."
+      );
+      return;
+    }
+
     cancelledRef.current = false;
     setAiStep("processing");
 
     try {
       const variables: Record<string, unknown> = { frontImage };
       if (sideImage) variables.sideImage = sideImage;
+      if (consentId) variables.consentId = consentId;
       // Sprint 35 - when the user picks "estimate from photo" we do NOT
       // send heightCm; the server skips the stored fallback and Claude
       // estimates from the photo's contextual cues.
@@ -428,6 +442,7 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
   if (aiStep === "upload") {
     return (
       <div className="space-y-6">
+        {consentDialog}
         <header>
           <p className="text-copper inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.18em] uppercase">
             <Sparkles className="text-copper h-3 w-3" aria-hidden />
