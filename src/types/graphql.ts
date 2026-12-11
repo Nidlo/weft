@@ -79,7 +79,6 @@ export interface GqlPendingRestore {
 
 export interface VerifyOtpData {
   verifyOtp: {
-    token: string | null;
     isNew: boolean;
     /** Orphan orders (parked against this phone by a designer) that were claimed at signup. */
     claimedOrdersCount: number;
@@ -93,7 +92,6 @@ export interface VerifyOtpData {
 
 export interface VerifyEmailOtpData {
   verifyEmailOtp: {
-    token: string | null;
     isNew: boolean;
     claimedOrdersCount: number;
     claimedMeasurementsCount: number;
@@ -128,7 +126,6 @@ export interface DeleteMyAccountData {
 
 export interface SocialLoginData {
   socialLogin: {
-    token: string | null;
     isNew: boolean;
     claimedOrdersCount: number;
     claimedMeasurementsCount: number;
@@ -1343,8 +1340,6 @@ export interface GqlPayout {
 export interface RequestPayoutData {
   requestPayout: GqlPayout;
 }
-
-export interface OrderPayoutsData {}
 
 // --- Sprint 7: Reviews & Ratings ---
 
