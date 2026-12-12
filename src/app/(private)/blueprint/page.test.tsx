@@ -12,8 +12,12 @@ vi.mock("@/lib/stores/blueprint", () => ({
   useBlueprintStore: () => useBlueprintStoreSpy(),
 }));
 
+const useQuerySpy = vi.fn<
+  () => { data?: unknown; error?: unknown; loading?: boolean }
+>(() => ({ data: undefined }));
 vi.mock("@apollo/client/react", () => ({
   useMutation: () => [vi.fn(), { loading: false }],
+  useQuery: () => useQuerySpy(),
 }));
 
 // The wizard now also consumes the blueprint-draft hooks (save-as-draft
@@ -99,6 +103,7 @@ function makeStore(overrides: Record<string, unknown> = {}) {
     setField: vi.fn(),
     reset: vi.fn(),
     designerId: "designer-1",
+    designerSlug: "",
     garmentType: "",
     garmentTypeOther: "",
     occasion: "",
@@ -129,6 +134,8 @@ beforeEach(() => {
   stepMeasurementsSpy.mockReset();
   searchParamsSpy.mockReset();
   searchParamsSpy.mockReturnValue(null);
+  useQuerySpy.mockReset();
+  useQuerySpy.mockReturnValue({ data: undefined });
   useSearchClientsReturn.results = [];
   useSearchClientsReturn.loading = false;
 });
@@ -226,5 +233,64 @@ describe("BlueprintPage", () => {
     );
     render(<BlueprintPage />);
     expect(store.reset).not.toHaveBeenCalled();
+  });
+
+  it("stores the designer's user id, not the slug from the URL", () => {
+    const store = makeStore({ designerId: "", designerSlug: "" });
+    useAuthGuardSpy.mockReturnValue({ user: USER, isReady: true });
+    useBlueprintStoreSpy.mockReturnValue(store);
+    searchParamsSpy.mockImplementation((k: string) =>
+      k === "designer" ? "ama-couture" : null
+    );
+    useQuerySpy.mockReturnValue({
+      data: { designer: { id: "designer-uuid-9", fullName: "Ama" } },
+    });
+
+    render(<BlueprintPage />);
+
+    expect(store.setField).toHaveBeenCalledWith(
+      "designerId",
+      "designer-uuid-9"
+    );
+    expect(store.setField).toHaveBeenCalledWith("designerSlug", "ama-couture");
+  });
+
+  it("asks before replacing a saved blueprint for another designer", () => {
+    const store = makeStore({
+      designerId: "designer-uuid-1",
+      designerSlug: "kofi-tailors",
+    });
+    useAuthGuardSpy.mockReturnValue({ user: USER, isReady: true });
+    useBlueprintStoreSpy.mockReturnValue(store);
+    searchParamsSpy.mockImplementation((k: string) =>
+      k === "designer" ? "ama-couture" : null
+    );
+    useQuerySpy.mockReturnValue({
+      data: { designer: { id: "designer-uuid-9", fullName: "Ama" } },
+    });
+
+    render(<BlueprintPage />);
+
+    expect(screen.getByText(/start a new blueprint\?/i)).toBeInTheDocument();
+    expect(store.setField).not.toHaveBeenCalledWith(
+      "designerId",
+      "designer-uuid-9"
+    );
+    screen.getByRole("button", { name: /start a new one/i }).click();
+    expect(store.reset).toHaveBeenCalled();
+  });
+
+  it("explains a designer link that does not resolve", () => {
+    useAuthGuardSpy.mockReturnValue({ user: USER, isReady: true });
+    searchParamsSpy.mockImplementation((k: string) =>
+      k === "designer" ? "nobody" : null
+    );
+    useQuerySpy.mockReturnValue({ data: undefined, error: new Error("x") });
+
+    render(<BlueprintPage />);
+
+    expect(
+      screen.getByText(/couldn't load this designer/i)
+    ).toBeInTheDocument();
   });
 });
