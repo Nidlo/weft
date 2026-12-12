@@ -46,31 +46,27 @@ function PaymentCallbackContent({
   const searchParams = useSearchParams();
   const reference = searchParams.get("reference") ?? searchParams.get("trxref");
   const router = useRouter();
-  const [pollStartedAt, setPollStartedAt] = useState<number | null>(null);
   const [pollExpired, setPollExpired] = useState(false);
 
   const { isReady } = useAuthGuard({ requireOnboarded: true });
-  const pending = pollStartedAt !== null && !pollExpired;
+  const [status, setStatus] = useState<string | null>(null);
   const { payment, loading, error } = usePaymentStatus(reference, {
-    pollInterval: pending ? PENDING_POLL_MS : 0,
+    pollInterval: status === "pending" && !pollExpired ? PENDING_POLL_MS : 0,
   });
-  const status = payment?.status;
+  if (payment?.status && payment.status !== status) {
+    setStatus(payment.status);
+  }
 
+  // A pending payment is re-checked for a fixed budget, then the page says
+  // it is still confirming instead of polling forever.
   useEffect(() => {
-    if (status === "pending" && pollStartedAt === null) {
-      setPollStartedAt(Date.now());
-    }
-  }, [status, pollStartedAt]);
-
-  useEffect(() => {
-    if (pollStartedAt === null || status !== "pending") return;
-    const remaining = PENDING_POLL_BUDGET_MS - (Date.now() - pollStartedAt);
+    if (status !== "pending") return;
     const timer = setTimeout(
       () => setPollExpired(true),
-      Math.max(0, remaining)
+      PENDING_POLL_BUDGET_MS
     );
     return () => clearTimeout(timer);
-  }, [pollStartedAt, status]);
+  }, [status]);
 
   const backToOrder = () => router.push(`/orders/${orderId}`);
 
