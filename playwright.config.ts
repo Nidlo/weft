@@ -19,14 +19,24 @@ export default defineConfig({
     trace: "on-first-retry",
     navigationTimeout: 60_000,
   },
+  // Public projects need only the PWA. The auth project signs users in and
+  // drives warp's testing-only helper routes, so it needs warp served with
+  // APP_ENV=testing at E2E_API_URL (see e2e/README.md).
   projects: [
     {
       name: "chromium",
+      testIgnore: /auth\//,
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "Mobile Chrome",
+      testIgnore: /auth\//,
       use: { ...devices["Pixel 5"] },
+    },
+    {
+      name: "auth",
+      testMatch: /auth\/.*\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
     },
   ],
   // Use the production build for E2E so pages aren't compiled on first
@@ -35,6 +45,11 @@ export default defineConfig({
   webServer: {
     command: "yarn build && yarn start",
     url: "http://localhost:3000",
+    env: {
+      NEXT_PUBLIC_API_URL:
+        process.env.NEXT_PUBLIC_API_URL ??
+        `${process.env.E2E_API_URL ?? "http://localhost:8000"}/graphql`,
+    },
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
   },
