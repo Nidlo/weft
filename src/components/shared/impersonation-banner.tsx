@@ -25,11 +25,10 @@ export function ImpersonationBanner() {
     return null;
   }
 
-  // The backend's POST /admin/impersonate/{user} redirects here on the
-  // way in. The stop route accepts both GET and POST so the banner can
-  // be a plain link - no need to forge a CSRF token from the FE.
+  // Stop ends this app session only (the admin's own session is separate).
+  // The route accepts GET so the banner can be a plain link.
   const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "";
-  const stopUrl = apiUrl.replace(/\/graphql$/, "") + "/admin/impersonate-stop";
+  const stopUrl = apiUrl.replace(/\/graphql$/, "") + "/impersonation/stop";
 
   const targetLabel =
     target?.fullName ?? target?.email ?? target?.phone ?? "this user";
