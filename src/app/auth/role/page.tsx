@@ -25,6 +25,7 @@ import { Label } from "@/components/ui/label";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { refreshAuthUser } from "@/lib/auth/auth-user";
 
 interface RoleOption {
   key: "CLIENT" | "DESIGNER" | "ORGANIZATION";
@@ -130,6 +131,8 @@ export default function RoleSelectionPage() {
           ...user!,
           isDesigner: true,
         });
+        // Pull the new designer profile (slug) into the store now.
+        void refreshAuthUser().catch(() => undefined);
         toast.success("Welcome to Nidlo!");
         router.push("/onboarding");
       }

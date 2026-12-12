@@ -33,6 +33,7 @@ import {
 import { GlassCard } from "@/components/ui/glass-card";
 import { ThreadDivider } from "@/components/ui/thread-divider";
 import { Skeleton } from "@/components/ui/skeleton";
+import { meToAuthUser, refreshAuthUser } from "@/lib/auth/auth-user";
 
 // Lazy: pulls in @react-oauth/google + the Google GSI loader. Only ever
 // rendered when SOCIAL_LOGIN_ENABLED is on, so keep it out of the
@@ -153,18 +154,8 @@ function PhoneAuthContent() {
 
         if (result?.socialLogin) {
           const { user, isNew } = result.socialLogin;
-          setUser({
-            id: user.id,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            fullName: user.fullName,
-            phone: user.phone || "",
-            email: user.email,
-            avatarUrl: user.avatarUrl,
-            city: user.city,
-            isDesigner: user.isDesigner,
-            isOnboarded: user.isOnboarded,
-          });
+          setUser(meToAuthUser(user));
+          void refreshAuthUser().catch(() => undefined);
           // Sync tour progress on login (see verify/page.tsx for why the
           // AuthProvider Me probe alone isn't enough on a fresh device).
           useTourStore

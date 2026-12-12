@@ -38,6 +38,9 @@ export interface GqlUser {
   hasVerifiedWalletAccount: boolean;
   termsAcceptedVersion: string | null;
   tourProgress: Record<string, "completed" | "skipped"> | null;
+  /** Selected by the Me query only; true during an admin impersonation. */
+  isImpersonated?: boolean;
+  impersonatorEmail?: string | null;
 }
 
 export interface GqlLegalVersions {

@@ -25,6 +25,7 @@ import {
   type PaymentScheduleItemInput,
   type PaymentScheduleStage,
 } from "@/types/graphql";
+import { extractErrorMessage } from "@/lib/graphql/error-code";
 
 interface PaymentScheduleEditorProps {
   order: GqlOrderDetail;
@@ -181,7 +182,7 @@ export function PaymentScheduleEditor({
       await setPaymentSchedule({ orderId: order.id, items });
       onSaved?.();
     } catch (err) {
-      const message = extractGraphqlError(err) ?? "Couldn't save the schedule.";
+      const message = extractErrorMessage(err, "Couldn't save the schedule.");
       setServerError(message);
     }
   };
@@ -192,8 +193,7 @@ export function PaymentScheduleEditor({
       await setPaymentSchedule({ orderId: order.id, items: [] });
       onSaved?.();
     } catch (err) {
-      const message =
-        extractGraphqlError(err) ?? "Couldn't clear the schedule.";
+      const message = extractErrorMessage(err, "Couldn't clear the schedule.");
       setServerError(message);
     }
   };
@@ -264,7 +264,7 @@ export function PaymentScheduleEditor({
       )}
       {error && serverError === null && (
         <p className="text-status-error-fg text-sm">
-          {extractGraphqlError(error) ?? "Couldn't save the schedule."}
+          {extractErrorMessage(error, "Couldn't save the schedule.")}
         </p>
       )}
 
@@ -486,30 +486,4 @@ function defaultDraft(): DraftRow[] {
       amountGhs: "",
     },
   ];
-}
-
-function extractGraphqlError(err: unknown): string | null {
-  if (
-    err !== null &&
-    typeof err === "object" &&
-    "graphQLErrors" in err &&
-    Array.isArray((err as { graphQLErrors?: unknown[] }).graphQLErrors)
-  ) {
-    const gqlErrors = (
-      err as {
-        graphQLErrors: Array<{
-          message?: string;
-          extensions?: { validation?: Record<string, string[]> };
-        }>;
-      }
-    ).graphQLErrors;
-    const first = gqlErrors[0];
-    if (first?.extensions?.validation) {
-      const messages = Object.values(first.extensions.validation).flat();
-      if (messages.length > 0) return messages[0];
-    }
-    return first?.message ?? null;
-  }
-  if (err instanceof Error) return err.message;
-  return null;
 }
