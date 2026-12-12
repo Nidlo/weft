@@ -74,7 +74,7 @@ function PaymentPageContent({ params }: { params: Promise<{ id: string }> }) {
     : null;
   // Always trust server-computed amounts - never reconstruct money client-side.
   const amount = installment
-    ? Math.max(0, installment.amountPesewas - installment.paidPesewas)
+    ? installment.owedPesewas
     : summary
       ? paymentType === "deposit"
         ? summary.depositOwed

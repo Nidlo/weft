@@ -1252,6 +1252,8 @@ export interface GqlPaymentSummaryInstallment {
   stageLabel: string;
   amountPesewas: number;
   paidPesewas: number;
+  /** Still owed on this installment, computed by the server. */
+  owedPesewas: number;
   status: PaymentInstallmentStatus;
 }
 

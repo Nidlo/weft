@@ -167,13 +167,14 @@ export function PaymentSection({
   isClient,
   orderStatus,
 }: PaymentSectionProps) {
-  const depositAmount = summary?.depositAmount ?? Math.ceil(confirmedPrice / 2);
-  const balanceAmount =
-    summary?.balanceAmount ?? confirmedPrice - depositAmount;
+  // Every amount comes from the server's payment summary. Without it the
+  // card says so and offers no Pay button, rather than guessing amounts.
+  const depositAmount = summary?.depositAmount ?? null;
+  const balanceAmount = summary?.balanceAmount ?? null;
   const depositStatus = summary?.depositStatus as PaymentStatusValue | null;
   const balanceStatus = summary?.balanceStatus as PaymentStatusValue | null;
-  const depositOwed = summary?.depositOwed ?? depositAmount;
-  const balanceOwed = summary?.balanceOwed ?? balanceAmount;
+  const depositOwed = summary?.depositOwed ?? 0;
+  const balanceOwed = summary?.balanceOwed ?? 0;
   const isFullyPaid = summary?.isFullyPaid ?? false;
   const installments = summary?.installments ?? [];
 
@@ -188,6 +189,28 @@ export function PaymentSection({
   // Don't show payment section for cancelled/declined orders or orders without confirmed price
   const hiddenStatuses = ["cancelled", "declined", "pending"];
   if (hiddenStatuses.includes(orderStatus) || !confirmedPrice) return null;
+
+  if (!summary) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <CreditCard className="h-4 w-4" />
+            Payments
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p
+            className="text-muted-foreground text-sm"
+            data-testid="payment-summary-unavailable"
+          >
+            Payment details are unavailable right now. Refresh the page in a
+            moment to see what&apos;s been paid and what&apos;s owed.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -219,14 +242,7 @@ export function PaymentSection({
               // that still owe something. The pay page reads
               // scheduleItemId from the query string and computes the
               // remaining-owed amount server-side.
-              const installmentRemaining = Math.max(
-                0,
-                installment.amountPesewas - installment.paidPesewas
-              );
-              const showPayButton =
-                isClient &&
-                installmentRemaining > 0 &&
-                installment.status !== "paid";
+              const showPayButton = isClient && installment.status !== "paid";
               const payHref = showPayButton
                 ? `/orders/${orderId}/pay?type=balance&scheduleItemId=${installment.scheduleItemId}`
                 : null;
@@ -247,13 +263,15 @@ export function PaymentSection({
             <div>
               <p className="text-muted-foreground text-xs">Deposit</p>
               <p className="text-sm font-semibold">
-                {formatPesewas(depositAmount)}
+                {depositAmount !== null ? formatPesewas(depositAmount) : "-"}
               </p>
-              {depositOwed > 0 && depositOwed < depositAmount && (
-                <p className="text-xs text-orange-600">
-                  Remaining: {formatPesewas(depositOwed)}
-                </p>
-              )}
+              {depositAmount !== null &&
+                depositOwed > 0 &&
+                depositOwed < depositAmount && (
+                  <p className="text-xs text-orange-600">
+                    Remaining: {formatPesewas(depositOwed)}
+                  </p>
+                )}
               {depositStatus && (
                 <Badge
                   variant="secondary"
@@ -266,13 +284,15 @@ export function PaymentSection({
             <div>
               <p className="text-muted-foreground text-xs">Balance</p>
               <p className="text-sm font-semibold">
-                {formatPesewas(balanceAmount)}
+                {balanceAmount !== null ? formatPesewas(balanceAmount) : "-"}
               </p>
-              {balanceOwed > 0 && balanceOwed < balanceAmount && (
-                <p className="text-xs text-orange-600">
-                  Remaining: {formatPesewas(balanceOwed)}
-                </p>
-              )}
+              {balanceAmount !== null &&
+                balanceOwed > 0 &&
+                balanceOwed < balanceAmount && (
+                  <p className="text-xs text-orange-600">
+                    Remaining: {formatPesewas(balanceOwed)}
+                  </p>
+                )}
               {balanceStatus && (
                 <Badge
                   variant="secondary"
@@ -286,7 +306,7 @@ export function PaymentSection({
         )}
 
         {/* Accounting summary */}
-        {summary && summary.totalPaid > 0 && (
+        {summary.totalPaid > 0 && (
           <div className="space-y-1 border-t pt-3 text-sm">
             {summary.totalPaidGateway > 0 && (
               <div className="flex justify-between">

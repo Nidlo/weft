@@ -85,13 +85,17 @@ export function useVerifyPaymentLinkPayment() {
   return { verifyPaymentLinkPayment, loading, error };
 }
 
-export function usePaymentStatus(reference: string | null) {
+export function usePaymentStatus(
+  reference: string | null,
+  { pollInterval = 0 }: { pollInterval?: number } = {}
+) {
   const { data, loading, error, refetch } = useQuery<PaymentStatusData>(
     PAYMENT_STATUS,
     {
       variables: { reference },
       skip: !reference,
       fetchPolicy: "network-only",
+      pollInterval,
     }
   );
 

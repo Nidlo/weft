@@ -54,6 +54,7 @@ export const MY_ORDERS = gql`
             stageLabel
             amountPesewas
             paidPesewas
+            owedPesewas
             status
           }
         }
@@ -237,6 +238,7 @@ export const GET_ORDER = gql`
           stageLabel
           amountPesewas
           paidPesewas
+          owedPesewas
           status
         }
       }

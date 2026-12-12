@@ -85,8 +85,11 @@ function PayDoneContent({ params }: { params: Promise<{ token: string }> }) {
   // beat AFTER the gateway redirects the customer still flips the
   // page to "Payment received" without a manual refresh. Caps at 6
   // polls (~30s) to keep the throttle budget reasonable.
+  // Keyed on the status, not the link object: each refetch returns a new
+  // object, which used to restart the interval and reset the budget.
+  const linkStatus = link?.status ?? null;
   useEffect(() => {
-    if (link === null || link.status !== "active") return;
+    if (linkStatus !== "active") return;
     let count = 0;
     const id = setInterval(() => {
       count += 1;
@@ -94,7 +97,28 @@ function PayDoneContent({ params }: { params: Promise<{ token: string }> }) {
       if (count >= 6) clearInterval(id);
     }, 5000);
     return () => clearInterval(id);
-  }, [link, refetch]);
+  }, [linkStatus, refetch]);
+
+  if (!loading && link === null) {
+    return (
+      <AppShell>
+        <DoneShellInner>
+          <GlassCard
+            variant="solid"
+            className="flex flex-col items-center py-10 text-center"
+            data-testid="pay-link-invalid"
+          >
+            <h2 className="text-display text-xl font-semibold tracking-tight">
+              This payment link isn&apos;t valid
+            </h2>
+            <p className="text-muted-foreground mx-auto mt-2 max-w-xs text-sm">
+              Check the link you were sent, or ask the designer for a new one.
+            </p>
+          </GlassCard>
+        </DoneShellInner>
+      </AppShell>
+    );
+  }
 
   if (loading || link === null) {
     return (
