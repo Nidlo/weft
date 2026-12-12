@@ -41,6 +41,7 @@ function setAuthState(opts: {
 // this same client. Importing page.tsx would pull in the `server-only`
 // package, which vitest can't resolve.
 import { PayByTokenClient as PayByTokenPage } from "./pay-by-token-client";
+import { CombinedGraphQLErrors } from "@apollo/client/errors";
 
 beforeEach(() => {
   usePaymentLinkByTokenSpy.mockReset();
@@ -258,14 +259,16 @@ describe("PayByTokenPage (Slice 6 hosted-link redirect)", () => {
       link: activeLink,
       loading: false,
     });
-    initiatePaymentByLinkSpy.mockRejectedValue({
-      graphQLErrors: [
-        {
-          message:
-            "Rate limit for Mutation.initiatePaymentByLink exceeded. Try again later.",
-        },
-      ],
-    });
+    initiatePaymentByLinkSpy.mockRejectedValue(
+      new CombinedGraphQLErrors({
+        errors: [
+          {
+            message:
+              "Rate limit for Mutation.initiatePaymentByLink exceeded. Try again later.",
+          },
+        ],
+      })
+    );
 
     render(<PayByTokenPage params={paramsPromise("abc")} />);
     await screen.findByText(/^Deposit$/);

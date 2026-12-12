@@ -39,7 +39,11 @@ vi.mock("@/components/shared/designer-card", () => ({
   ),
 }));
 
-import SearchPage from "./page";
+import { SearchClient } from "./search-client";
+
+const SearchPage = (props: Parameters<typeof SearchClient>[0]) => (
+  <SearchClient {...props} />
+);
 
 beforeEach(() => {
   useGeolocationSpy.mockReset();
@@ -173,5 +177,26 @@ describe("SearchPage", () => {
     fireEvent.click(chip);
     // The chip should still be in the document - the click toggles selection
     expect(chip).toBeInTheDocument();
+  });
+
+  it("starts with the specialization and sort named in the link", () => {
+    render(
+      <SearchPage initialSpecs={["kaba-and-slit"]} initialSort="rating" />
+    );
+
+    expect(useDesignerSearchSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        specializations: ["kaba-and-slit"],
+        sortBy: "rating",
+      })
+    );
+  });
+
+  it("ignores an unknown sort in the link", () => {
+    render(<SearchPage initialSort="cheapest-first" />);
+
+    expect(useDesignerSearchSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sortBy: "recommended" })
+    );
   });
 });

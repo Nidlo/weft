@@ -5,7 +5,7 @@ import { MessageSquare, Sparkles } from "lucide-react";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
 import { useConversations } from "@/lib/hooks/use-messages";
-import { useRealtime } from "@/providers/realtime-provider";
+import { useRealtime } from "@/providers/realtime-context";
 import { useEchoReconnect } from "@/lib/hooks/use-echo-reconnect";
 import { AppShell } from "@/components/layout/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,13 +21,16 @@ export default function MessagesPage() {
   useEffect(() => {
     if (!echo || !user?.id) return;
 
+    // The user channel is shared with the global unread badge, so remove
+    // only this page's listener on unmount, never every listener.
     const channel = echo.private(`user.${user.id}`);
-    channel.listen(".message.sent", () => {
+    const onMessage = () => {
       refetch();
-    });
+    };
+    channel.listen(".message.sent", onMessage);
 
     return () => {
-      channel.stopListening(".message.sent");
+      channel.stopListening(".message.sent", onMessage);
     };
   }, [echo, user?.id, refetch]);
 

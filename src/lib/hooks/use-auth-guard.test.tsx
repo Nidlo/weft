@@ -3,12 +3,10 @@ import { renderHook } from "@testing-library/react";
 
 const replaceSpy = vi.fn();
 let mockPathname: string = "/orders/abc-123";
-let mockSearchParams = new URLSearchParams();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: replaceSpy, push: vi.fn(), back: vi.fn() }),
   usePathname: () => mockPathname,
-  useSearchParams: () => mockSearchParams,
 }));
 
 let mockAuthState = {
@@ -34,7 +32,6 @@ beforeEach(() => {
     _hasHydrated: true,
   };
   mockPathname = "/orders/abc-123";
-  mockSearchParams = new URLSearchParams();
 });
 
 describe("useAuthGuard", () => {
@@ -48,9 +45,10 @@ describe("useAuthGuard", () => {
 
   it("includes the query string in the captured next", () => {
     mockPathname = "/orders/abc-123";
-    mockSearchParams = new URLSearchParams({ tab: "history" });
+    window.history.replaceState(null, "", "/orders/abc-123?tab=history");
 
     renderHook(() => useAuthGuard());
+    window.history.replaceState(null, "", "/");
 
     expect(replaceSpy).toHaveBeenCalledWith(
       "/auth/phone?next=" + encodeURIComponent("/orders/abc-123?tab=history")

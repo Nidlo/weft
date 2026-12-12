@@ -54,6 +54,7 @@ export const MY_ORDERS = gql`
             stageLabel
             amountPesewas
             paidPesewas
+            owedPesewas
             status
           }
         }
@@ -127,7 +128,6 @@ export const GET_ORDER = gql`
         manualOverridesMm
         landmarksNormalized
         photoUrl
-        photoDisk
         confirmedAt
         source
         isDefault
@@ -238,6 +238,7 @@ export const GET_ORDER = gql`
           stageLabel
           amountPesewas
           paidPesewas
+          owedPesewas
           status
         }
       }
@@ -332,7 +333,6 @@ export const CLIENT_MEASUREMENTS = gql`
       manualOverridesMm
       landmarksNormalized
       photoUrl
-      photoDisk
       confirmedAt
       source
       isDefault

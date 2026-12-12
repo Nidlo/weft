@@ -25,6 +25,20 @@ export const metadata: Metadata = {
   },
 };
 
-export default function SearchPage() {
-  return <SearchClient />;
+export default async function SearchPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ spec?: string | string[]; sort?: string | string[] }>;
+}) {
+  const { spec, sort } = await searchParams;
+  const specs = (Array.isArray(spec) ? spec : spec ? [spec] : []).filter(
+    Boolean
+  );
+
+  return (
+    <SearchClient
+      initialSpecs={specs}
+      initialSort={Array.isArray(sort) ? sort[0] : sort}
+    />
+  );
 }

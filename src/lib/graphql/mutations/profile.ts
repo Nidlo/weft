@@ -87,3 +87,30 @@ export const TRACK_PROFILE_VIEW = gql`
     trackProfileView(slug: $slug)
   }
 `;
+
+// Phone/email changes are verified: step 1 sends a code to the NEW value,
+// step 2 confirms it and returns the updated user.
+export const REQUEST_CONTACT_CHANGE = gql`
+  mutation RequestContactChange($channel: ContactChannel!, $value: String!) {
+    requestContactChange(channel: $channel, value: $value) {
+      success
+      message
+    }
+  }
+`;
+
+export const CONFIRM_CONTACT_CHANGE = gql`
+  mutation ConfirmContactChange(
+    $channel: ContactChannel!
+    $value: String!
+    $code: String!
+  ) {
+    confirmContactChange(channel: $channel, value: $value, code: $code) {
+      id
+      phone
+      email
+      phoneVerifiedAt
+      emailVerifiedAt
+    }
+  }
+`;

@@ -10,15 +10,17 @@ import { AppSplash } from "@/components/shared/app-splash";
 import { ImpersonationBanner } from "@/components/shared/impersonation-banner";
 import { MaintenanceBanner } from "@/components/shared/maintenance-banner";
 import { TourProvider } from "@/lib/tour/tour-provider";
+import { RealtimeProvider } from "@/providers/realtime-context";
 
-// RealtimeProvider drags in laravel-echo, pusher-js, Firebase Messaging,
-// and several Apollo queries. Guests on /, /auth, /terms, /privacy don't
-// need any of it; lazy + ssr:false keeps that whole module graph out of
-// the initial bundle and off the first-paint critical path.
-const RealtimeProvider = dynamic(
+// The realtime connection drags in laravel-echo, pusher-js, Firebase
+// Messaging and several Apollo queries. Guests on /, /auth, /terms, /privacy
+// don't need any of it, so the connector loads lazily in the browser only.
+// It renders nothing: page bodies are wrapped by the plain RealtimeProvider
+// and stay in the server-rendered HTML.
+const RealtimeConnector = dynamic(
   () =>
     import("@/providers/realtime-provider").then((m) => ({
-      default: m.RealtimeProvider,
+      default: m.RealtimeConnector,
     })),
   { ssr: false, loading: () => null }
 );
@@ -49,7 +51,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
                 active session is an admin impersonation. No-op for
                 normal sessions; does not affect layout flow. */}
           <ImpersonationBanner />
-          <RealtimeProvider>{children}</RealtimeProvider>
+          <RealtimeProvider>
+            {children}
+            <RealtimeConnector />
+          </RealtimeProvider>
           <TourProvider />
           <Toaster richColors position="top-right" />
         </AuthProvider>

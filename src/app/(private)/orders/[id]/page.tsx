@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
-import { useRealtime } from "@/providers/realtime-provider";
+import { useRealtime } from "@/providers/realtime-context";
 import { useEchoReconnect } from "@/lib/hooks/use-echo-reconnect";
 import {
   useAcceptProposedPrice,

@@ -6,7 +6,11 @@ const onboardingStore = vi.fn();
 
 vi.mock("@/lib/stores/auth", () => ({
   useAuthStore: (selector: (s: unknown) => unknown) =>
-    selector({ user: authUser() }),
+    selector({ user: authUser(), setUser: vi.fn() }),
+}));
+
+vi.mock("@apollo/client/react", () => ({
+  useMutation: () => [vi.fn(), { loading: false }],
 }));
 
 vi.mock("@/lib/stores/client-onboarding", () => ({

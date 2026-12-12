@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
-const becomeDesignerSpy = vi.fn<() => Promise<unknown>>();
+const becomeDesignerSpy = vi.fn<(options?: unknown) => Promise<unknown>>();
 
 vi.mock("@apollo/client/react", () => ({
   useMutation: () => [becomeDesignerSpy, { loading: false }],
@@ -86,7 +86,7 @@ describe("RoleSelectionPage", () => {
     expect(becomeDesignerSpy).not.toHaveBeenCalled();
   });
 
-  it("calls becomeDesigner and routes to /onboarding when designer is picked", async () => {
+  it("asks for the invite code, then becomes a designer and routes to /onboarding", async () => {
     becomeDesignerSpy.mockResolvedValue({
       data: { becomeDesigner: { id: "d-1" } },
     });
@@ -94,9 +94,19 @@ describe("RoleSelectionPage", () => {
     render(<RoleSelectionPage />);
 
     fireEvent.click(screen.getByRole("button", { name: /I'm a designer/i }));
+    expect(becomeDesignerSpy).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/invite code/i), {
+      target: { value: " abcd2345efgh " },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /continue as designer/i })
+    );
 
     await waitFor(() => {
-      expect(becomeDesignerSpy).toHaveBeenCalledTimes(1);
+      expect(becomeDesignerSpy).toHaveBeenCalledWith({
+        variables: { inviteCode: "abcd2345efgh" },
+      });
     });
     await waitFor(() => {
       expect(routerPushSpy).toHaveBeenCalledWith("/onboarding");
@@ -113,5 +123,27 @@ describe("RoleSelectionPage", () => {
       name: /I run a workshop/i,
     });
     expect(orgBtn).toBeDisabled();
+  });
+
+  it("shows the server's message when the invite code is refused", async () => {
+    becomeDesignerSpy.mockRejectedValue(
+      new Error("That invite code isn't valid or has already been used.")
+    );
+
+    render(<RoleSelectionPage />);
+    fireEvent.click(screen.getByRole("button", { name: /I'm a designer/i }));
+    fireEvent.change(screen.getByLabelText(/invite code/i), {
+      target: { value: "WRONG" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /continue as designer/i })
+    );
+
+    await waitFor(() => {
+      expect(toastError).toHaveBeenCalledWith(
+        "That invite code isn't valid or has already been used."
+      );
+    });
+    expect(routerPushSpy).not.toHaveBeenCalled();
   });
 });

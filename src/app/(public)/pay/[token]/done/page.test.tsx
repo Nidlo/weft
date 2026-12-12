@@ -180,3 +180,17 @@ describe("PayDonePage (Slice 6 hosted-link redirect target)", () => {
     );
   });
 });
+
+describe("PayDonePage - invalid link", () => {
+  it("says the link is not valid instead of spinning forever", async () => {
+    usePaymentLinkByTokenSpy.mockReturnValue({
+      link: null,
+      loading: false,
+      refetch: vi.fn(),
+    });
+
+    render(<PayDonePage params={paramsPromise("nope")} />);
+
+    expect(await screen.findByTestId("pay-link-invalid")).toBeInTheDocument();
+  });
+});

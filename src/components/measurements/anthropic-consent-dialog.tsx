@@ -45,8 +45,10 @@ export function AnthropicConsentDialog({
 
   const handleDecline = () => {
     setAgreed(false);
-    onOpenChange(false);
+    // Report the decision before closing, so a caller can tell "no thanks"
+    // apart from simply closing the dialog.
     onDecline?.();
+    onOpenChange(false);
   };
 
   return (

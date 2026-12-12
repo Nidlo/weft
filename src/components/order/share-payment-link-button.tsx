@@ -12,6 +12,7 @@ import {
   buildSmsShareUrl,
   buildWhatsAppShareUrl,
 } from "@/lib/utils/share-link";
+import { extractErrorMessage } from "@/lib/graphql/error-code";
 
 interface SharePaymentLinkButtonProps {
   orderId: string;
@@ -76,7 +77,7 @@ export function SharePaymentLinkButton({
         /* clipboard blocked - URL still shown */
       }
     } catch (err) {
-      setErrorMessage(extractErrorMessage(err));
+      setErrorMessage(extractErrorMessage(err, "Couldn't create the link."));
     }
   };
 
@@ -153,30 +154,4 @@ export function SharePaymentLinkButton({
       />
     </>
   );
-}
-
-function extractErrorMessage(err: unknown): string {
-  if (
-    err !== null &&
-    typeof err === "object" &&
-    "graphQLErrors" in err &&
-    Array.isArray((err as { graphQLErrors?: unknown[] }).graphQLErrors)
-  ) {
-    const gqlErrors = (
-      err as {
-        graphQLErrors: Array<{
-          message?: string;
-          extensions?: { validation?: Record<string, string[]> };
-        }>;
-      }
-    ).graphQLErrors;
-    const validation = gqlErrors[0]?.extensions?.validation;
-    if (validation) {
-      const flat = Object.values(validation).flat();
-      if (flat.length > 0) return flat[0];
-    }
-    if (gqlErrors[0]?.message) return gqlErrors[0].message;
-  }
-  if (err instanceof Error) return err.message;
-  return "Couldn't create the link.";
 }

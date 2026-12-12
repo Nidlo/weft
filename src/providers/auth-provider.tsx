@@ -5,6 +5,8 @@ import { useAuthStore, useHasHydrated } from "@/lib/stores/auth";
 import { apolloClient } from "@/lib/graphql/client";
 import { ensureCsrfCookie } from "@/lib/graphql/csrf";
 import { ME_QUERY } from "@/lib/graphql/queries/auth";
+import { meToAuthUser } from "@/lib/auth/auth-user";
+import { CombinedGraphQLErrors } from "@apollo/client/errors";
 import { useTourStore } from "@/lib/tour/use-tour";
 import { filterTourProgress } from "@/lib/tour/filter-progress";
 import type { MeData } from "@/types/graphql";
@@ -49,31 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .then(({ data }) => {
         if (data?.me) {
           const me = data.me;
-          setUser({
-            id: me.id,
-            firstName: me.firstName,
-            lastName: me.lastName,
-            fullName: me.fullName,
-            phone: me.phone || "",
-            email: me.email,
-            avatarUrl: me.avatarUrl,
-            city: me.city,
-            region: me.region,
-            countryCode: me.countryCode,
-            locationLat: me.locationLat,
-            locationLng: me.locationLng,
-            addressLine: me.addressLine,
-            postalCode: me.postalCode,
-            formattedAddress: me.formattedAddress,
-            isDesigner: me.isDesigner,
-            isOnboarded: me.isOnboarded,
-            // Carrying designerProfile.slug through to the authStore is what
-            // lets /profile/edit (and any other page) fire GET_DESIGNER -
-            // without it, every page reload looks like "no slug yet" and the
-            // form skips its backend hydration, making saved values appear
-            // to disappear.
-            designerProfile: me.designerProfile ?? null,
-          });
+          setUser(meToAuthUser(me, user));
           useTourStore.getState().hydrate(filterTourProgress(me.tourProgress));
         } else {
           logout();
@@ -83,25 +61,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Only logout on explicit auth errors (session expired/invalidated).
         // Network errors or backend-down should NOT log the user out -
         // keep them authenticated optimistically with cached profile data.
-        const graphQLErrors =
-          err instanceof Object &&
-          "graphQLErrors" in err &&
-          Array.isArray((err as Record<string, unknown>).graphQLErrors)
-            ? (
-                err as {
-                  graphQLErrors: Array<{
-                    message: string;
-                    extensions?: { category?: string };
-                  }>;
-                }
-              ).graphQLErrors
-            : [];
-
-        const isAuthError = graphQLErrors.some(
-          (e) =>
-            e.message === "Unauthenticated." ||
-            e.extensions?.category === "authentication"
-        );
+        const isAuthError =
+          CombinedGraphQLErrors.is(err) &&
+          err.errors.some(
+            (e) =>
+              e.message === "Unauthenticated." ||
+              e.extensions?.category === "authentication"
+          );
 
         if (isAuthError) {
           logout();

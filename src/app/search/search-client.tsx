@@ -34,11 +34,34 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import type { SearchDesignersInput } from "@/types/graphql";
 
-export function SearchClient() {
+const SORT_VALUES = [
+  "recommended",
+  "rating",
+  "newest",
+  "price_low",
+  "price_high",
+  "nearest",
+];
+
+/**
+ * Links into search (home page shortcuts, shared URLs) carry the starting
+ * filters as ?spec= and ?sort=; the server page passes them in.
+ */
+export function SearchClient({
+  initialSpecs = [],
+  initialSort,
+}: {
+  initialSpecs?: string[];
+  initialSort?: string;
+} = {}) {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [selectedSpecs, setSelectedSpecs] = useState<string[]>([]);
-  const [sortBy, setSortBy] = useState("recommended");
+  const [selectedSpecs, setSelectedSpecs] = useState<string[]>(initialSpecs);
+  const [sortBy, setSortBy] = useState(
+    initialSort && SORT_VALUES.includes(initialSort)
+      ? initialSort
+      : "recommended"
+  );
   const [city, setCity] = useState<string>("");
   const [priceMin, setPriceMin] = useState("");
   const [priceMax, setPriceMax] = useState("");

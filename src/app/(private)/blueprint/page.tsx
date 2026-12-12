@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { useMutation } from "@apollo/client/react";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { toast } from "sonner";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
@@ -15,7 +15,20 @@ import {
 } from "@/lib/hooks/use-blueprint-drafts";
 import { useSearchClients } from "@/lib/hooks/use-orders";
 import { draftToStoreFields } from "@/lib/utils/draft-to-store";
-import type { CreateOrderData, BlueprintData } from "@/types/graphql";
+import type {
+  CreateOrderData,
+  BlueprintData,
+  DesignerData,
+} from "@/types/graphql";
+import { GET_DESIGNER } from "@/lib/graphql/queries/designer";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { AppShell } from "@/components/layout/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -95,13 +108,39 @@ function BlueprintWizard() {
     setStep(0);
   }, [reviseDraftId, reviseDraft, setField, setStep]);
 
-  // Set designer from URL param on first load
+  // The URL names the designer by slug; orders and drafts need their user
+  // id, so resolve it once here.
+  const { data: designerData, error: designerError } = useQuery<DesignerData>(
+    GET_DESIGNER,
+    { variables: { slug: designerSlug ?? "" }, skip: !designerSlug }
+  );
+  const resolvedDesignerId = designerData?.designer?.id ?? null;
+  // A blueprint saved on this device for another designer must not be sent
+  // to the one in the URL. Older saved blueprints kept the slug in
+  // designerId, so fall back to it.
+  const savedSlug = store.designerSlug || store.designerId;
+  const designerChanged =
+    !!designerSlug &&
+    savedSlug !== "" &&
+    savedSlug !== designerSlug &&
+    savedSlug !== resolvedDesignerId;
+
   useEffect(() => {
-    if (designerSlug && !store.designerId) {
-      // We'll resolve the slug to an ID when submitting
-      setField("designerId", designerSlug);
+    if (!designerSlug || !resolvedDesignerId || designerChanged) return;
+    if (store.designerId !== resolvedDesignerId) {
+      setField("designerId", resolvedDesignerId);
     }
-  }, [designerSlug, store.designerId, setField]);
+    if (store.designerSlug !== designerSlug) {
+      setField("designerSlug", designerSlug);
+    }
+  }, [
+    designerSlug,
+    resolvedDesignerId,
+    designerChanged,
+    store.designerId,
+    store.designerSlug,
+    setField,
+  ]);
 
   // Fresh entry to the wizard with no context = clear any stale state
   // a previous session persisted to localStorage. Without this, a
@@ -252,7 +291,13 @@ function BlueprintWizard() {
     }
   };
 
+  const designerNotReady = !pitchClientId && !store.designerId;
+
   const handleSaveAsDraft = async () => {
+    if (designerNotReady) {
+      toast.error("Still loading the designer. Try again in a moment.");
+      return;
+    }
     try {
       const blueprint = buildBlueprint();
       const budgetMin = store.budgetMin
@@ -285,6 +330,10 @@ function BlueprintWizard() {
   };
 
   const handleSubmit = async () => {
+    if (designerNotReady) {
+      toast.error("Still loading the designer. Try again in a moment.");
+      return;
+    }
     try {
       const blueprint = buildBlueprint();
 
@@ -337,8 +386,51 @@ function BlueprintWizard() {
     }
   };
 
+  if (designerSlug && designerError) {
+    return (
+      <AppShell>
+        <GlassCard variant="solid" className="mx-auto max-w-md p-8 text-center">
+          <h1 className="text-lg font-semibold">
+            We couldn&apos;t load this designer
+          </h1>
+          <p className="text-muted-foreground mt-2 text-sm">
+            Check the link, or find the designer again from search.
+          </p>
+          <Button className="mt-5" onClick={() => router.push("/search")}>
+            Find a designer
+          </Button>
+        </GlassCard>
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell>
+      <Dialog open={designerChanged}>
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>Start a new blueprint?</DialogTitle>
+            <DialogDescription>
+              You have an unfinished blueprint for a different designer.
+              Starting one for{" "}
+              {designerData?.designer?.fullName ?? "this designer"} clears it.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() =>
+                router.replace(
+                  `/blueprint?designer=${encodeURIComponent(store.designerSlug || store.designerId)}`
+                )
+              }
+            >
+              Keep my blueprint
+            </Button>
+            <Button onClick={() => reset()}>Start a new one</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <OnboardingShell
         eyebrow={reviseDraftId ? "Revise draft" : "Custom order"}
         title={

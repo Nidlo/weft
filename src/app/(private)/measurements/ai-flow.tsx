@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useAiPhotoConsent } from "@/lib/hooks/use-ai-photo-consent";
 import { EXTRACT_AI_MEASUREMENTS } from "@/lib/graphql/mutations/ai-measurement";
 import { ME_QUERY } from "@/lib/graphql/queries/auth";
 import { useAuthStore } from "@/lib/stores/auth";
@@ -48,9 +49,8 @@ interface AiFlowProps {
     unit: string,
     data: MeasurementData,
     landmarks: Landmarks | null,
-    photoUrl: string | null,
-    photoPublicId: string | null,
-    photoDisk: string | null
+    /** The completed scan whose stored photo the saved measurement uses. */
+    scanJobId: string | null
   ) => Promise<void>;
   saving?: boolean;
   onCancel?: () => void;
@@ -151,13 +151,11 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
   );
   const [extractedLandmarks, setExtractedLandmarks] =
     useState<Landmarks | null>(null);
-  // S2.5c - disk-aware photo references captured from extractAiMeasurements
-  // so the saved overlay can re-render on revisit. The triplet
-  // (url / public_id / disk) is what the backend resolver needs to
-  // build the right URL at read time. Pass through verbatim on save.
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const [photoPublicId, setPhotoPublicId] = useState<string | null>(null);
-  const [photoDisk, setPhotoDisk] = useState<string | null>(null);
+  // Where the scan photo is stored stays on the server: saving sends the
+  // completed scan's id and the server attaches its photo.
+  const [completedScanJobId, setCompletedScanJobId] = useState<string | null>(
+    null
+  );
   // FS-NIDLO-VALID-03 - Structured signals from the AI run. When
   // non-empty (e.g. ["validators_disagree"]) we render a "Manual
   // review recommended" notice on the review step so designers /
@@ -248,9 +246,7 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
       // bigger" bug.)
       setExtractedData(job.result.data ?? null);
       setExtractedLandmarks(job.result.landmarks ?? null);
-      setPhotoUrl(job.result.photoUrl ?? null);
-      setPhotoPublicId(job.result.photoPublicId ?? null);
-      setPhotoDisk(job.result.photoDisk ?? null);
+      setCompletedScanJobId(job.id);
       setDegradedModes(job.result.degradedModes ?? []);
       setAiStep("review");
       setScanJobId(null);
@@ -265,6 +261,7 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
   });
 
   const cancelledRef = useRef(false);
+  const { askConsent, consentDialog } = useAiPhotoConsent();
 
   const handleCancelProcessing = () => {
     cancelledRef.current = true;
@@ -300,12 +297,24 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
       }
     }
 
+    // Ask before every scan. "No thanks" still scans, on Nidlo's own
+    // measurer; closing the prompt cancels.
+    const consentId = await askConsent();
+    if (consentId === undefined) return;
+    if (consentId === null && useEstimatedHeight) {
+      toast.error(
+        "Estimating your height from the photo needs the AI check. Enter your height, or allow the AI check."
+      );
+      return;
+    }
+
     cancelledRef.current = false;
     setAiStep("processing");
 
     try {
       const variables: Record<string, unknown> = { frontImage };
       if (sideImage) variables.sideImage = sideImage;
+      if (consentId) variables.consentId = consentId;
       // Sprint 35 - when the user picks "estimate from photo" we do NOT
       // send heightCm; the server skips the stored fallback and Claude
       // estimates from the photo's contextual cues.
@@ -433,6 +442,7 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
   if (aiStep === "upload") {
     return (
       <div className="space-y-6">
+        {consentDialog}
         <header>
           <p className="text-copper inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.18em] uppercase">
             <Sparkles className="text-copper h-3 w-3" aria-hidden />
@@ -743,15 +753,7 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
         }
         lowConfidenceFields={lowConfidenceFields}
         onSave={(label, unit, data) =>
-          onComplete(
-            label,
-            unit,
-            data,
-            extractedLandmarks,
-            photoUrl,
-            photoPublicId,
-            photoDisk
-          )
+          onComplete(label, unit, data, extractedLandmarks, completedScanJobId)
         }
         saving={saving}
         onCancel={onCancel}

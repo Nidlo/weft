@@ -43,6 +43,7 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { StitchLoader } from "@/components/ui/stitch-loader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { meToAuthUser, refreshAuthUser } from "@/lib/auth/auth-user";
 
 const OTP_LENGTH = 6;
 const RESEND_COOLDOWN = 60;
@@ -201,18 +202,8 @@ function VerifyOtpContent() {
           }
 
           const { user, isNew } = result.verifyOtp;
-          setUser({
-            id: user.id,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            fullName: user.fullName,
-            phone: user.phone || "",
-            email: user.email,
-            avatarUrl: user.avatarUrl,
-            city: user.city,
-            isDesigner: user.isDesigner,
-            isOnboarded: user.isOnboarded,
-          });
+          setUser(meToAuthUser(user));
+          void refreshAuthUser().catch(() => undefined);
           // Sync tour progress now instead of waiting for the next cold
           // load's Me probe. Without this a returning user on a fresh
           // device replays tours they already finished elsewhere, since
@@ -293,18 +284,8 @@ function VerifyOtpContent() {
         return;
       }
       const { user } = result.restoreAccount;
-      setUser({
-        id: user.id,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        fullName: user.fullName,
-        phone: user.phone || "",
-        email: user.email,
-        avatarUrl: user.avatarUrl,
-        city: user.city,
-        isDesigner: user.isDesigner,
-        isOnboarded: user.isOnboarded,
-      });
+      setUser(meToAuthUser(user));
+      void refreshAuthUser().catch(() => undefined);
       toast.success("Welcome back. Your account has been restored.");
       const claimedCopy = buildClaimedToast(
         result.restoreAccount.claimedOrdersCount,

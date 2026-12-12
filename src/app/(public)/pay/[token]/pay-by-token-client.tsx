@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PaymentMethodSelector } from "@/components/payment/payment-method-selector";
 import { formatPesewasShort } from "@/lib/utils/order";
 import type { PaymentMethodValue } from "@/types/graphql";
+import { extractErrorMessage } from "@/lib/graphql/error-code";
 
 /**
  * Anonymous pay-by-link landing page (the URL a designer shares over
@@ -154,7 +155,9 @@ function PayByTokenContent({ params }: { params: Promise<{ token: string }> }) {
       }
       window.location.href = result.authorizationUrl;
     } catch (err) {
-      setErrorMessage(extractErrorMessage(err));
+      setErrorMessage(
+        extractErrorMessage(err, "Couldn't start the payment. Try again.")
+      );
     }
   };
 
@@ -260,30 +263,4 @@ function ErrorCard({
       </Button>
     </GlassCard>
   );
-}
-
-function extractErrorMessage(err: unknown): string {
-  if (
-    err !== null &&
-    typeof err === "object" &&
-    "graphQLErrors" in err &&
-    Array.isArray((err as { graphQLErrors?: unknown[] }).graphQLErrors)
-  ) {
-    const gqlErrors = (
-      err as {
-        graphQLErrors: Array<{
-          message?: string;
-          extensions?: { validation?: Record<string, string[]> };
-        }>;
-      }
-    ).graphQLErrors;
-    const validation = gqlErrors[0]?.extensions?.validation;
-    if (validation) {
-      const flat = Object.values(validation).flat();
-      if (flat.length > 0) return flat[0];
-    }
-    if (gqlErrors[0]?.message) return gqlErrors[0].message;
-  }
-  if (err instanceof Error) return err.message;
-  return "Couldn't start the payment. Try again.";
 }

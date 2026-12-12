@@ -94,9 +94,7 @@ export function InlineMeasurementSheet({
     extra: {
       source?: string;
       landmarks?: Landmarks | null;
-      photoUrl?: string | null;
-      photoPublicId?: string | null;
-      photoDisk?: string | null;
+      scanJobId?: string | null;
     } = {}
   ) => {
     try {
@@ -108,9 +106,7 @@ export function InlineMeasurementSheet({
             data,
             source: extra.source ?? "manual",
             landmarks: extra.landmarks ?? null,
-            photoUrl: extra.photoUrl ?? null,
-            photoPublicId: extra.photoPublicId ?? null,
-            photoDisk: extra.photoDisk ?? null,
+            scanJobId: extra.scanJobId ?? null,
             // Designer-only field on the resolver. Client callers passing
             // this will be rejected (CreateMeasurement.assertDesigner).
             pendingClientPhone: pendingClientPhone ?? undefined,
@@ -146,16 +142,11 @@ export function InlineMeasurementSheet({
     unit: string,
     data: MeasurementData,
     landmarks: Landmarks | null,
-    photoUrl: string | null,
-    photoPublicId: string | null,
-    photoDisk: string | null
+    scanJobId: string | null
   ) =>
     handleSave(label, unit, data, {
-      source: "ai_photo",
       landmarks,
-      photoUrl,
-      photoPublicId,
-      photoDisk,
+      scanJobId,
     });
 
   return (

@@ -2,6 +2,7 @@ import Echo from "laravel-echo";
 import Pusher from "pusher-js";
 import type { ChannelAuthorizationData } from "pusher-js/types/src/core/auth/options";
 import { useAuthStore } from "@/lib/stores/auth";
+import { ensureCsrfCookie, readXsrfCookie } from "@/lib/graphql/csrf";
 
 // Make Pusher available globally for Echo
 if (typeof window !== "undefined") {
@@ -51,20 +52,34 @@ export function getEcho(): Echo<"reverb"> | null {
             ""
           ) + "/broadcasting/auth";
 
-        fetch(authUrl, {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify({
-            socket_id: socketId,
-            channel_name: channel.name,
-          }),
-        })
-          .then((response) => response.json())
-          .then((data) => callback(null, data))
+        // Prime the CSRF cookie and send it back as X-XSRF-TOKEN, like every
+        // other session request, and treat a refused auth as an error rather
+        // than handing the refusal body to Pusher as if it were a signature.
+        ensureCsrfCookie()
+          .catch(() => undefined)
+          .then(() => {
+            const xsrf = readXsrfCookie();
+            return fetch(authUrl, {
+              method: "POST",
+              credentials: "include",
+              headers: {
+                "Content-Type": "application/json",
+                Accept: "application/json",
+                ...(xsrf ? { "X-XSRF-TOKEN": xsrf } : {}),
+              },
+              body: JSON.stringify({
+                socket_id: socketId,
+                channel_name: channel.name,
+              }),
+            });
+          })
+          .then((response) => {
+            if (!response.ok) {
+              throw new Error(`Channel auth refused: ${response.status}`);
+            }
+            return response.json();
+          })
+          .then((data: ChannelAuthorizationData) => callback(null, data))
           .catch((error) =>
             callback(
               error instanceof Error ? error : new Error(String(error)),

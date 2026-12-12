@@ -82,7 +82,6 @@ describe("VerifyOtpPage", () => {
     verifyOtpMutationSpy.mockResolvedValue({
       data: {
         verifyOtp: {
-          token: "tok",
           isNew: true,
           user: {
             id: "u-1",
@@ -115,7 +114,6 @@ describe("VerifyOtpPage", () => {
     verifyOtpMutationSpy.mockResolvedValue({
       data: {
         verifyOtp: {
-          token: "tok",
           isNew: true,
           user: {
             id: "u-1",
@@ -146,7 +144,6 @@ describe("VerifyOtpPage", () => {
     verifyOtpMutationSpy.mockResolvedValue({
       data: {
         verifyOtp: {
-          token: "tok",
           isNew: false,
           user: {
             id: "u-2",
@@ -181,7 +178,6 @@ describe("VerifyOtpPage", () => {
     verifyOtpMutationSpy.mockResolvedValueOnce({
       data: {
         verifyOtp: {
-          token: "tok",
           isNew: true,
           user: {
             id: "u-1",
@@ -254,7 +250,6 @@ describe("VerifyOtpPage", () => {
     deferred.resolve?.({
       data: {
         verifyOtp: {
-          token: "tok",
           isNew: true,
           user: {
             id: "u-1",

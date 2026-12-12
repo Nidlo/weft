@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useAuthStore } from "@/lib/stores/auth";
 
 interface UseAuthGuardOptions {
@@ -28,7 +28,6 @@ export function useAuthGuard(options: UseAuthGuardOptions = {}) {
   } = options;
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const isLoading = useAuthStore((s) => s.isLoading);
@@ -44,7 +43,9 @@ export function useAuthGuard(options: UseAuthGuardOptions = {}) {
       // login. Skipped when we're already on an auth page (would loop)
       // or when redirectTo is non-default (caller already specified).
       const isAuthRedirect = redirectTo.startsWith("/auth/");
-      const currentSearch = searchParams?.toString();
+      // Read at redirect time rather than through useSearchParams, which
+      // would force every guarded page out of server rendering.
+      const currentSearch = window.location.search.replace(/^\?/, "");
       const currentUrl = currentSearch
         ? `${pathname}?${currentSearch}`
         : (pathname ?? "");
@@ -84,7 +85,6 @@ export function useAuthGuard(options: UseAuthGuardOptions = {}) {
     designerRedirectTo,
     router,
     pathname,
-    searchParams,
   ]);
 
   const meetsDesignerRequirement = !requireDesigner || !!user?.isDesigner;

@@ -34,6 +34,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { GlassCard } from "@/components/ui/glass-card";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
+import { VerifiedContactField } from "@/components/shared/verified-contact-field";
 import { LocationPicker } from "@/components/shared/location-picker";
 import { ImageEditor } from "@/components/shared/image-editor";
 import { SocialLinksEditor } from "@/components/profile/social-links-editor";
@@ -180,7 +181,6 @@ export default function ProfileEditPage() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [otherNames, setOtherNames] = useState("");
-  const [email, setEmail] = useState("");
   const [location, setLocation] = useState<LocationData | null>(null);
 
   // Designer-only fields
@@ -298,7 +298,6 @@ export default function ProfileEditPage() {
     setFirstName(user.firstName ?? "");
     setLastName(user.lastName ?? "");
     setOtherNames(user.otherNames ?? "");
-    setEmail(user.email ?? "");
     // Restore the full saved location, not just the city. The backend
     // persists lat/lng + the structured address; the old code rebuilt
     // LocationData from `user.city` alone, so the map pin and street
@@ -385,7 +384,6 @@ export default function ProfileEditPage() {
     ((firstName.trim() || null) !== (user.firstName ?? null) ||
       (lastName.trim() || null) !== (user.lastName ?? null) ||
       (otherNames.trim() || null) !== (user.otherNames ?? null) ||
-      (email.trim() || null) !== (user.email ?? null) ||
       (location?.city ?? null) !== (user.city ?? null) ||
       // A genuinely moved pin counts as dirty even if the city label is
       // unchanged (a nearby point can share a city but differ in
@@ -534,7 +532,7 @@ export default function ProfileEditPage() {
   // (per docs/journeys/05-failure-modes.md §1.1).
   const { restored: draftRestored, clear: clearDraft } = useAutosave(
     `nidlo:draft:profile:${user?.id ?? "anon"}`,
-    { firstName, lastName, otherNames, email, location, designer },
+    { firstName, lastName, otherNames, location, designer },
     { enabled: anyDirty }
   );
 
@@ -545,7 +543,6 @@ export default function ProfileEditPage() {
       draftRestored.firstName === (user.firstName ?? "") &&
       draftRestored.lastName === (user.lastName ?? "") &&
       draftRestored.otherNames === (user.otherNames ?? "") &&
-      draftRestored.email === (user.email ?? "") &&
       (draftRestored.location?.city ?? null) === (user.city ?? null);
     if (sameAccount) return;
     toast("Resume editing?", {
@@ -556,7 +553,6 @@ export default function ProfileEditPage() {
           setFirstName(draftRestored.firstName);
           setLastName(draftRestored.lastName);
           setOtherNames(draftRestored.otherNames);
-          setEmail(draftRestored.email ?? "");
           setLocation(draftRestored.location ?? null);
           if (draftRestored.designer) {
             setDesigner(draftRestored.designer);
@@ -719,7 +715,6 @@ export default function ProfileEditPage() {
         firstName: firstName.trim() || null,
         lastName: lastName.trim() || null,
         otherNames: otherNames.trim() || null,
-        email: email.trim() || null,
       };
       if (location) {
         input.city = location.city;
@@ -741,7 +736,6 @@ export default function ProfileEditPage() {
         firstName: firstName.trim() || null,
         lastName: lastName.trim() || null,
         otherNames: otherNames.trim() || null,
-        email: email.trim() || null,
         // Mirror the full saved location into the store, not just city.
         // Otherwise a same-session revisit to /profile/edit re-hydrates
         // from stale region/pin/address - the exact "saved it but the
@@ -1056,23 +1050,22 @@ export default function ProfileEditPage() {
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-sm">
-                Email{" "}
-                <span className="text-muted-foreground">
-                  (optional · for receipts &amp; order updates)
-                </span>
-              </Label>
-              <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                autoComplete="email"
-                className="h-11"
-              />
-            </div>
+            <VerifiedContactField
+              channel="EMAIL"
+              current={user?.email ?? null}
+              label={
+                <>
+                  Email{" "}
+                  <span className="text-muted-foreground">
+                    (optional · for receipts &amp; order updates)
+                  </span>
+                </>
+              }
+              hint="We'll email you a code to confirm it before it's saved."
+              onVerified={(contact) =>
+                user && setUser({ ...user, email: contact.email })
+              }
+            />
 
             <div className="space-y-2">
               <LocationPicker
