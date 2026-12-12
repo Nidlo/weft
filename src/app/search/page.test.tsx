@@ -39,17 +39,13 @@ vi.mock("@/components/shared/designer-card", () => ({
   ),
 }));
 
-const { urlParams } = vi.hoisted(() => ({
-  urlParams: { value: new URLSearchParams() },
-}));
-vi.mock("next/navigation", () => ({
-  useSearchParams: () => urlParams.value,
-}));
+import { SearchClient } from "./search-client";
 
-import SearchPage from "./page";
+const SearchPage = (props: Parameters<typeof SearchClient>[0]) => (
+  <SearchClient {...props} />
+);
 
 beforeEach(() => {
-  urlParams.value = new URLSearchParams();
   useGeolocationSpy.mockReset();
   useGeolocationSpy.mockReturnValue({
     lat: null,
@@ -184,9 +180,9 @@ describe("SearchPage", () => {
   });
 
   it("starts with the specialization and sort named in the link", () => {
-    urlParams.value = new URLSearchParams("spec=kaba-and-slit&sort=rating");
-
-    render(<SearchPage />);
+    render(
+      <SearchPage initialSpecs={["kaba-and-slit"]} initialSort="rating" />
+    );
 
     expect(useDesignerSearchSpy).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -197,9 +193,7 @@ describe("SearchPage", () => {
   });
 
   it("ignores an unknown sort in the link", () => {
-    urlParams.value = new URLSearchParams("sort=cheapest-first");
-
-    render(<SearchPage />);
+    render(<SearchPage initialSort="cheapest-first" />);
 
     expect(useDesignerSearchSpy).toHaveBeenLastCalledWith(
       expect.objectContaining({ sortBy: "recommended" })

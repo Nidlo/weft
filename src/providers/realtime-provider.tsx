@@ -1,13 +1,10 @@
 "use client";
 
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
 import type Echo from "laravel-echo";
 import { useApolloClient, useQuery } from "@apollo/client/react";
@@ -16,6 +13,7 @@ import { useAuthStore } from "@/lib/stores/auth";
 import { useMessagesStore } from "@/lib/stores/messages";
 import { useNotificationsStore } from "@/lib/stores/notifications";
 import { getEcho, disconnectEcho } from "@/lib/echo";
+import { useRealtime, useSetRealtimeEcho } from "@/providers/realtime-context";
 import { useEchoReconnect } from "@/lib/hooks/use-echo-reconnect";
 import { UNREAD_MESSAGES_COUNT } from "@/lib/graphql/queries/message";
 import {
@@ -56,17 +54,13 @@ function shouldToast(
   return true;
 }
 
-interface RealtimeContextValue {
-  echo: Echo<"reverb"> | null;
-}
-
-const RealtimeContext = createContext<RealtimeContextValue>({ echo: null });
-
-export function useRealtime() {
-  return useContext(RealtimeContext);
-}
-
-export function RealtimeProvider({ children }: { children: ReactNode }) {
+/**
+ * Opens the Echo connection, push notifications and the unread counters for
+ * a signed-in user, and shares the connection through RealtimeProvider. It
+ * renders nothing, so it can load in the browser only without holding back
+ * the page.
+ */
+export function RealtimeConnector() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const hasHydrated = useAuthStore((s) => s._hasHydrated);
   const userId = useAuthStore((s) => s.user?.id);
@@ -93,7 +87,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const prefs = prefsData?.myNotificationPreferences ?? null;
 
   const echoRef = useRef<Echo<"reverb"> | null>(null);
-  const [echoState, setEchoState] = useState<Echo<"reverb"> | null>(null);
+  const setEchoState = useSetRealtimeEcho();
+  const echoState = useRealtime().echo;
   // Bumped each time the socket reconnects so the channel-subscription
   // effect below re-runs (leaving + re-joining the user's private
   // channel). Without this, listeners bound to a pre-disconnect socket
@@ -205,11 +200,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     incrementNotifUnread,
     prefs,
     reconnectVersion,
+    setEchoState,
   ]);
 
-  return (
-    <RealtimeContext.Provider value={{ echo: echoState }}>
-      {children}
-    </RealtimeContext.Provider>
-  );
+  return null;
 }

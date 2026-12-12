@@ -12,7 +12,7 @@ import {
   useMarkMessagesRead,
   useSendMessage,
 } from "@/lib/hooks/use-messages";
-import { useRealtime } from "@/providers/realtime-provider";
+import { useRealtime } from "@/providers/realtime-context";
 import { useEchoReconnect } from "@/lib/hooks/use-echo-reconnect";
 import { useMessagesStore } from "@/lib/stores/messages";
 import { AppShell } from "@/components/layout/app-shell";

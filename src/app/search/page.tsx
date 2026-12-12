@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 
 import { SearchClient } from "./search-client";
 
@@ -26,11 +25,20 @@ export const metadata: Metadata = {
   },
 };
 
-export default function SearchPage() {
-  // useSearchParams in the client needs a Suspense boundary to prerender.
+export default async function SearchPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ spec?: string | string[]; sort?: string | string[] }>;
+}) {
+  const { spec, sort } = await searchParams;
+  const specs = (Array.isArray(spec) ? spec : spec ? [spec] : []).filter(
+    Boolean
+  );
+
   return (
-    <Suspense>
-      <SearchClient />
-    </Suspense>
+    <SearchClient
+      initialSpecs={specs}
+      initialSort={Array.isArray(sort) ? sort[0] : sort}
+    />
   );
 }

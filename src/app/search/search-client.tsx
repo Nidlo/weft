@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
 import { Search, SearchX, Sparkles, SlidersHorizontal, X } from "lucide-react";
 
 import { AppShell } from "@/components/layout/app-shell";
@@ -44,19 +43,25 @@ const SORT_VALUES = [
   "nearest",
 ];
 
-export function SearchClient() {
-  // Links into search (home page shortcuts, shared URLs) carry the starting
-  // filters as ?spec= and ?sort=.
-  const searchParams = useSearchParams();
+/**
+ * Links into search (home page shortcuts, shared URLs) carry the starting
+ * filters as ?spec= and ?sort=; the server page passes them in.
+ */
+export function SearchClient({
+  initialSpecs = [],
+  initialSort,
+}: {
+  initialSpecs?: string[];
+  initialSort?: string;
+} = {}) {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [selectedSpecs, setSelectedSpecs] = useState<string[]>(() =>
-    searchParams.getAll("spec").filter(Boolean)
+  const [selectedSpecs, setSelectedSpecs] = useState<string[]>(initialSpecs);
+  const [sortBy, setSortBy] = useState(
+    initialSort && SORT_VALUES.includes(initialSort)
+      ? initialSort
+      : "recommended"
   );
-  const [sortBy, setSortBy] = useState(() => {
-    const sort = searchParams.get("sort");
-    return sort && SORT_VALUES.includes(sort) ? sort : "recommended";
-  });
   const [city, setCity] = useState<string>("");
   const [priceMin, setPriceMin] = useState("");
   const [priceMax, setPriceMax] = useState("");

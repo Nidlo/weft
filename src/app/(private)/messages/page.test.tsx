@@ -16,7 +16,7 @@ vi.mock("@/lib/hooks/use-messages", () => ({
     refetch: vi.fn(),
   }),
 }));
-vi.mock("@/providers/realtime-provider", () => ({
+vi.mock("@/providers/realtime-context", () => ({
   useRealtime: () => ({ echo }),
 }));
 vi.mock("@/lib/hooks/use-echo-reconnect", () => ({

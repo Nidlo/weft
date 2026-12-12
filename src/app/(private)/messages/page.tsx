@@ -5,7 +5,7 @@ import { MessageSquare, Sparkles } from "lucide-react";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
 import { useConversations } from "@/lib/hooks/use-messages";
-import { useRealtime } from "@/providers/realtime-provider";
+import { useRealtime } from "@/providers/realtime-context";
 import { useEchoReconnect } from "@/lib/hooks/use-echo-reconnect";
 import { AppShell } from "@/components/layout/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";

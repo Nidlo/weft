@@ -33,7 +33,7 @@ vi.mock("@/lib/hooks/use-messages", () => ({
   }),
 }));
 
-vi.mock("@/providers/realtime-provider", () => ({
+vi.mock("@/providers/realtime-context", () => ({
   useRealtime: () => ({ echo: null }),
 }));
 
