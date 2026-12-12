@@ -43,7 +43,7 @@ export function StarRating({
             onMouseEnter={() => isInteractive && setHoverValue(star)}
             onMouseLeave={() => isInteractive && setHoverValue(0)}
             className={cn(
-              "transition-colors",
+              "focus-visible:ring-ring rounded-sm transition-transform outline-none focus-visible:ring-2",
               isInteractive && "cursor-pointer hover:scale-110 active:scale-95",
               !isInteractive && "cursor-default"
             )}
@@ -52,15 +52,15 @@ export function StarRating({
               className={cn(
                 sizeClasses[size],
                 star <= displayValue
-                  ? "fill-yellow-400 text-yellow-400"
-                  : "text-muted-foreground/30 fill-none"
+                  ? "fill-copper text-copper"
+                  : "text-muted-foreground/40 fill-none"
               )}
             />
           </button>
         ))}
       </div>
       {showLabel && displayValue > 0 && (
-        <span className="text-muted-foreground ml-1 text-sm font-medium">
+        <span className="text-muted-foreground text-p1 ml-1">
           {LABELS[displayValue]}
         </span>
       )}

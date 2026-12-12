@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Fraunces } from "next/font/google";
+import { Geist_Mono, Maven_Pro, Open_Sans } from "next/font/google";
 import { Providers } from "@/providers/providers";
 import { PwaInstallPrompt } from "@/components/shared/pwa-install-prompt";
 import { CookieConsentBanner } from "@/components/legal/cookie-consent-banner";
@@ -7,9 +7,10 @@ import { VercelAnalytics } from "@/components/analytics/vercel-analytics";
 import { APP_URL } from "@/lib/config";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const openSans = Open_Sans({
+  variable: "--font-open-sans",
   subsets: ["latin"],
+  display: "swap",
 });
 
 // Not preloaded: the mono face only appears in a few non-critical spots
@@ -22,14 +23,12 @@ const geistMono = Geist_Mono({
   preload: false,
 });
 
-// Editorial display serif. Paired with Geist for body copy; the
-// optical-size axis pushes high for large headlines (opsz: 144 in
-// .text-display).
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
+// Display face for hero headlines and large numbers; preloaded because the
+// home hero heading is the LCP element.
+const mavenPro = Maven_Pro({
+  variable: "--font-maven-pro",
   subsets: ["latin"],
   display: "swap",
-  axes: ["SOFT", "WONK", "opsz"],
 });
 
 // Match `manifest.theme_color` and the new bone-light surface so Android
@@ -102,7 +101,7 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://ik.imagekit.io" />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} antialiased`}
+        className={`${openSans.variable} ${mavenPro.variable} ${geistMono.variable} antialiased`}
         suppressHydrationWarning
       >
         <Providers>
