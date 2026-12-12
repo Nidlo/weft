@@ -78,7 +78,7 @@ export default function DeleteAccountPage() {
         toast.success("Account deactivated.");
       }
 
-      router.replace("/auth/phone");
+      router.replace("/auth");
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Could not delete account";

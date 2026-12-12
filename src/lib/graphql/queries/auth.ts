@@ -48,3 +48,11 @@ export const LEGAL_VERSIONS = gql`
     }
   }
 `;
+
+export const AUTH_OPTIONS = gql`
+  query AuthOptions {
+    authOptions {
+      legacyPhoneLogin
+    }
+  }
+`;

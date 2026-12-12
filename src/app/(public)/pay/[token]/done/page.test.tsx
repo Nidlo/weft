@@ -176,7 +176,7 @@ describe("PayDonePage (Slice 6 hosted-link redirect target)", () => {
     const cta = await screen.findByTestId("done-cta");
     expect(cta).toHaveTextContent(/sign in to track your order/i);
     expect(cta.getAttribute("href")).toBe(
-      "/auth/phone?next=%2Forders%2Forder-42"
+      "/auth?next=%2Forders%2Forder-42"
     );
   });
 });

@@ -34,12 +34,6 @@ export function Providers({ children }: { children: React.ReactNode }) {
         enableSystem
         disableTransitionOnChange
       >
-        {/* Social login is disabled (see SOCIAL_LOGIN_ENABLED in
-            auth/phone/phone-form.tsx). GoogleAuthProvider was pulling
-            @react-oauth/google + the Google GSI loader into every route's
-            initial bundle for nothing. Re-wrap the tree in
-            <GoogleAuthProvider> from "@/providers/google-oauth-provider"
-            when re-enabling social login. */}
         <AuthProvider>
           <AppSplash />
           {/* QA-AD-OPS-011: sticky red banner during a coordinated

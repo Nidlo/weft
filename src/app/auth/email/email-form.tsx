@@ -15,8 +15,8 @@ import { Input } from "@/components/ui/input";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-// Shared with /auth/phone so the `?next=` deep-link target survives the
-// channel switch and the OTP redirect into /auth/verify.
+// Shared with the other sign-in pages so the `?next=` deep-link target
+// survives the channel switch and the OTP redirect into /auth/verify.
 const NEXT_STORAGE_KEY = "nidlo:auth:next";
 const PENDING_EMAIL_KEY = "nidlo:auth:pendingEmail";
 const PENDING_CHANNEL_KEY = "nidlo:auth:pendingChannel";
@@ -142,12 +142,12 @@ function EmailAuthContent() {
       </form>
 
       <p className="text-muted-foreground mt-6 text-center text-xs">
-        Prefer to use your phone?{" "}
+        Prefer Google or Apple?{" "}
         <Link
-          href="/auth/phone"
+          href="/auth"
           className="text-foreground/80 font-medium underline-offset-4 hover:underline"
         >
-          Sign in with phone instead
+          See all sign-in options
         </Link>
       </p>
 

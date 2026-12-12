@@ -127,6 +127,13 @@ export interface DeleteMyAccountData {
   };
 }
 
+export interface AuthOptionsData {
+  authOptions: {
+    /** Phone sign-in is still offered to existing phone-only accounts. */
+    legacyPhoneLogin: boolean;
+  };
+}
+
 export interface SocialLoginData {
   socialLogin: {
     isNew: boolean;

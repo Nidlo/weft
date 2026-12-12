@@ -20,7 +20,7 @@ interface UseAuthGuardOptions {
 
 export function useAuthGuard(options: UseAuthGuardOptions = {}) {
   const {
-    redirectTo = "/auth/phone",
+    redirectTo = "/auth",
     requireOnboarded = false,
     requireDesigner = false,
     designerRedirectTo = "/profile",
@@ -42,7 +42,8 @@ export function useAuthGuard(options: UseAuthGuardOptions = {}) {
       // (SMS / email / push) lands back on the intended page after
       // login. Skipped when we're already on an auth page (would loop)
       // or when redirectTo is non-default (caller already specified).
-      const isAuthRedirect = redirectTo.startsWith("/auth/");
+      const isAuthPath = (path: string) => path === "/auth" || path.startsWith("/auth/");
+      const isAuthRedirect = isAuthPath(redirectTo);
       // Read at redirect time rather than through useSearchParams, which
       // would force every guarded page out of server rendering.
       const currentSearch = window.location.search.replace(/^\?/, "");
@@ -50,7 +51,7 @@ export function useAuthGuard(options: UseAuthGuardOptions = {}) {
         ? `${pathname}?${currentSearch}`
         : (pathname ?? "");
       const shouldPreserve =
-        isAuthRedirect && pathname && !pathname.startsWith("/auth/");
+        isAuthRedirect && pathname && !isAuthPath(pathname);
 
       router.replace(
         shouldPreserve

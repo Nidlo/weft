@@ -30,14 +30,14 @@ beforeEach(() => {
 });
 
 describe("<EmailAuthForm />", () => {
-  it("renders the email input, submit button, and phone cross-link", () => {
+  it("renders the email input, submit button, and a link back to all sign-in options", () => {
     render(<EmailAuthForm />);
     expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /send verification code/i })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /sign in with phone instead/i })
+      screen.getByRole("link", { name: /see all sign-in options/i })
     ).toBeInTheDocument();
   });
 

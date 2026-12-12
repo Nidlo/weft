@@ -44,7 +44,12 @@ export default function AuthLayout({
     if (!_hasHydrated || isLoading) return;
 
     if (isAuthenticated) {
-      if (pathname === "/auth/phone" || pathname === "/auth/verify") {
+      if (
+        pathname === "/auth" ||
+        pathname === "/auth/phone" ||
+        pathname === "/auth/email" ||
+        pathname === "/auth/verify"
+      ) {
         router.replace(user?.isOnboarded ? "/dashboard" : "/auth/role");
         return;
       }
@@ -55,7 +60,7 @@ export default function AuthLayout({
       }
     } else {
       if (pathname === "/auth/role") {
-        router.replace("/auth/phone");
+        router.replace("/auth");
         return;
       }
     }

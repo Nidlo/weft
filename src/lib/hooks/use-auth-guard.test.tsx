@@ -35,11 +35,11 @@ beforeEach(() => {
 });
 
 describe("useAuthGuard", () => {
-  it("redirects unauth users to /auth/phone with ?next= preserving the current path", () => {
+  it("redirects unauth users to /auth with ?next= preserving the current path", () => {
     renderHook(() => useAuthGuard());
 
     expect(replaceSpy).toHaveBeenCalledWith(
-      "/auth/phone?next=" + encodeURIComponent("/orders/abc-123")
+      "/auth?next=" + encodeURIComponent("/orders/abc-123")
     );
   });
 
@@ -51,16 +51,16 @@ describe("useAuthGuard", () => {
     window.history.replaceState(null, "", "/");
 
     expect(replaceSpy).toHaveBeenCalledWith(
-      "/auth/phone?next=" + encodeURIComponent("/orders/abc-123?tab=history")
+      "/auth?next=" + encodeURIComponent("/orders/abc-123?tab=history")
     );
   });
 
   it("does NOT preserve next when the user is already on an auth page (would loop)", () => {
-    mockPathname = "/auth/phone";
+    mockPathname = "/auth";
 
     renderHook(() => useAuthGuard());
 
-    expect(replaceSpy).toHaveBeenCalledWith("/auth/phone");
+    expect(replaceSpy).toHaveBeenCalledWith("/auth");
   });
 
   it("does NOT preserve next when caller passes a non-default redirectTo", () => {
