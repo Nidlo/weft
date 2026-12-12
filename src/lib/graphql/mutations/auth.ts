@@ -13,6 +13,7 @@ export const VERIFY_OTP = gql`
   mutation VerifyOtp($phone: String!, $code: String!) {
     verifyOtp(phone: $phone, code: $code) {
       isNew
+      requiresEmail
       claimedOrdersCount
       claimedMeasurementsCount
       user {

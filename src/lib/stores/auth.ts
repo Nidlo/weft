@@ -11,6 +11,8 @@ export interface User {
   heightCm?: number | null;
   phone: string;
   email: string | null;
+  /** Null when the account has no verified email; undefined until the Me query has loaded it. */
+  emailVerifiedAt?: string | null;
   avatarUrl: string | null;
   city: string | null;
   region?: string | null;

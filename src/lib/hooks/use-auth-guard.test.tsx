@@ -10,7 +10,12 @@ vi.mock("next/navigation", () => ({
 }));
 
 let mockAuthState = {
-  user: null as null | { isOnboarded: boolean; isDesigner: boolean },
+  user: null as null | {
+    isOnboarded: boolean;
+    isDesigner: boolean;
+    phone?: string;
+    emailVerifiedAt?: string | null;
+  },
   isAuthenticated: false,
   isLoading: false,
   _hasHydrated: true,
@@ -87,5 +92,47 @@ describe("useAuthGuard", () => {
     renderHook(() => useAuthGuard());
 
     expect(replaceSpy).not.toHaveBeenCalled();
+  });
+
+  it("sends a phone-only account to add an email first", () => {
+    mockAuthState = {
+      ...mockAuthState,
+      isAuthenticated: true,
+      user: { isOnboarded: true, isDesigner: false, phone: "+233241234567", emailVerifiedAt: null },
+    };
+
+    const { result } = renderHook(() => useAuthGuard());
+
+    expect(replaceSpy).toHaveBeenCalledWith("/auth/add-email");
+    expect(result.current.isReady).toBe(false);
+  });
+
+  it("lets the add-email page itself render for a phone-only account", () => {
+    mockPathname = "/auth/add-email";
+    mockAuthState = {
+      ...mockAuthState,
+      isAuthenticated: true,
+      user: { isOnboarded: true, isDesigner: false, phone: "+233241234567", emailVerifiedAt: null },
+    };
+
+    const { result } = renderHook(() => useAuthGuard());
+
+    expect(replaceSpy).not.toHaveBeenCalled();
+    expect(result.current.isReady).toBe(true);
+  });
+
+  it("does not redirect before the email status has loaded, or once it is verified", () => {
+    for (const emailVerifiedAt of [undefined, "2026-12-12T10:00:00Z"]) {
+      replaceSpy.mockReset();
+      mockAuthState = {
+        ...mockAuthState,
+        isAuthenticated: true,
+        user: { isOnboarded: true, isDesigner: false, phone: "+233241234567", emailVerifiedAt },
+      };
+
+      renderHook(() => useAuthGuard());
+
+      expect(replaceSpy).not.toHaveBeenCalled();
+    }
   });
 });

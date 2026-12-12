@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { useAuthStore } from "@/lib/stores/auth";
+import { useAuthStore, type User } from "@/lib/stores/auth";
 
 interface UseAuthGuardOptions {
   redirectTo?: string;
@@ -16,6 +16,17 @@ interface UseAuthGuardOptions {
    * consolidates the inline `useEffect` previously rolled by `/auth/role`.
    */
   redirectOnboardedTo?: string;
+}
+
+const ADD_EMAIL_PATH = "/auth/add-email";
+
+/**
+ * A phone-only account from before email sign-in. `emailVerifiedAt` is
+ * compared with null strictly: undefined means the Me query hasn't loaded
+ * it yet, so nobody is redirected on a guess.
+ */
+export function needsEmail(user: User | null): boolean {
+  return !!user?.phone && user.emailVerifiedAt === null;
 }
 
 export function useAuthGuard(options: UseAuthGuardOptions = {}) {
@@ -61,6 +72,11 @@ export function useAuthGuard(options: UseAuthGuardOptions = {}) {
       return;
     }
 
+    if (needsEmail(user) && pathname !== ADD_EMAIL_PATH) {
+      router.replace(ADD_EMAIL_PATH);
+      return;
+    }
+
     if (requireOnboarded && user && !user.isOnboarded) {
       router.replace("/auth/role");
       return;
@@ -99,6 +115,7 @@ export function useAuthGuard(options: UseAuthGuardOptions = {}) {
       _hasHydrated &&
       !isLoading &&
       isAuthenticated &&
+      (pathname === ADD_EMAIL_PATH || !needsEmail(user)) &&
       meetsDesignerRequirement &&
       meetsOnboardedRequirement,
   };

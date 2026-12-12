@@ -169,6 +169,36 @@ describe("VerifyOtpPage", () => {
     });
   });
 
+  it("routes a phone-only account to add an email before anything else", async () => {
+    verifyOtpMutationSpy.mockResolvedValue({
+      data: {
+        verifyOtp: {
+          isNew: false,
+          requiresEmail: true,
+          user: {
+            id: "u-3",
+            firstName: "Ama",
+            lastName: "Owusu",
+            fullName: "Ama Owusu",
+            phone: PHONE,
+            email: null,
+            avatarUrl: null,
+            city: "Accra",
+            isDesigner: false,
+            isOnboarded: true,
+          },
+        },
+      },
+    });
+
+    render(<VerifyOtpPage />);
+    typeCode("333444");
+
+    await waitFor(() => {
+      expect(routerPushSpy).toHaveBeenCalledWith("/auth/add-email");
+    });
+  });
+
   it("clears the digits and stays on the page after a wrong attempt, allowing a retry", async () => {
     // Bug B: a wrong attempt must NOT lock the user out of submitting again
     // - they should be able to enter the correct code without resending SMS.

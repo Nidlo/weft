@@ -23,6 +23,7 @@ export const ME_QUERY = gql`
       isVerified
       isDesigner
       isOnboarded
+      emailVerifiedAt
       isImpersonated
       impersonatorEmail
       termsAcceptedVersion
