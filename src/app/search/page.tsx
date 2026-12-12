@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { SearchClient } from "./search-client";
 
@@ -26,5 +27,10 @@ export const metadata: Metadata = {
 };
 
 export default function SearchPage() {
-  return <SearchClient />;
+  // useSearchParams in the client needs a Suspense boundary to prerender.
+  return (
+    <Suspense>
+      <SearchClient />
+    </Suspense>
+  );
 }

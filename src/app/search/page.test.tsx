@@ -39,9 +39,17 @@ vi.mock("@/components/shared/designer-card", () => ({
   ),
 }));
 
+const { urlParams } = vi.hoisted(() => ({
+  urlParams: { value: new URLSearchParams() },
+}));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => urlParams.value,
+}));
+
 import SearchPage from "./page";
 
 beforeEach(() => {
+  urlParams.value = new URLSearchParams();
   useGeolocationSpy.mockReset();
   useGeolocationSpy.mockReturnValue({
     lat: null,
@@ -173,5 +181,28 @@ describe("SearchPage", () => {
     fireEvent.click(chip);
     // The chip should still be in the document - the click toggles selection
     expect(chip).toBeInTheDocument();
+  });
+
+  it("starts with the specialization and sort named in the link", () => {
+    urlParams.value = new URLSearchParams("spec=kaba-and-slit&sort=rating");
+
+    render(<SearchPage />);
+
+    expect(useDesignerSearchSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        specializations: ["kaba-and-slit"],
+        sortBy: "rating",
+      })
+    );
+  });
+
+  it("ignores an unknown sort in the link", () => {
+    urlParams.value = new URLSearchParams("sort=cheapest-first");
+
+    render(<SearchPage />);
+
+    expect(useDesignerSearchSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sortBy: "recommended" })
+    );
   });
 });

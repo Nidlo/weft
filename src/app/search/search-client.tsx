@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { Search, SearchX, Sparkles, SlidersHorizontal, X } from "lucide-react";
 
 import { AppShell } from "@/components/layout/app-shell";
@@ -34,11 +35,28 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import type { SearchDesignersInput } from "@/types/graphql";
 
+const SORT_VALUES = [
+  "recommended",
+  "rating",
+  "newest",
+  "price_low",
+  "price_high",
+  "nearest",
+];
+
 export function SearchClient() {
+  // Links into search (home page shortcuts, shared URLs) carry the starting
+  // filters as ?spec= and ?sort=.
+  const searchParams = useSearchParams();
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [selectedSpecs, setSelectedSpecs] = useState<string[]>([]);
-  const [sortBy, setSortBy] = useState("recommended");
+  const [selectedSpecs, setSelectedSpecs] = useState<string[]>(() =>
+    searchParams.getAll("spec").filter(Boolean)
+  );
+  const [sortBy, setSortBy] = useState(() => {
+    const sort = searchParams.get("sort");
+    return sort && SORT_VALUES.includes(sort) ? sort : "recommended";
+  });
   const [city, setCity] = useState<string>("");
   const [priceMin, setPriceMin] = useState("");
   const [priceMax, setPriceMax] = useState("");

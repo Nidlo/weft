@@ -80,7 +80,7 @@ export function HomeDiscovery() {
           title="Near you"
           designers={nearby.designers}
           loading={nearby.loading}
-          browseHref="/search?sort=distance"
+          browseHref="/search?sort=nearest"
         />
       )}
 
