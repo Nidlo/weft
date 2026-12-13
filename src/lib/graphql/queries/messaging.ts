@@ -15,3 +15,15 @@ export const PHONE_STATUS_QUERY = gql`
     }
   }
 `;
+
+export const CONTACT_CHANNELS = gql`
+  query ContactChannels {
+    contactChannels {
+      id
+      app
+      displayHandle
+      verifiedAt
+      isPrimary
+    }
+  }
+`;

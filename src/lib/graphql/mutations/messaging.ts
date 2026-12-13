@@ -17,3 +17,18 @@ export const START_WHATSAPP_VERIFICATION = gql`
     }
   }
 `;
+
+export const DISCONNECT_CONTACT_CHANNEL = gql`
+  mutation DisconnectContactChannel($id: ID!) {
+    disconnectContactChannel(id: $id)
+  }
+`;
+
+export const MAKE_PRIMARY_CONTACT_CHANNEL = gql`
+  mutation MakePrimaryContactChannel($id: ID!) {
+    makePrimaryContactChannel(id: $id) {
+      id
+      isPrimary
+    }
+  }
+`;
