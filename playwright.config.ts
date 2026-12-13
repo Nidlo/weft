@@ -25,17 +25,22 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: /auth\//,
+      testIgnore: /(auth|notifications|setup)\//,
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "Mobile Chrome",
-      testIgnore: /auth\//,
+      testIgnore: /(auth|notifications|setup)\//,
       use: { ...devices["Pixel 5"] },
     },
     {
+      name: "auth-setup",
+      testMatch: /setup\/.*\.setup\.ts/,
+    },
+    {
       name: "auth",
-      testMatch: /auth\/.*\.spec\.ts/,
+      testMatch: /(auth|notifications)\/.*\.spec\.ts/,
+      dependencies: ["auth-setup"],
       use: { ...devices["Desktop Chrome"] },
     },
   ],
