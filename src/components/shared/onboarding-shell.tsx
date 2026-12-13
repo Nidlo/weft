@@ -20,6 +20,8 @@ interface OnboardingShellProps {
   onComplete: () => void;
   /** Optional skip handler - when present, a Skip button is rendered. */
   onSkip?: () => void;
+  /** Label for the Skip button. */
+  skipLabel?: string;
   /** Disables the Next/Complete button. */
   canProceed: boolean;
   /** True while the final mutation is in flight. */
@@ -63,6 +65,7 @@ export function OnboardingShell({
   onNext,
   onComplete,
   onSkip,
+  skipLabel = "Skip",
   canProceed,
   saving = false,
   completeLabel = "Complete setup",
@@ -132,7 +135,7 @@ export function OnboardingShell({
                 onClick={onSkip}
                 disabled={saving}
               >
-                Skip
+                {skipLabel}
               </Button>
             )}
             {isLastStep ? (

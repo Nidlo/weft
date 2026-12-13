@@ -50,6 +50,13 @@ describe("OnboardingShell", () => {
     expect(screen.getByRole("button", { name: /skip/i })).toBeInTheDocument();
   });
 
+  it("uses a custom Skip label when given", () => {
+    renderShell({ step: 1, onSkip: vi.fn(), skipLabel: "Skip for now" });
+    expect(
+      screen.getByRole("button", { name: "Skip for now" })
+    ).toBeInTheDocument();
+  });
+
   it("swaps Continue for the complete button on the last step", () => {
     renderShell({ step: STEPS.length - 1, completeLabel: "Get started" });
     expect(

@@ -10,10 +10,8 @@ import { useAuthStore } from "@/lib/stores/auth";
 
 export function StepBasicInfo() {
   const { firstName, lastName, setField } = useClientOnboardingStore();
-  // Which handle did the user sign in with? If they came in via email
-  // OTP their auth-store user has an email but no phone, and vice
-  // versa. We render the OTHER handle as optional so the form never
-  // asks them to re-type what they just used to sign in.
+  // Users who signed in with a phone are asked for an optional email
+  // here; the phone has its own onboarding step.
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
   const signedInWithEmail = !!user?.email && !user?.phone;
@@ -71,21 +69,7 @@ export function StepBasicInfo() {
         </div>
       </div>
 
-      {signedInWithEmail ? (
-        <VerifiedContactField
-          channel="PHONE"
-          current={user?.phone ?? null}
-          label={
-            <>
-              Phone <span className="text-muted-foreground">(optional)</span>
-            </>
-          }
-          hint="Used for SMS order updates. We'll text you a code to confirm it. You can add this later."
-          onVerified={(contact) =>
-            user && setUser({ ...user, phone: contact.phone ?? user.phone })
-          }
-        />
-      ) : (
+      {!signedInWithEmail && (
         <VerifiedContactField
           channel="EMAIL"
           current={user?.email ?? null}
