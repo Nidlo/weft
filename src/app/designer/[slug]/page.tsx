@@ -6,6 +6,7 @@ import { ssrGraphQL, GraphQLTransportError } from "@/lib/graphql/ssr-fetch";
 
 interface Props {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ item?: string | string[] }>;
 }
 
 // Matches both a pretty slug (kebab-case) and a lowercase UUID
@@ -148,8 +149,12 @@ export async function generateMetadata({ params }: Props) {
   };
 }
 
-export default async function DesignerProfilePage({ params }: Props) {
+export default async function DesignerProfilePage({
+  params,
+  searchParams,
+}: Props) {
   const { slug } = await params;
+  const item = (await searchParams)?.item;
   const designer = await fetchDesigner(slug);
 
   if (!designer) {
@@ -159,7 +164,10 @@ export default async function DesignerProfilePage({ params }: Props) {
   return (
     <>
       <DesignerJsonLd designer={designer} />
-      <DesignerProfileView designer={designer} />
+      <DesignerProfileView
+        designer={designer}
+        initialItem={typeof item === "string" ? item : null}
+      />
     </>
   );
 }

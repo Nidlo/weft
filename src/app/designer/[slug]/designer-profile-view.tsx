@@ -34,6 +34,8 @@ import type { GqlUserWithProfile, PortfolioImage } from "@/types/graphql";
 
 interface Props {
   designer: GqlUserWithProfile;
+  /** `public_id` of a portfolio piece to open on load, from a shared link. */
+  initialItem?: string | null;
 }
 
 function getInitials(name: string | null): string {
@@ -69,11 +71,27 @@ function parseImages(raw: unknown): PortfolioImage[] {
   return [];
 }
 
-export function DesignerProfileView({ designer }: Props) {
+function portfolioItemUrl(
+  slug: string | undefined,
+  image: PortfolioImage | undefined
+): string {
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const base = `${origin}/designer/${slug ?? ""}`;
+  return image?.public_id
+    ? `${base}?item=${encodeURIComponent(image.public_id)}`
+    : base;
+}
+
+export function DesignerProfileView({ designer, initialItem = null }: Props) {
   const router = useRouter();
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const profile = designer.designerProfile;
   const images = parseImages(profile?.portfolioImages);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(() => {
+    const index = initialItem
+      ? images.findIndex((img) => img.public_id === initialItem)
+      : -1;
+    return index >= 0 ? index : null;
+  });
   const specs = parseStringList(profile?.specializations);
   const displayName = profile?.displayName ?? designer.fullName ?? "Designer";
   const designerAvatar = useImageThumbnail(designer.avatarUrl, 224);
@@ -368,6 +386,16 @@ export function DesignerProfileView({ designer }: Props) {
         index={lightboxIndex}
         onIndexChange={setLightboxIndex}
         onClose={() => setLightboxIndex(null)}
+        actions={(i) => {
+          const url = portfolioItemUrl(profile?.slug ?? undefined, images[i]);
+          return (
+            <ShareButtons
+              url={url}
+              title={displayName}
+              message={`Look at this piece by ${displayName} on Nidlo: ${url}`}
+            />
+          );
+        }}
       />
     </AppShell>
   );
