@@ -94,6 +94,7 @@ export const GET_ORDER = gql`
       isRush
       isInternal
       clientPhone
+      clientWhatsappNumber
       clientName
       clientDisplayName
       hasLinkedClient

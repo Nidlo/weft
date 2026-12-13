@@ -686,6 +686,8 @@ export interface GqlOrder {
   isInternal: boolean;
   notes: string | null;
   clientPhone: string | null;
+  /** Digits for a wa.me link; only set for the order's designer. */
+  clientWhatsappNumber?: string | null;
   clientName: string | null;
   clientDisplayName: string | null;
   hasLinkedClient: boolean;

@@ -145,6 +145,14 @@ export function isDesignerComplete(status: string | null | undefined): boolean {
   );
 }
 
+/**
+ * The order reference both sides see, e.g. NID-3F9A2C1B. Taken from the
+ * random end of the id so two orders created together don't share it.
+ */
+export function orderReference(id: string): string {
+  return `NID-${id.slice(-8).toUpperCase()}`;
+}
+
 export function getStatusConfig(status: string) {
   return (
     ORDER_STATUS_CONFIG[status as OrderStatusKey] ?? {
