@@ -66,6 +66,7 @@ import { SharePaymentLinkButton } from "@/components/order/share-payment-link-bu
 import { IssuedPaymentLinks } from "@/components/order/issued-payment-links";
 import { ReviewPromptDialog } from "@/components/reviews/review-prompt-dialog";
 import { DepositUnpaidDialog } from "@/components/order/deposit-unpaid-dialog";
+import { WhatsappUpdateButton } from "@/components/order/whatsapp-update-button";
 import { OrderDetailSkeleton } from "./order-detail-skeleton";
 import { extractErrorCode } from "@/lib/graphql/error-code";
 import { StarRating } from "@/components/reviews/star-rating";
@@ -76,6 +77,7 @@ import {
   getReviewDeadlineLabel,
   getStatusConfig,
   isDesignerComplete,
+  orderReference,
   PRODUCTION_STAGES,
 } from "@/lib/utils/order";
 import { cn } from "@/lib/utils";
@@ -289,7 +291,7 @@ export default function OrderDetailPage({
         {/* Editorial header */}
         <header data-tour-id="orderDetail.status">
           <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
-            Order · {order.id.slice(0, 8)}
+            Order · {orderReference(order.id)}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <h1 className="text-display text-3xl leading-tight font-semibold tracking-tight text-balance capitalize sm:text-4xl">
@@ -552,6 +554,8 @@ export default function OrderDetailPage({
                     />
                   );
                 })()}
+
+                {isDesigner && <WhatsappUpdateButton order={order} />}
 
                 {isDesigner && nextStage && nextStage !== "delivered" && (
                   <>

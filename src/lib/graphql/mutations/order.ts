@@ -329,3 +329,9 @@ export const REVOKE_PAYMENT_LINK = gql`
     }
   }
 `;
+
+export const LOG_MANUAL_WHATSAPP_SEND = gql`
+  mutation LogManualWhatsappSend($orderId: ID!) {
+    logManualWhatsappSend(orderId: $orderId)
+  }
+`;

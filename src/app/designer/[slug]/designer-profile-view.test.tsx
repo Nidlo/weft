@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 const trackViewSpy = vi.fn<() => Promise<unknown>>();
 
@@ -49,7 +49,9 @@ vi.mock("@/components/reviews/reviews-section", () => ({
 }));
 
 vi.mock("@/components/shared/share-buttons", () => ({
-  ShareButtons: () => <div data-testid="share-buttons" />,
+  ShareButtons: ({ url }: { url: string }) => (
+    <div data-testid="share-buttons" data-url={url} />
+  ),
 }));
 
 import { DesignerProfileView } from "./designer-profile-view";
@@ -78,6 +80,7 @@ const DESIGNER: GqlUserWithProfile = {
       {
         url: "https://example.com/a.jpg",
         thumbnail_url: "https://example.com/a-thumb.jpg",
+        public_id: "portfolio/royal-kaba",
         caption: "Royal blue Kaba",
       },
     ],
@@ -225,5 +228,29 @@ describe("DesignerProfileView", () => {
     render(<DesignerProfileView designer={fresh} />);
     const avgLabel = screen.getByText("Avg response");
     expect(avgLabel.parentElement?.textContent).toContain("-");
+  });
+
+  it("shares the open portfolio piece by its own link", () => {
+    render(<DesignerProfileView designer={DESIGNER} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Royal blue Kaba" }));
+
+    const urls = screen
+      .getAllByTestId("share-buttons")
+      .map((el) => el.getAttribute("data-url"));
+    expect(urls).toContain(
+      `${window.location.origin}/designer/adwoa-studio?item=portfolio%2Froyal-kaba`
+    );
+  });
+
+  it("opens the piece named in a shared link", () => {
+    render(
+      <DesignerProfileView
+        designer={DESIGNER}
+        initialItem="portfolio/royal-kaba"
+      />
+    );
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });

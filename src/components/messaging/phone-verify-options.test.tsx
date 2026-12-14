@@ -106,15 +106,17 @@ describe("<PhoneVerifyOptions />", () => {
     expect(screen.getByLabelText(/phone number/i)).toBeInTheDocument();
   });
 
-  it("opens the bot and waits, polling every 3 seconds", async () => {
+  it("opens the bot in a new tab and waits, polling every 3 seconds", async () => {
+    const tab = { opener: window as unknown };
+    openSpy.mockReturnValue(tab);
     render(<PhoneVerifyOptions />);
     await startTelegram();
 
     expect(openSpy).toHaveBeenCalledWith(
       "https://t.me/nidlo_bot?start=abc",
-      "_blank",
-      "noopener,noreferrer"
+      "_blank"
     );
+    expect(tab.opener).toBeNull();
     expect(screen.getByText(/waiting for confirmation/i)).toBeInTheDocument();
     expect(pollIntervals).toContain(3000);
   });
