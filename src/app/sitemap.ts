@@ -44,7 +44,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     {
-      url: `${APP_URL}/auth/phone`,
+      url: `${APP_URL}/auth`,
       lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 0.5,

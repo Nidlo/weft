@@ -40,7 +40,7 @@ export default function ClientOnboardingPage() {
   useEffect(() => {
     if (!_hasHydrated || isLoading) return;
     if (!isAuthenticated) {
-      router.replace("/auth/phone");
+      router.replace("/auth");
       return;
     }
     if (user?.isOnboarded) {

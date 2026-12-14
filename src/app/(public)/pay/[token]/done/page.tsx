@@ -150,7 +150,7 @@ function PayDoneContent({ params }: { params: Promise<{ token: string }> }) {
     const ctaHref =
       !hasHydrated || isAuthenticated
         ? orderHref
-        : `/auth/phone?next=${encodeURIComponent(orderHref)}`;
+        : `/auth?next=${encodeURIComponent(orderHref)}`;
     const ctaLabel = !hasHydrated
       ? "Continue"
       : isAuthenticated

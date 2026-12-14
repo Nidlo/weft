@@ -16,12 +16,7 @@
  * - empty / whitespace-only strings
  * - the auth pages themselves (would loop)
  */
-const AUTH_PATH_PREFIXES = [
-  "/auth/phone",
-  "/auth/verify",
-  "/auth/role",
-  "/auth/email",
-];
+const AUTH_PATH = "/auth";
 
 // Placeholder origin used only to resolve the candidate as a URL.
 const RESOLVE_BASE = "https://nidlo.invalid";
@@ -56,12 +51,8 @@ export function safeNext(
 
   // Don't bounce back into auth pages - would loop
   if (
-    AUTH_PATH_PREFIXES.some(
-      (p) =>
-        trimmed === p ||
-        trimmed.startsWith(`${p}?`) ||
-        trimmed.startsWith(`${p}/`)
-    )
+    resolved.pathname === AUTH_PATH ||
+    resolved.pathname.startsWith(`${AUTH_PATH}/`)
   ) {
     return fallback;
   }

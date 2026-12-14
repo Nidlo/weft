@@ -245,7 +245,13 @@ function VerifyOtpContent() {
           }
           navigated = true;
 
-          if (isNew || !user.isOnboarded) {
+          if (result.verifyOtp.requiresEmail) {
+            // Keep the deep-link target for after the email is added.
+            if (rawNext) {
+              sessionStorage.setItem("nidlo:auth:next", rawNext);
+            }
+            router.push("/auth/add-email");
+          } else if (isNew || !user.isOnboarded) {
             router.push("/auth/role");
           } else {
             router.push(safeNext(rawNext));

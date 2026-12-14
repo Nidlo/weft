@@ -38,7 +38,7 @@ export function useLogout() {
     logout(); // Clears Zustand user + resets CSRF state
     clearUserScopedStores();
     await apolloClient.clearStore();
-    router.replace("/auth/phone");
+    router.replace("/auth");
     toast.success("Signed out");
   }, [logoutMutation, logout, router]);
 
@@ -65,7 +65,7 @@ export function useSignOutAllDevices() {
     logout();
     clearUserScopedStores();
     await apolloClient.clearStore();
-    router.replace("/auth/phone");
+    router.replace("/auth");
     toast.success("Signed out everywhere");
   }, [signOutAllMutation, logout, router]);
 

@@ -42,6 +42,10 @@ describe("safeNext", () => {
     expect(safeNext("/auth/role")).toBe("/dashboard");
     expect(safeNext("/auth/phone?next=/orders/x")).toBe("/dashboard");
     expect(safeNext("/auth/role/some-sub")).toBe("/dashboard");
+    expect(safeNext("/auth")).toBe("/dashboard");
+    expect(safeNext("/auth?next=/orders/x")).toBe("/dashboard");
+    expect(safeNext("/auth/add-email")).toBe("/dashboard");
+    expect(safeNext("/authors")).toBe("/authors");
   });
 
   it("rejects control characters that browsers strip into //", () => {

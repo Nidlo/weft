@@ -3,14 +3,15 @@ import type { Metadata } from "next";
 import { PhoneAuthForm } from "./phone-form";
 
 const SIGN_IN_DESCRIPTION =
-  "Sign in or create your Nidlo account with your phone number. One-time passcode, no password to remember.";
+  "Sign in to a Nidlo account created with a phone number.";
 
 export const metadata: Metadata = {
   title: "Sign in",
   description: SIGN_IN_DESCRIPTION,
   alternates: {
-    canonical: "/auth/phone",
+    canonical: "/auth",
   },
+  robots: { index: false, follow: true },
   openGraph: {
     type: "website",
     title: "Sign in to Nidlo",

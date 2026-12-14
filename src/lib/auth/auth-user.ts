@@ -28,6 +28,10 @@ export function meToAuthUser(me: MeUser, previous?: User | null): User {
     heightCm: me.heightCm,
     phone: me.phone ?? "",
     email: me.email,
+    emailVerifiedAt:
+      me.emailVerifiedAt !== undefined
+        ? me.emailVerifiedAt
+        : previous?.emailVerifiedAt,
     avatarUrl: me.avatarUrl,
     city: me.city,
     region: me.region,

@@ -44,7 +44,7 @@ export function HeroCta() {
       ) : (
         <>
           <Button variant="luxe" size="xl" asChild>
-            <Link href="/auth/phone">
+            <Link href="/auth">
               Get started <ArrowRight className="ml-1 h-4 w-4" />
             </Link>
           </Button>

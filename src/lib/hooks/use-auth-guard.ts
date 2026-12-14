@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { useAuthStore } from "@/lib/stores/auth";
+import { useAuthStore, type User } from "@/lib/stores/auth";
 
 interface UseAuthGuardOptions {
   redirectTo?: string;
@@ -18,9 +18,20 @@ interface UseAuthGuardOptions {
   redirectOnboardedTo?: string;
 }
 
+const ADD_EMAIL_PATH = "/auth/add-email";
+
+/**
+ * A phone-only account from before email sign-in. `emailVerifiedAt` is
+ * compared with null strictly: undefined means the Me query hasn't loaded
+ * it yet, so nobody is redirected on a guess.
+ */
+export function needsEmail(user: User | null): boolean {
+  return !!user?.phone && user.emailVerifiedAt === null;
+}
+
 export function useAuthGuard(options: UseAuthGuardOptions = {}) {
   const {
-    redirectTo = "/auth/phone",
+    redirectTo = "/auth",
     requireOnboarded = false,
     requireDesigner = false,
     designerRedirectTo = "/profile",
@@ -42,7 +53,8 @@ export function useAuthGuard(options: UseAuthGuardOptions = {}) {
       // (SMS / email / push) lands back on the intended page after
       // login. Skipped when we're already on an auth page (would loop)
       // or when redirectTo is non-default (caller already specified).
-      const isAuthRedirect = redirectTo.startsWith("/auth/");
+      const isAuthPath = (path: string) => path === "/auth" || path.startsWith("/auth/");
+      const isAuthRedirect = isAuthPath(redirectTo);
       // Read at redirect time rather than through useSearchParams, which
       // would force every guarded page out of server rendering.
       const currentSearch = window.location.search.replace(/^\?/, "");
@@ -50,13 +62,18 @@ export function useAuthGuard(options: UseAuthGuardOptions = {}) {
         ? `${pathname}?${currentSearch}`
         : (pathname ?? "");
       const shouldPreserve =
-        isAuthRedirect && pathname && !pathname.startsWith("/auth/");
+        isAuthRedirect && pathname && !isAuthPath(pathname);
 
       router.replace(
         shouldPreserve
           ? `${redirectTo}?next=${encodeURIComponent(currentUrl)}`
           : redirectTo
       );
+      return;
+    }
+
+    if (needsEmail(user) && pathname !== ADD_EMAIL_PATH) {
+      router.replace(ADD_EMAIL_PATH);
       return;
     }
 
@@ -98,6 +115,7 @@ export function useAuthGuard(options: UseAuthGuardOptions = {}) {
       _hasHydrated &&
       !isLoading &&
       isAuthenticated &&
+      (pathname === ADD_EMAIL_PATH || !needsEmail(user)) &&
       meetsDesignerRequirement &&
       meetsOnboardedRequirement,
   };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useGoogleLogin } from "@react-oauth/google";
+import { GoogleOAuthProvider, useGoogleLogin } from "@react-oauth/google";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,7 @@ function GoogleSignInButtonInner({
       onToken(response.access_token);
     },
     onError: () => {
-      toast.error("Google sign-in failed. Please try again.");
+      toast.error("Google sign-in didn't complete. Try again or use email.");
     },
   });
 
@@ -63,6 +63,11 @@ function GoogleSignInButtonFallback({
   );
 }
 
+/**
+ * "Continue with Google". Mounts the Google provider itself so the Google
+ * SDK loads only where this button renders (the sign-in page), never in
+ * the shared bundle.
+ */
 export function GoogleSignInButton(props: GoogleSignInButtonProps) {
   if (!GOOGLE_CLIENT_ID) {
     return (
@@ -73,7 +78,11 @@ export function GoogleSignInButton(props: GoogleSignInButtonProps) {
     );
   }
 
-  return <GoogleSignInButtonInner {...props} />;
+  return (
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+      <GoogleSignInButtonInner {...props} />
+    </GoogleOAuthProvider>
+  );
 }
 
 function GoogleIcon() {

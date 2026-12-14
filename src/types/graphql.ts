@@ -23,6 +23,8 @@ export interface GqlUser {
   heightCm: number | null;
   phone: string | null;
   email: string | null;
+  /** Set once the email is verified. Only selected by the Me query. */
+  emailVerifiedAt?: string | null;
   avatarUrl: string | null;
   city: string | null;
   region: string | null;
@@ -90,6 +92,8 @@ export interface VerifyOtpData {
     user: GqlUser;
     /** Populated only when the phone matches a soft-deleted account inside its recovery window. The caller has NOT been signed in. */
     pendingRestore: GqlPendingRestore | null;
+    /** True after a legacy phone sign-in by an account with no verified email: ask for one before anything else. */
+    requiresEmail?: boolean;
   };
 }
 
@@ -124,6 +128,13 @@ export interface DeleteMyAccountData {
     deletedAt: string | null;
     /** Null when `immediate` is true. After this instant the account is permanently purged. */
     recoverableUntil: string | null;
+  };
+}
+
+export interface AuthOptionsData {
+  authOptions: {
+    /** Phone sign-in is still offered to existing phone-only accounts. */
+    legacyPhoneLogin: boolean;
   };
 }
 

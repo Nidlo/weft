@@ -95,7 +95,7 @@ const errorLink = new ErrorLink(({ error, operation }) => {
       // Defer logout: probe Me first. Without this, ANY transient
       // Unauthenticated (e.g. UnreadMessagesCount fired by RealtimeProvider
       // racing the freshly-set session cookie post-verifyOtp) silently
-      // kicks the just-logged-in user back to /auth/phone - the user
+      // kicks the just-logged-in user back to /auth - the user
       // sees the OTP form again and assumes their code was rejected.
       probeSessionAndLogoutIfDead();
     }
