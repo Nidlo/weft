@@ -15,8 +15,9 @@ import { StepBasicInfo } from "./step-basic-info";
 import { StepInterests } from "./step-interests";
 import { StepLocation } from "./step-location";
 import { StepFinish } from "./step-finish";
+import { PhoneStep } from "@/components/messaging/phone-step";
 
-const STEPS = ["Name", "Style", "Location", "Finish"] as const;
+const STEPS = ["Name", "Style", "Location", "Phone", "Finish"] as const;
 
 export default function ClientOnboardingPage() {
   const router = useRouter();
@@ -76,15 +77,16 @@ export default function ClientOnboardingPage() {
         );
       case 1:
       case 2:
-        return true; // optional
       case 3:
+        return true; // optional
+      case 4:
         return store.termsAccepted;
       default:
         return false;
     }
   };
 
-  const isSkippable = step === 1 || step === 2;
+  const isSkippable = step >= 1 && step <= 3;
 
   const handleComplete = async () => {
     if (submitting.current) return;
@@ -147,6 +149,7 @@ export default function ClientOnboardingPage() {
       onNext={handleNext}
       onComplete={handleComplete}
       onSkip={isSkippable ? handleNext : undefined}
+      skipLabel={step === 3 ? "Skip for now" : undefined}
       canProceed={canProceed()}
       saving={saving}
       completeLabel="Get started"
@@ -154,7 +157,8 @@ export default function ClientOnboardingPage() {
       {step === 0 && <StepBasicInfo />}
       {step === 1 && <StepInterests />}
       {step === 2 && <StepLocation />}
-      {step === 3 && <StepFinish />}
+      {step === 3 && <PhoneStep />}
+      {step === 4 && <StepFinish />}
     </OnboardingShell>
   );
 }

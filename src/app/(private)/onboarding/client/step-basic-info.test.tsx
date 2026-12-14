@@ -49,15 +49,12 @@ describe("<StepBasicInfo />", () => {
     expect(screen.queryByTestId("country-phone-input")).not.toBeInTheDocument();
   });
 
-  it("shows the phone field when the user signed in with email (no duplicate ask)", () => {
-    // Email-OTP signup leaves user.email set + user.phone null. The
-    // form should ask for phone (optional) instead of re-asking for
-    // the email the user just used to sign in.
+  it("asks for nothing more when the user signed in with email", () => {
+    // The phone is added on its own onboarding step, and the email the
+    // user signed in with is never asked for again.
     authUser.mockReturnValue({ phone: null, email: "ama@example.com" });
     render(<StepBasicInfo />);
-    expect(screen.getByTestId("country-phone-input")).toBeInTheDocument();
-    // The email-optional copy ("For receipts and notifications.") must
-    // NOT appear in this branch; the phone hint replaces it.
+    expect(screen.queryByTestId("country-phone-input")).not.toBeInTheDocument();
     expect(
       screen.queryByText(/for receipts and notifications/i)
     ).not.toBeInTheDocument();

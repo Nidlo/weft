@@ -35,24 +35,23 @@ export function MobileNav() {
               key={item.href}
               href={item.href}
               className={cn(
-                "relative flex flex-1 flex-col items-center gap-0.5 rounded-md px-2 py-2 text-[11px] font-medium",
-                "transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                "text-p2 relative flex flex-1 flex-col items-center gap-1 rounded-lg px-1 py-1.5",
+                "focus-visible:ring-ring transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-2",
                 isActive
-                  ? "text-foreground"
+                  ? "text-foreground font-medium"
                   : "text-muted-foreground hover:text-foreground"
               )}
               aria-current={isActive ? "page" : undefined}
             >
-              {isActive && (
-                <span className="bg-copper absolute inset-x-3 top-1.5 z-0 h-1 rounded-full" />
-              )}
-              <span className="relative">
+              <span
+                className={cn(
+                  "relative flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-200",
+                  isActive && "bg-primary text-primary-foreground"
+                )}
+              >
                 <item.icon
-                  className={cn(
-                    "h-5 w-5 transition-transform duration-200",
-                    isActive && "scale-110"
-                  )}
-                  strokeWidth={isActive ? 2.4 : 1.8}
+                  className="h-5 w-5"
+                  strokeWidth={isActive ? 2 : 1.5}
                 />
                 {showBadge && (
                   <span className="bg-copper text-foreground ring-background absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold ring-2">

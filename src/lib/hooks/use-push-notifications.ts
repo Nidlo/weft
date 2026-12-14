@@ -6,11 +6,11 @@ import { getToken, onMessage } from "firebase/messaging";
 import { toast } from "sonner";
 import { firebaseConfig, getFirebaseMessaging } from "@/lib/firebase";
 import { REGISTER_FCM_TOKEN } from "@/lib/graphql/mutations/notification";
-import { MY_NOTIFICATION_PREFERENCES } from "@/lib/graphql/queries/notification";
+import { NOTIFICATION_MATRIX } from "@/lib/graphql/queries/notification";
 import { useNotificationsStore } from "@/lib/stores/notifications";
 import { isInQuietHours } from "@/lib/utils/quiet-hours";
 import type {
-  MyNotificationPreferencesData,
+  NotificationMatrixData,
   RegisterFcmTokenData,
 } from "@/types/graphql";
 
@@ -146,17 +146,15 @@ export function usePushNotifications(enabled: boolean) {
   const registered = useRef(false);
 
   // Read quiet-hours from cache so we can suppress in-app toasts during the
-  // user's window. Backend `BE-NIDLO-NOTIF-06` exposes the values; the prefs
-  // page also writes via `updateQuietHours`. `cache-first` is fine because the
+  // user's window. The prefs page writes them via `updateQuietHours`. `cache-first` is fine because the
   // mutation refetches the query.
-  const { data: prefsData } = useQuery<MyNotificationPreferencesData>(
-    MY_NOTIFICATION_PREFERENCES,
+  const { data: prefsData } = useQuery<NotificationMatrixData>(
+    NOTIFICATION_MATRIX,
     { skip: !enabled, fetchPolicy: "cache-first" }
   );
   const quietHoursStart =
-    prefsData?.myNotificationPreferences?.quietHoursStart ?? null;
-  const quietHoursEnd =
-    prefsData?.myNotificationPreferences?.quietHoursEnd ?? null;
+    prefsData?.notificationMatrix?.quietHoursStart ?? null;
+  const quietHoursEnd = prefsData?.notificationMatrix?.quietHoursEnd ?? null;
 
   // If the user already granted permission in a prior session, register the
   // device token silently - no prompt UI needed.

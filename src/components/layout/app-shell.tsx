@@ -49,7 +49,7 @@ export function AppShell({ children, bare = false }: AppShellProps) {
       <Header />
       <main
         className={cn(
-          bare ? "" : "mx-auto max-w-7xl px-4 py-4",
+          bare ? "" : "mx-auto max-w-7xl px-4 py-4 sm:px-6",
           showMobileNav && (bare ? "pb-20 md:pb-0" : "pb-20 md:pb-4")
         )}
       >

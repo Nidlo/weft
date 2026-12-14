@@ -1600,20 +1600,38 @@ export interface GqlNotification {
   createdAt: string;
 }
 
-export interface NotificationChannels {
-  push: boolean;
-  sms: boolean;
+export type NotificationCategoryKey =
+  | "ORDERS"
+  | "PAYMENTS"
+  | "MESSAGES"
+  | "REMINDERS"
+  | "MARKETING";
+
+export type NotificationChannelKey =
+  | "IN_APP"
+  | "PUSH"
+  | "EMAIL"
+  | "SMS"
+  | "TELEGRAM"
+  | "WHATSAPP";
+
+export interface NotificationCell {
+  channel: NotificationChannelKey;
+  enabled: boolean;
+  /** False when the channel can't reach the user yet. */
+  available: boolean;
 }
 
-export interface GqlNotificationPreferences {
-  orderCreated: NotificationChannels;
-  orderStatusChanged: NotificationChannels;
-  messageReceived: NotificationChannels;
-  paymentReceived: NotificationChannels;
-  paymentConfirmed: NotificationChannels;
-  reviewReceived: NotificationChannels;
-  payoutProcessed: NotificationChannels;
-  externalPaymentRecorded: NotificationChannels;
+export interface NotificationRow {
+  category: NotificationCategoryKey;
+  label: string;
+  /** Notification type slugs filed under this category. */
+  types: string[];
+  cells: NotificationCell[];
+}
+
+export interface NotificationMatrix {
+  rows: NotificationRow[];
   /** "HH:MM" 24h start of quiet-hours window. null when not set. */
   quietHoursStart: string | null;
   /** "HH:MM" 24h end of quiet-hours window. null when not set. */
@@ -1633,8 +1651,8 @@ export interface UnreadNotificationsCountData {
   unreadNotificationsCount: number;
 }
 
-export interface MyNotificationPreferencesData {
-  myNotificationPreferences: GqlNotificationPreferences;
+export interface NotificationMatrixData {
+  notificationMatrix: NotificationMatrix;
 }
 
 export interface MarkNotificationReadData {
@@ -1645,8 +1663,8 @@ export interface MarkAllNotificationsReadData {
   markAllNotificationsRead: boolean;
 }
 
-export interface UpdateNotificationPreferencesData {
-  updateNotificationPreferences: GqlNotificationPreferences;
+export interface SetNotificationPreferenceData {
+  setNotificationPreference: NotificationRow;
 }
 
 export interface UpdateQuietHoursData {

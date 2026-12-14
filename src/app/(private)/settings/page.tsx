@@ -6,8 +6,8 @@ import {
   Bell,
   ChevronRight,
   Info,
-  Lock,
   ShieldCheck,
+  Smartphone,
   Trash2,
   type LucideIcon,
 } from "lucide-react";
@@ -38,6 +38,12 @@ const TILES: Tile[] = [
     description: "Email, SMS, and push preferences",
   },
   {
+    href: "/settings/messaging",
+    icon: Smartphone,
+    label: "Phone & messaging apps",
+    description: "Verify your phone, connect Telegram or WhatsApp",
+  },
+  {
     href: "/settings/privacy",
     icon: ShieldCheck,
     label: "Privacy",
@@ -48,20 +54,6 @@ const TILES: Tile[] = [
     icon: Info,
     label: "About Nidlo",
     description: "What we're building and why",
-  },
-];
-
-interface ComingSoonTile {
-  icon: LucideIcon;
-  label: string;
-  description: string;
-}
-
-const COMING_SOON: ComingSoonTile[] = [
-  {
-    icon: Lock,
-    label: "Change phone number",
-    description: "Re-verify with a new phone via OTP",
   },
 ];
 
@@ -117,42 +109,6 @@ export default function SettingsPage() {
             <SettingsTile key={`${tile.href}-${tile.label}`} tile={tile} />
           ))}
         </GlassCard>
-
-        {/* Coming soon */}
-        <section>
-          <p className="text-muted-foreground mb-3 text-[11px] font-semibold tracking-[0.18em] uppercase">
-            Coming soon
-          </p>
-          <GlassCard
-            variant="solid"
-            className="divide-border/60 divide-y p-2 opacity-70"
-          >
-            {COMING_SOON.map((tile) => {
-              const Icon = tile.icon;
-              return (
-                <div
-                  key={tile.label}
-                  className="flex items-center gap-3 px-3 py-3"
-                >
-                  <span className="bg-muted text-muted-foreground ring-border flex size-10 shrink-0 items-center justify-center rounded-xl ring-1">
-                    <Icon className="h-4 w-4" aria-hidden />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-display flex items-center gap-2 text-sm font-semibold tracking-tight">
-                      {tile.label}
-                      <span className="border-copper/40 bg-copper/10 text-copper-soft rounded-full border px-1.5 py-0 text-[9px] font-semibold tracking-wider uppercase">
-                        Soon
-                      </span>
-                    </p>
-                    <p className="text-muted-foreground truncate text-xs">
-                      {tile.description}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </GlassCard>
-        </section>
 
         {/* Danger zone */}
         <section>

@@ -12,41 +12,29 @@ import { useRealtime, useSetRealtimeEcho } from "@/providers/realtime-context";
 import { useEchoReconnect } from "@/lib/hooks/use-echo-reconnect";
 import { UNREAD_MESSAGES_COUNT } from "@/lib/graphql/queries/message";
 import {
-  MY_NOTIFICATION_PREFERENCES,
+  NOTIFICATION_MATRIX,
   UNREAD_NOTIFICATIONS_COUNT,
 } from "@/lib/graphql/queries/notification";
 import { usePushNotifications } from "@/lib/hooks/use-push-notifications";
 import type {
-  GqlNotificationPreferences,
-  MyNotificationPreferencesData,
+  NotificationMatrix,
+  NotificationMatrixData,
   UnreadMessagesCountData,
   UnreadNotificationsCountData,
 } from "@/types/graphql";
 
 /**
- * Convert a notification type slug like `"message_received"` to the
- * `messageReceived` key on `GqlNotificationPreferences`. Returns null
- * if the prefs object doesn't expose that category - the caller should
- * fall through to "show the toast" rather than silently swallow.
+ * Whether to toast a live notification: follows the push choice of the
+ * category the type is filed under. Unknown types still toast rather than
+ * being silently swallowed.
  */
 function shouldToast(
-  prefs: GqlNotificationPreferences | null | undefined,
+  matrix: NotificationMatrix | null | undefined,
   type: string
 ): boolean {
-  if (!prefs) return true;
-  const key = type.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase()) as
-    | keyof GqlNotificationPreferences
-    | string;
-  const channels = (prefs as unknown as Record<string, unknown>)[key];
-  if (
-    channels &&
-    typeof channels === "object" &&
-    "push" in channels &&
-    typeof (channels as { push: unknown }).push === "boolean"
-  ) {
-    return (channels as { push: boolean }).push;
-  }
-  return true;
+  const row = matrix?.rows.find((r) => r.types.includes(type));
+  const push = row?.cells.find((c) => c.channel === "PUSH");
+  return push ? push.enabled : true;
 }
 
 /**
@@ -72,14 +60,14 @@ export function RealtimeConnector() {
   // service already gates FCM by the same `push` flag server-side, so this
   // closes the in-app side of the same control - no toast shows for
   // categories the user has muted.
-  const { data: prefsData } = useQuery<MyNotificationPreferencesData>(
-    MY_NOTIFICATION_PREFERENCES,
+  const { data: prefsData } = useQuery<NotificationMatrixData>(
+    NOTIFICATION_MATRIX,
     {
       skip: !hasHydrated || !isAuthenticated,
       fetchPolicy: "cache-first",
     }
   );
-  const prefs = prefsData?.myNotificationPreferences ?? null;
+  const prefs = prefsData?.notificationMatrix ?? null;
 
   const echoRef = useRef<Echo<"reverb"> | null>(null);
   const setEchoState = useSetRealtimeEcho();

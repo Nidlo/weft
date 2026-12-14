@@ -93,11 +93,14 @@ describe("SettingsPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders the coming-soon section with Soon badges", () => {
+  it("links to Phone & messaging apps instead of a coming-soon phone tile", () => {
     useAuthGuardSpy.mockReturnValue({ user: CLIENT_USER, isReady: true });
     render(<SettingsPage />);
-    expect(screen.getByText(/^coming soon$/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/^soon$/i).length).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getByRole("link", { name: /phone & messaging apps/i })
+    ).toHaveAttribute("href", "/settings/messaging");
+    expect(screen.queryByText(/^coming soon$/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/change phone number/i)).not.toBeInTheDocument();
   });
 
   it("renders the image-quality picker with standard selected by default", () => {

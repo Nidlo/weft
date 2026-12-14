@@ -53,14 +53,14 @@ export function Header() {
   const primaryNavItems = navItemsForUser(user?.isDesigner);
 
   return (
-    <header
-      className={cn(
-        "border-border/50 sticky top-0 z-50 w-full border-b",
-        "bg-background/70 backdrop-blur-xl backdrop-saturate-150",
-        "supports-backdrop-filter:bg-background/55"
-      )}
-    >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+    <header className="sticky top-0 z-50 w-full px-1.5 pt-2 sm:px-4">
+      <div
+        className={cn(
+          "border-border/60 mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 rounded-full border px-2 sm:px-5",
+          "bg-background/80 shadow-[var(--shadow-2)] backdrop-blur-xl backdrop-saturate-150",
+          "supports-backdrop-filter:bg-background/65"
+        )}
+      >
         <Link
           href={isAuthenticated ? "/dashboard" : "/"}
           className="flex min-h-11 shrink-0 items-center gap-1 transition-opacity outline-none hover:opacity-80 focus-visible:opacity-80"
@@ -260,11 +260,16 @@ export function Header() {
         ) : (
           <div className="flex items-center gap-1 sm:gap-2">
             <ThemeToggle size="icon-sm" />
-            <Button variant="ghost" size="sm" className="min-h-11" asChild>
-              <Link href="/auth/phone">Log in</Link>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="hidden min-h-11 min-[360px]:inline-flex"
+              asChild
+            >
+              <Link href="/auth">Log in</Link>
             </Button>
             <Button variant="luxe" size="sm" className="min-h-11" asChild>
-              <Link href="/auth/phone">Get started</Link>
+              <Link href="/auth">Get started</Link>
             </Button>
           </div>
         )}
@@ -343,16 +348,13 @@ function DesktopPrimaryNav({ items }: { items: PrimaryNavItem[] }) {
                     : item.label
                 }
                 className={cn(
-                  "group relative flex h-10 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors",
-                  "focus-visible:ring-copper/40 outline-none focus-visible:ring-2",
+                  "group text-p1 relative flex h-10 items-center gap-2 rounded-full px-3.5 transition-colors",
+                  "focus-visible:ring-ring outline-none focus-visible:ring-2",
                   isActive
-                    ? "text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 )}
               >
-                {isActive && (
-                  <span className="bg-secondary/80 absolute inset-0 -z-10 rounded-full" />
-                )}
                 <span className="relative flex items-center">
                   <item.icon
                     className="h-4 w-4"

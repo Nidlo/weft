@@ -4,8 +4,14 @@ import { Slot } from "@radix-ui/react-slot";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * Tag from the design system: a pill with a soft fill, optionally bordered.
+ * The status variants (neutral, info, success, warning, error) carry the
+ * shared status colours; the label text always states the status so colour
+ * is never the only signal.
+ */
 const badgeVariants = cva(
-  "inline-flex items-center justify-center rounded-full border border-transparent px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
+  "inline-flex items-center justify-center rounded-full border border-transparent px-2.5 py-1 text-p2 font-medium leading-none w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
   {
     variants: {
       variant: {
@@ -18,10 +24,20 @@ const badgeVariants = cva(
           "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         link: "text-primary underline-offset-4 [a&]:hover:underline",
+        neutral: "bg-muted text-muted-foreground",
+        info: "bg-status-info-soft text-status-info-fg",
+        success: "bg-status-success-soft text-status-success-fg",
+        warning: "bg-status-warning-soft text-status-warning-fg",
+        error: "bg-status-error-soft text-status-error-fg",
+      },
+      bordered: {
+        true: "border-current/40",
+        false: "",
       },
     },
     defaultVariants: {
       variant: "default",
+      bordered: false,
     },
   }
 );
@@ -29,6 +45,7 @@ const badgeVariants = cva(
 function Badge({
   className,
   variant = "default",
+  bordered = false,
   asChild = false,
   ...props
 }: React.ComponentProps<"span"> &
@@ -39,7 +56,7 @@ function Badge({
     <Comp
       data-slot="badge"
       data-variant={variant}
-      className={cn(badgeVariants({ variant }), className)}
+      className={cn(badgeVariants({ variant, bordered }), className)}
       {...props}
     />
   );
