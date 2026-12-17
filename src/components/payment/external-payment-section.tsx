@@ -242,7 +242,7 @@ export function ExternalPaymentSection({
                         href={img.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-1 rounded border px-2 py-1 text-xs text-blue-600 hover:bg-blue-50"
+                        className="text-status-info-fg hover:bg-status-info-soft flex items-center gap-1 rounded border px-2 py-1 text-xs"
                       >
                         <ImageIcon className="h-3 w-3" />
                         Proof {i + 1}
@@ -252,7 +252,7 @@ export function ExternalPaymentSection({
                 )}
 
                 {ep.rejectionReason && (
-                  <p className="text-xs text-red-600">
+                  <p className="text-status-error-fg text-xs">
                     Reason: {ep.rejectionReason}
                   </p>
                 )}

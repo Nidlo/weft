@@ -38,7 +38,7 @@ export function ImpersonationBanner() {
       role="status"
       aria-live="polite"
       data-testid="impersonation-banner"
-      className="sticky top-0 z-50 w-full border-b border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
+      className="border-status-info/40 bg-status-info-soft text-foreground sticky top-0 z-50 w-full border-b"
     >
       <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2 text-sm">
         <div>
@@ -51,7 +51,7 @@ export function ImpersonationBanner() {
         </div>
         <a
           href={stopUrl}
-          className="rounded-md bg-amber-900 px-3 py-1 font-medium text-amber-50 transition hover:bg-amber-800 dark:bg-amber-200 dark:text-amber-950 dark:hover:bg-amber-100"
+          className="bg-foreground text-background hover:bg-foreground/85 focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 items-center rounded-lg px-4 font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
         >
           Stop impersonating
         </a>

@@ -422,7 +422,9 @@ export function CostBookPanel({ orderId, items }: CostBookPanelProps) {
                 <span>Profit</span>
                 <span
                   className={
-                    summary.profit >= 0 ? "text-green-600" : "text-red-600"
+                    summary.profit >= 0
+                      ? "text-status-success-fg"
+                      : "text-status-error-fg"
                   }
                 >
                   {formatPesewas(summary.profit)} ({summary.marginPercent}%)

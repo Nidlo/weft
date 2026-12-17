@@ -35,7 +35,7 @@ export function RatingBreakdown({
               key={s}
               className={`h-3.5 w-3.5 ${
                 s <= Math.round(averageRating)
-                  ? "fill-yellow-400 text-yellow-400"
+                  ? "fill-copper text-copper"
                   : "text-muted-foreground/30 fill-none"
               }`}
             />
@@ -53,10 +53,10 @@ export function RatingBreakdown({
             <span className="text-muted-foreground w-4 text-right text-xs">
               {stars}
             </span>
-            <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+            <Star className="fill-copper text-copper h-3 w-3" />
             <div className="bg-muted relative h-2 flex-1 overflow-hidden rounded-full">
               <div
-                className="absolute inset-y-0 left-0 rounded-full bg-yellow-400 transition-all"
+                className="bg-copper absolute inset-y-0 left-0 rounded-full transition-all"
                 style={{ width: `${(count / max) * 100}%` }}
               />
             </div>

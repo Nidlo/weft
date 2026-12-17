@@ -268,7 +268,7 @@ export function PaymentSection({
               {depositAmount !== null &&
                 depositOwed > 0 &&
                 depositOwed < depositAmount && (
-                  <p className="text-xs text-orange-600">
+                  <p className="text-status-warning-fg text-xs">
                     Remaining: {formatPesewas(depositOwed)}
                   </p>
                 )}
@@ -289,7 +289,7 @@ export function PaymentSection({
               {balanceAmount !== null &&
                 balanceOwed > 0 &&
                 balanceOwed < balanceAmount && (
-                  <p className="text-xs text-orange-600">
+                  <p className="text-status-warning-fg text-xs">
                     Remaining: {formatPesewas(balanceOwed)}
                   </p>
                 )}
@@ -331,7 +331,7 @@ export function PaymentSection({
               <span>{formatPesewas(summary.totalPaid)}</span>
             </div>
             {summary.amountRemaining > 0 && (
-              <div className="flex justify-between text-orange-600">
+              <div className="text-status-warning-fg flex justify-between">
                 <span>Amount Remaining</span>
                 <span className="font-semibold">
                   {formatPesewas(summary.amountRemaining)}

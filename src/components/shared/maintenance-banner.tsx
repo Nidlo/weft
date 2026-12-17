@@ -79,10 +79,12 @@ export function MaintenanceBanner() {
       role="alert"
       aria-live="assertive"
       data-testid="maintenance-banner"
-      className="sticky top-0 z-50 w-full border-b border-red-300 bg-red-100 text-red-900 dark:border-red-700 dark:bg-red-950 dark:text-red-100"
+      className="border-status-warning/40 bg-status-warning-soft text-foreground sticky top-0 z-50 w-full border-b"
     >
       <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center gap-x-3 px-4 py-2 text-sm">
-        <span className="font-semibold">Maintenance:</span>
+        <span className="text-status-warning-fg font-semibold">
+          Maintenance:
+        </span>
         <span>{data.message ?? "Nidlo is briefly offline."}</span>
         {data.since && (
           <span className="ml-auto font-mono text-xs opacity-75">

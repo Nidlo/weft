@@ -47,10 +47,7 @@ export function PaymentStatusBadge({ summary }: PaymentStatusBadgeProps) {
 
   if (depositStatus === "refunded") {
     return (
-      <Badge
-        variant="secondary"
-        className="shrink-0 border-0 bg-gray-100 text-gray-700"
-      >
+      <Badge variant="neutral" className="shrink-0 border-0">
         Refunded
       </Badge>
     );
