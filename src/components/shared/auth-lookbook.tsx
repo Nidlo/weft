@@ -36,7 +36,7 @@ const LOOKBOOK: Tile[] = [
     craft: "Kaba & Slit",
     rating: "4.9",
     icon: Sparkles,
-    gradient: "from-[oklch(0.18_0.018_50)] to-[oklch(0.32_0.05_60)]",
+    gradient: "bg-ink from-ink to-copper/30",
     accent: "bone",
   },
   {
@@ -44,7 +44,7 @@ const LOOKBOOK: Tile[] = [
     craft: "Bespoke Suits",
     rating: "5.0",
     icon: Scissors,
-    gradient: "from-[oklch(0.92_0.05_70)] to-[oklch(0.74_0.11_60)]",
+    gradient: "bg-bone from-copper/25 to-copper",
     accent: "ink",
   },
   {
@@ -52,7 +52,7 @@ const LOOKBOOK: Tile[] = [
     craft: "Wedding Gown",
     rating: "4.8",
     icon: Crown,
-    gradient: "from-[oklch(0.97_0.008_75)] to-[oklch(0.89_0.05_70)]",
+    gradient: "bg-bone from-bone to-copper/30",
     accent: "ink",
   },
   {
@@ -60,7 +60,7 @@ const LOOKBOOK: Tile[] = [
     craft: "Agbada",
     rating: "4.9",
     icon: Star,
-    gradient: "from-[oklch(0.16_0.012_50)] to-[oklch(0.18_0.018_50)]",
+    gradient: "bg-ink from-ink to-copper/10",
     accent: "copper",
   },
   {
@@ -68,7 +68,7 @@ const LOOKBOOK: Tile[] = [
     craft: "Ankara Couture",
     rating: "4.7",
     icon: Shirt,
-    gradient: "from-[oklch(0.74_0.11_60)] to-[oklch(0.55_0.10_45)]",
+    gradient: "bg-ink from-copper to-copper/70",
     accent: "bone",
   },
   {
@@ -76,7 +76,7 @@ const LOOKBOOK: Tile[] = [
     craft: "Children's",
     rating: "5.0",
     icon: Heart,
-    gradient: "from-[oklch(0.94_0.012_75)] to-[oklch(0.85_0.06_70)]",
+    gradient: "bg-bone from-copper/10 to-copper/40",
     accent: "ink",
   },
   {
@@ -84,7 +84,7 @@ const LOOKBOOK: Tile[] = [
     craft: "Traditional",
     rating: "4.9",
     icon: Sparkles,
-    gradient: "from-[oklch(0.42_0.08_55)] to-[oklch(0.28_0.04_60)]",
+    gradient: "bg-ink from-copper/55 to-copper/25",
     accent: "copper",
   },
   {
@@ -92,7 +92,7 @@ const LOOKBOOK: Tile[] = [
     craft: "Evening Wear",
     rating: "4.8",
     icon: Crown,
-    gradient: "from-[oklch(0.18_0.018_50)] to-[oklch(0.45_0.08_60)]",
+    gradient: "bg-ink from-ink to-copper/50",
     accent: "copper",
   },
   {
@@ -100,7 +100,7 @@ const LOOKBOOK: Tile[] = [
     craft: "Alterations",
     rating: "4.7",
     icon: Scissors,
-    gradient: "from-[oklch(0.85_0.04_75)] to-[oklch(0.74_0.11_60)]",
+    gradient: "bg-bone from-copper/40 to-copper",
     accent: "ink",
   },
   {
@@ -108,7 +108,7 @@ const LOOKBOOK: Tile[] = [
     craft: "Streetwear",
     rating: "4.6",
     icon: Star,
-    gradient: "from-[oklch(0.22_0.015_50)] to-[oklch(0.16_0.012_50)]",
+    gradient: "bg-ink from-copper/10 to-ink",
     accent: "bone",
   },
   {
@@ -116,7 +116,7 @@ const LOOKBOOK: Tile[] = [
     craft: "Contemporary",
     rating: "4.9",
     icon: Shirt,
-    gradient: "from-[oklch(0.92_0.05_70)] to-[oklch(0.78_0.08_55)]",
+    gradient: "bg-bone from-copper/25 to-copper/75",
     accent: "ink",
   },
   {
@@ -124,23 +124,23 @@ const LOOKBOOK: Tile[] = [
     craft: "Couture",
     rating: "5.0",
     icon: Sparkles,
-    gradient: "from-[oklch(0.32_0.05_60)] to-[oklch(0.16_0.012_50)]",
+    gradient: "bg-ink from-copper/30 to-ink",
     accent: "copper",
   },
 ];
 
 const ACCENT_COLORS: Record<Tile["accent"], { fg: string; ring: string }> = {
   ink: {
-    fg: "text-[oklch(0.16_0.012_50)]",
-    ring: "ring-[oklch(0.16_0.012_50)]/15",
+    fg: "text-ink",
+    ring: "ring-ink/15",
   },
   bone: {
-    fg: "text-[oklch(0.97_0.008_75)]",
-    ring: "ring-[oklch(0.97_0.008_75)]/20",
+    fg: "text-bone",
+    ring: "ring-bone/20",
   },
   copper: {
-    fg: "text-[oklch(0.78_0.13_65)]",
-    ring: "ring-[oklch(0.78_0.13_65)]/30",
+    fg: "text-copper",
+    ring: "ring-copper/30",
   },
 };
 
@@ -257,11 +257,7 @@ function LookbookTile({ tile }: { tile: Tile }) {
  * texture that hints at fabric weave without competing with the caption.
  */
 function StitchPattern({ accent }: { accent: Tile["accent"] }) {
-  const stroke = {
-    ink: "oklch(0.16 0.012 50 / 0.18)",
-    bone: "oklch(0.97 0.008 75 / 0.22)",
-    copper: "oklch(0.78 0.13 65 / 0.25)",
-  }[accent];
+  const strokeOpacity = { ink: 0.18, bone: 0.22, copper: 0.25 }[accent];
 
   return (
     <svg
@@ -281,7 +277,8 @@ function StitchPattern({ accent }: { accent: Tile["accent"] }) {
             y1="0"
             x2="0"
             y2="14"
-            stroke={stroke}
+            stroke={`var(--${accent})`}
+            strokeOpacity={strokeOpacity}
             strokeWidth="1"
             strokeDasharray="3 3"
           />
