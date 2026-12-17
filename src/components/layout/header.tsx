@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { NidloMark } from "@/components/brand/nidlo-mark";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { MenuItem } from "@/components/ui/menu-item";
 import {
   Popover,
   PopoverContent,
@@ -204,26 +205,29 @@ export function Header() {
                   </SheetDescription>
                 </SheetHeader>
                 <nav className="flex flex-col gap-1 px-2">
-                  <MenuRow
+                  <MenuItem
                     href="/profile/edit"
                     icon={Pencil}
                     label="Edit profile"
                     description="Name, contact, location, shop"
-                    onSelect={() => setMenuOpen(false)}
+                    chevron
+                    onClick={() => setMenuOpen(false)}
                   />
-                  <MenuRow
+                  <MenuItem
                     href="/notifications/preferences"
                     icon={SlidersHorizontal}
                     label="Notification preferences"
                     description="Push, email, SMS, quiet hours"
-                    onSelect={() => setMenuOpen(false)}
+                    chevron
+                    onClick={() => setMenuOpen(false)}
                   />
-                  <MenuRow
+                  <MenuItem
                     href="/settings"
                     icon={HelpCircle}
                     label="Show me around"
                     description="Replay any feature tour"
-                    onSelect={() => setMenuOpen(false)}
+                    chevron
+                    onClick={() => setMenuOpen(false)}
                   />
                   <SheetClose asChild>
                     <button
@@ -275,42 +279,6 @@ export function Header() {
         )}
       </div>
     </header>
-  );
-}
-
-interface MenuRowProps {
-  href: string;
-  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
-  label: string;
-  description: string;
-  onSelect: () => void;
-}
-
-function MenuRow({
-  href,
-  icon: Icon,
-  label,
-  description,
-  onSelect,
-}: MenuRowProps) {
-  return (
-    <Link
-      href={href}
-      onClick={onSelect}
-      className="group hover:bg-card focus-visible:bg-card flex items-center gap-3 rounded-xl px-3 py-3 transition-colors focus-visible:outline-none"
-    >
-      <span className="bg-secondary text-foreground ring-border group-hover:bg-foreground group-hover:text-background flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 transition-colors">
-        <Icon className="h-4 w-4" aria-hidden />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="text-display block text-sm font-semibold tracking-tight">
-          {label}
-        </span>
-        <span className="text-muted-foreground block truncate text-xs">
-          {description}
-        </span>
-      </span>
-    </Link>
   );
 }
 
