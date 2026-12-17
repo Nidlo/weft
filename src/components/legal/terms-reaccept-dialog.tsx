@@ -26,8 +26,6 @@ interface AcceptUpdatedTermsData {
  * `terms_accepted_version`. Non-dismissible - users must view + accept the
  * updated terms (or sign out) to continue using the app. Wired into
  * AppShell so it's globally available on every authed route.
- *
- * Closes audit FE-NIDLO-SETTINGS-05 / BE-NIDLO-LAUNCH-07.
  */
 export function TermsReacceptDialog() {
   const user = useAuthStore((s) => s.user);
@@ -96,7 +94,7 @@ export function TermsReacceptDialog() {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="text-muted-foreground space-y-2 text-sm">
+        <div className="text-muted-foreground text-p1 space-y-2">
           <p>
             Your accepted version: <strong>{acceptedVersion ?? "-"}</strong>
           </p>
@@ -108,7 +106,7 @@ export function TermsReacceptDialog() {
               href="/terms"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary underline underline-offset-4"
+              className="text-primary focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 items-center rounded-sm underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
             >
               Read the updated Terms
             </Link>
@@ -116,13 +114,14 @@ export function TermsReacceptDialog() {
         </div>
 
         {error && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive text-p1">
             {error}
           </p>
         )}
 
         <DialogFooter>
           <Button
+            size="lg"
             onClick={handleAccept}
             loading={loading}
             loadingLabel="Accepting..."
