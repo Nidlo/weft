@@ -50,7 +50,7 @@ export function MobileNav() {
                 )}
               >
                 <item.icon
-                  className="h-5 w-5"
+                  className={cn("h-5 w-5", isActive && "stroke-2")}
                   strokeWidth={isActive ? 2 : 1.5}
                 />
                 {showBadge && (

@@ -271,6 +271,9 @@
   h4 {
     letter-spacing: -0.03em;
   }
+  :where(svg.lucide[stroke-width="2"]) {
+    stroke-width: 1.5;
+  }
   ::selection {
     background: var(--copper);
     color: var(--ink);
