@@ -33,7 +33,7 @@ const GoogleSignInButton = dynamic(
     })),
   {
     ssr: false,
-    loading: () => <Skeleton className="h-12 w-full rounded-xl" />,
+    loading: () => <Skeleton className="h-13 w-full rounded-lg" />,
   }
 );
 
@@ -58,7 +58,8 @@ function SignInOptionsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const setUser = useAuthStore((s) => s.setUser);
-  const [socialLogin, { loading: socialLoading }] = useMutation<SocialLoginData>(SOCIAL_LOGIN);
+  const [socialLogin, { loading: socialLoading }] =
+    useMutation<SocialLoginData>(SOCIAL_LOGIN);
   const [appleLoading, setAppleLoading] = useState(false);
   const { data: options } = useQuery<AuthOptionsData>(AUTH_OPTIONS, {
     fetchPolicy: "cache-first",
@@ -87,14 +88,19 @@ function SignInOptionsContent() {
         useTourStore.getState().hydrate(filterTourProgress(user.tourProgress));
 
         toast.success("Signed in successfully!");
-        const claimedCopy = buildClaimedToast(claimedOrdersCount, claimedMeasurementsCount);
+        const claimedCopy = buildClaimedToast(
+          claimedOrdersCount,
+          claimedMeasurementsCount
+        );
         if (claimedCopy) {
           toast.success(claimedCopy);
         }
 
         const rawNext = sessionStorage.getItem(NEXT_STORAGE_KEY);
         sessionStorage.removeItem(NEXT_STORAGE_KEY);
-        router.push(isNew || !user.isOnboarded ? "/auth/role" : safeNext(rawNext));
+        router.push(
+          isNew || !user.isOnboarded ? "/auth/role" : safeNext(rawNext)
+        );
       } catch (error) {
         toast.error(serverErrorMessage(error, SOCIAL_FAILED));
       }
@@ -122,10 +128,10 @@ function SignInOptionsContent() {
 
   const heading = (
     <header className="mb-7">
-      <h1 className="text-display text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
+      <h1 className="text-display text-h2 leading-tight font-semibold tracking-tight">
         Welcome to Nidlo.
       </h1>
-      <p className="text-muted-foreground mt-1.5 text-sm">
+      <p className="text-muted-foreground text-p1 mt-1.5">
         Sign in or create your account. No password to remember.
       </p>
     </header>
@@ -135,10 +141,10 @@ function SignInOptionsContent() {
     return (
       <GlassCard variant="solid" className="p-8">
         {heading}
-        <Skeleton className="h-12 w-full" />
-        <Skeleton className="mt-3 h-12 w-full" />
-        <Skeleton className="mt-6 h-px w-full" />
-        <Skeleton className="mt-6 h-12 w-full" />
+        <Skeleton className="h-13 w-full rounded-lg" />
+        <Skeleton className="mt-2.5 h-13 w-full rounded-lg" />
+        <Skeleton className="my-7 h-px w-full" />
+        <Skeleton className="h-13 w-full rounded-lg" />
       </GlassCard>
     );
   }
@@ -157,7 +163,7 @@ function SignInOptionsContent() {
         />
         <Button
           type="button"
-          variant="luxe-outline"
+          variant="outline"
           size="lg"
           className="w-full"
           disabled={busy}
@@ -165,7 +171,12 @@ function SignInOptionsContent() {
           loadingLabel="Signing in..."
           onClick={handleApple}
         >
-          <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+          <svg
+            className="size-4"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden
+          >
             <path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.53 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
           </svg>
           Continue with Apple
@@ -174,32 +185,39 @@ function SignInOptionsContent() {
 
       <ThreadDivider tone="copper" label="OR" className="my-7" />
 
-      <Button asChild variant="luxe" size="lg" className="w-full" disabled={busy}>
+      <Button asChild size="lg" className="w-full" disabled={busy}>
         <Link href="/auth/email">
-          <Mail className="mr-2 h-4 w-4" aria-hidden />
+          <Mail className="size-4" aria-hidden />
           Continue with email
         </Link>
       </Button>
 
       {options?.authOptions.legacyPhoneLogin && (
-        <p className="text-muted-foreground mt-6 text-center text-xs">
+        <p className="text-muted-foreground text-p2 mt-6 text-center">
           Signed up with a phone number?{" "}
-          <Link
-            href="/auth/phone"
-            className="text-foreground/80 font-medium underline-offset-4 hover:underline"
+          <Button
+            asChild
+            variant="link"
+            className="text-p2 h-auto min-h-11 px-1"
           >
-            Sign in with your phone
-          </Link>
+            <Link href="/auth/phone">Sign in with your phone</Link>
+          </Button>
         </p>
       )}
 
-      <p className="text-muted-foreground mt-7 text-center text-xs">
+      <p className="text-muted-foreground text-p2 mt-7 text-center">
         By continuing you agree to our{" "}
-        <Link href="/terms" className="text-foreground/80 font-medium underline-offset-4 hover:underline">
+        <Link
+          href="/terms"
+          className="text-foreground/80 focus-visible:ring-ring focus-visible:ring-offset-background rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
+        >
           Terms
         </Link>{" "}
         and{" "}
-        <Link href="/privacy" className="text-foreground/80 font-medium underline-offset-4 hover:underline">
+        <Link
+          href="/privacy"
+          className="text-foreground/80 focus-visible:ring-ring focus-visible:ring-offset-background rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
+        >
           Privacy
         </Link>
         .
