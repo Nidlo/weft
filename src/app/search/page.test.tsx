@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 const useDesignerSearchSpy = vi.fn();
 
@@ -177,6 +177,41 @@ describe("SearchPage", () => {
     fireEvent.click(chip);
     // The chip should still be in the document - the click toggles selection
     expect(chip).toBeInTheDocument();
+  });
+
+  it("closes the filter sheet when Show results is pressed", async () => {
+    render(<SearchPage />);
+    fireEvent.click(screen.getByRole("button", { name: /^filters$/i }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /show results/i }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("shows an active filter as a tag whose remove button clears it", async () => {
+    render(<SearchPage />);
+    fireEvent.click(screen.getByRole("button", { name: /^filters$/i }));
+    fireEvent.click(
+      screen.getByRole("switch", { name: /accepting orders only/i })
+    );
+    fireEvent.click(screen.getByRole("button", { name: /show results/i }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    expect(useDesignerSearchSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ acceptingOnly: true })
+    );
+    const remove = screen.getByRole("button", {
+      name: /remove accepting orders filter/i,
+    });
+    fireEvent.click(remove);
+
+    expect(
+      screen.queryByRole("button", { name: /remove accepting orders filter/i })
+    ).toBeNull();
+    expect(useDesignerSearchSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ acceptingOnly: undefined })
+    );
   });
 
   it("starts with the specialization and sort named in the link", () => {
