@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 const requestEmailOtpSpy = vi.fn<(args: unknown) => Promise<unknown>>();
 const routerPushSpy = vi.fn();
+const toastError = vi.fn();
 
 vi.mock("@apollo/client/react", () => ({
   useMutation: () => [requestEmailOtpSpy, { loading: false }],
@@ -18,7 +19,11 @@ vi.mock("@/lib/hooks/use-guest-guard", () => ({
 }));
 
 vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+  toast: {
+    success: vi.fn(),
+    error: (m: string) => toastError(m),
+    info: vi.fn(),
+  },
 }));
 
 import { EmailAuthForm } from "./email-form";
@@ -26,6 +31,7 @@ import { EmailAuthForm } from "./email-form";
 beforeEach(() => {
   requestEmailOtpSpy.mockReset();
   routerPushSpy.mockReset();
+  toastError.mockReset();
   sessionStorage.clear();
 });
 
@@ -41,16 +47,40 @@ describe("<EmailAuthForm />", () => {
     ).toBeInTheDocument();
   });
 
-  it("disables submit until the email looks plausible", () => {
+  it("shows 'Enter a valid email' on the field when the email is invalid", () => {
     render(<EmailAuthForm />);
-    const submit = screen.getByRole("button", {
-      name: /send verification code/i,
-    });
-    expect(submit).toBeDisabled();
+    const input = screen.getByLabelText(/email address/i);
+    fireEvent.change(input, { target: { value: "bad@" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: /send verification code/i })
+    );
+
+    expect(screen.getByText("Enter a valid email")).toBeInTheDocument();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveFocus();
+    expect(requestEmailOtpSpy).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: "bad@example.com" } });
+    expect(screen.queryByText("Enter a valid email")).not.toBeInTheDocument();
+  });
+
+  it("shows a friendly message when the request fails", async () => {
+    requestEmailOtpSpy.mockRejectedValue(
+      new TypeError("fetch failed: ECONNREFUSED 10.0.0.1")
+    );
+    render(<EmailAuthForm />);
     fireEvent.change(screen.getByLabelText(/email address/i), {
       target: { value: "ama@example.com" },
     });
-    expect(submit).not.toBeDisabled();
+    fireEvent.click(
+      screen.getByRole("button", { name: /send verification code/i })
+    );
+
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
+    expect(toastError.mock.calls[0][0]).toBe(
+      "Couldn't send your code. Try again."
+    );
+    expect(routerPushSpy).not.toHaveBeenCalled();
   });
 
   it("dispatches requestEmailOtp + stores the channel marker on submit", async () => {
