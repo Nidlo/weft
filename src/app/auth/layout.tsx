@@ -12,18 +12,11 @@ import { useAuthStore } from "@/lib/stores/auth";
 
 // Decorative only + motion-heavy (marquee). Lazy + ssr:false keeps the
 // motion/react module off the /auth critical-path bundle (PERF-04); the
-// columns are hidden under lg anyway and the card carries the page.
+// panel is hidden under lg anyway and the card carries the page.
 const AuthLookbook = dynamic(
   () =>
     import("@/components/shared/auth-lookbook").then((m) => ({
       default: m.AuthLookbook,
-    })),
-  { ssr: false, loading: () => null }
-);
-const AuthTagMarquee = dynamic(
-  () =>
-    import("@/components/shared/auth-lookbook").then((m) => ({
-      default: m.AuthTagMarquee,
     })),
   { ssr: false, loading: () => null }
 );
@@ -73,36 +66,23 @@ export default function AuthLayout({
       <div className="relative z-20 flex items-center justify-between px-4 pt-4 sm:px-6 sm:pt-6">
         <Link
           href="/"
-          className="text-muted-foreground hover:bg-background/60 hover:text-foreground inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm transition-colors"
+          className="text-muted-foreground hover:bg-background/60 hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background text-p1 inline-flex min-h-11 items-center gap-2 rounded-full px-3 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
           aria-label="Back to home"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden />
+          <ArrowLeft className="size-4" aria-hidden />
           <span>Home</span>
         </Link>
-        <ThemeToggle size="icon-sm" />
+        <ThemeToggle />
       </div>
 
-      {/* Main grid: lookbook column · auth card · lookbook column.
-          The columns are decorative - they hide on smaller viewports and
-          are replaced by a horizontal tag marquee underneath the card. */}
-      <div className="relative z-10 grid flex-1 grid-cols-1 items-center gap-8 px-4 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)_minmax(0,1fr)] lg:gap-12 lg:px-12 lg:py-10">
-        {/* LEFT lookbook - scrolls up. Hidden under lg. */}
-        <div className="hidden h-[min(100vh-7rem,720px)] items-stretch lg:flex">
-          <div
-            className="anim-fade-slide w-full max-w-[16rem] xl:max-w-[18rem]"
-            style={{ "--fs-x": "-24px" } as React.CSSProperties}
-          >
-            <AuthLookbook direction="up" duration={70} />
-          </div>
-        </div>
-
-        {/* CENTER - the actual auth card. CSS slide-only entrance (no opacity
-            fade, no motion/react): the card holds the page heading, which is
-            the LCP element, so it must paint at full opacity immediately. */}
-        <div className="anim-slide-up mx-auto w-full max-w-md">
-          <div className="mb-8 flex flex-col items-center text-center">
+      <div className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-start gap-8 px-4 py-8 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-16 lg:px-12 lg:py-16">
+        {/* CSS slide-only entrance (no opacity fade, no motion/react): the
+            card holds the page heading, which is the LCP element, so it must
+            paint at full opacity immediately. */}
+        <div className="anim-slide-up mx-auto w-full max-w-md lg:mx-0">
+          <div className="mb-8 flex flex-col items-center text-center lg:items-start lg:text-left">
             <NidloMark variant="wordmark" size={36} />
-            <p className="text-muted-foreground mt-3 text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-muted-foreground text-p2 mt-3 font-semibold tracking-[0.18em] uppercase">
               Where every stitch begins
             </p>
           </div>
@@ -110,10 +90,19 @@ export default function AuthLayout({
           {children}
         </div>
 
-        {/* RIGHT lookbook - scrolls down. Hidden under lg. */}
-        <div className="hidden h-[min(100vh-7rem,720px)] items-stretch justify-end lg:flex">
+        <div
+          data-testid="auth-lookbook-panel"
+          className="border-border bg-card/40 hidden h-[min(100dvh-10rem,720px)] gap-4 overflow-hidden rounded-xl border p-4 shadow-[var(--shadow-1)] lg:flex"
+          aria-hidden
+        >
           <div
-            className="anim-fade-slide w-full max-w-[16rem] xl:max-w-[18rem]"
+            className="anim-fade-slide min-w-0 flex-1"
+            style={{ "--fs-x": "24px" } as React.CSSProperties}
+          >
+            <AuthLookbook direction="up" duration={70} />
+          </div>
+          <div
+            className="anim-fade-slide min-w-0 flex-1"
             style={
               {
                 "--fs-x": "24px",
@@ -124,12 +113,6 @@ export default function AuthLayout({
             <AuthLookbook direction="down" duration={80} />
           </div>
         </div>
-      </div>
-
-      {/* Mobile / tablet companion - horizontal craft-tag marquee fills in
-          for the missing vertical lookbooks under lg. */}
-      <div className="relative z-10 pb-6 lg:hidden">
-        <AuthTagMarquee />
       </div>
 
       {/* Hairline accent at the bottom - subtle copper glow */}
