@@ -64,7 +64,7 @@ export function ReviewPhotoUpload({ files, onChange }: ReviewPhotoUploadProps) {
         {files.map((file, i) => (
           <div
             key={i}
-            className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-lg"
+            className="relative size-20 shrink-0 overflow-hidden rounded-lg"
           >
             {/* Local File preview via createObjectURL - unoptimisable by next/image. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -76,9 +76,10 @@ export function ReviewPhotoUpload({ files, onChange }: ReviewPhotoUploadProps) {
             <button
               type="button"
               onClick={() => handleRemove(i)}
-              className="absolute top-0.5 right-0.5 rounded-full bg-black/60 p-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100"
+              aria-label={`Remove photo ${i + 1}`}
+              className="bg-ink/70 text-bone focus-visible:ring-ring absolute top-1 right-1 flex size-8 items-center justify-center rounded-full outline-none focus-visible:ring-2"
             >
-              <X className="h-3 w-3" />
+              <X className="size-4" aria-hidden />
             </button>
           </div>
         ))}
@@ -87,10 +88,11 @@ export function ReviewPhotoUpload({ files, onChange }: ReviewPhotoUploadProps) {
           <Button
             type="button"
             variant="outline"
-            className="h-20 w-20 shrink-0"
+            className="size-20 shrink-0"
             onClick={() => inputRef.current?.click()}
+            aria-label="Add photo"
           >
-            <ImagePlus className="text-muted-foreground h-5 w-5" />
+            <ImagePlus className="text-muted-foreground size-5" aria-hidden />
           </Button>
         )}
       </div>
@@ -107,7 +109,7 @@ export function ReviewPhotoUpload({ files, onChange }: ReviewPhotoUploadProps) {
         }}
       />
 
-      <p className="text-muted-foreground text-xs">
+      <p className="text-muted-foreground text-p2">
         {files.length}/{MAX_PHOTOS} photos (optional)
       </p>
 

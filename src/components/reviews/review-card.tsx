@@ -53,16 +53,16 @@ export function ReviewCard({
       <div className="flex items-start gap-3">
         <Avatar className="h-9 w-9">
           <AvatarImage src={reviewerAvatar} />
-          <AvatarFallback className="text-xs">
+          <AvatarFallback className="text-p2">
             {getInitials(review.reviewer.fullName)}
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <p className="text-sm font-medium">
+            <p className="text-p1 font-semibold">
               {review.reviewer.fullName ?? "Client"}
             </p>
-            <span className="text-muted-foreground text-xs">
+            <span className="text-muted-foreground text-p2">
               {timeAgo(review.createdAt)}
             </span>
           </div>
@@ -72,7 +72,7 @@ export function ReviewCard({
 
       {/* Comment */}
       {review.comment && (
-        <p className="text-foreground/90 text-sm">{review.comment}</p>
+        <p className="text-foreground/90 text-p1">{review.comment}</p>
       )}
 
       {/* Photos */}
@@ -85,7 +85,7 @@ export function ReviewCard({
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Open review photo ${i + 1} full size`}
-              className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg"
+              className="focus-visible:ring-ring focus-visible:ring-offset-background relative size-20 shrink-0 overflow-hidden rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
             >
               <Image
                 src={photo.thumbnail_url}
@@ -101,11 +101,11 @@ export function ReviewCard({
 
       {/* Designer response */}
       {review.designerResponse && (
-        <div className="border-muted border-l-2 pl-3">
-          <p className="text-muted-foreground text-xs font-medium">
+        <div className="border-copper/40 border-l-2 pl-3">
+          <p className="text-muted-foreground text-p2 font-medium">
             Designer Response
           </p>
-          <p className="mt-0.5 text-sm">{review.designerResponse}</p>
+          <p className="text-p1 mt-0.5">{review.designerResponse}</p>
         </div>
       )}
 
