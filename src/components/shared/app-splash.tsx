@@ -5,13 +5,9 @@ import { StitchLoader } from "@/components/ui/stitch-loader";
 import { useAuthStore } from "@/lib/stores/auth";
 
 /**
- * Brand splash that renders for the duration of the Zustand hydration step.
- * The previous "MIN_VISIBLE_MS = 600" anti-flicker tax was removed - splash
- * unmounts the moment hasHydrated flips; the CSS fade smooths the
- * transition. Pointer-events gated so it stops blocking clicks once hidden.
- *
- * Renders the brand mark via <NidloMark> instead of the previous plain
- * "Nidlo" text + linear-bar combo. Single source of truth for the mark.
+ * Brand splash shown while the auth store hydrates. It fades out the moment
+ * hydration finishes, with no minimum display time, and stops taking clicks
+ * once hidden.
  */
 export function AppSplash() {
   const hasHydrated = useAuthStore((s) => s._hasHydrated);

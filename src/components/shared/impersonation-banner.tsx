@@ -1,9 +1,10 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/lib/stores/auth";
 
 /**
- * QA-AD-USER-012 - Sticky top banner that surfaces an active admin
+ * Sticky top banner that surfaces an active admin
  * impersonation session. Reads `isImpersonated` + `impersonatorEmail` off
  * the auth store (sourced from the GraphQL `me` query) and links to the
  * backend's stop endpoint, which clears the impersonation session and
@@ -40,7 +41,7 @@ export function ImpersonationBanner() {
       data-testid="impersonation-banner"
       className="border-status-info/40 bg-status-info-soft text-foreground sticky top-0 z-50 w-full border-b"
     >
-      <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2 text-sm">
+      <div className="text-p2 mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2">
         <div>
           <span className="font-semibold">Acting as {targetLabel}.</span>{" "}
           {impersonatorEmail ? (
@@ -49,12 +50,9 @@ export function ImpersonationBanner() {
             <span>Return to your admin session.</span>
           )}
         </div>
-        <a
-          href={stopUrl}
-          className="bg-foreground text-background hover:bg-foreground/85 focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 items-center rounded-lg px-4 font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-        >
-          Stop impersonating
-        </a>
+        <Button asChild variant="luxe" size="lg" className="sm:h-10">
+          <a href={stopUrl}>Stop impersonating</a>
+        </Button>
       </div>
     </div>
   );
