@@ -51,10 +51,13 @@ export function DesignerScrollSection({
         browseHref && (
           <Link
             href={browseHref}
-            className="text-foreground/80 hover:text-foreground inline-flex items-center gap-1 text-sm font-medium transition-colors"
+            className="group text-foreground/80 hover:text-foreground text-p1 focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 items-center gap-1 rounded-lg font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
           >
             See all
-            <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            <ArrowUpRight
+              aria-hidden="true"
+              className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            />
           </Link>
         )
       }
@@ -97,22 +100,20 @@ function MiniDesignerCard({ designer }: { designer: DesignerCard }) {
   return (
     <Link
       href={`/designer/${designer.slug}`}
-      className="group focus-visible:ring-ring focus-visible:ring-offset-background block shrink-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+      className="group focus-visible:ring-ring focus-visible:ring-offset-background block shrink-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
     >
       <GlassCard variant="solid" interactive glow="copper" className="w-55 p-4">
         <div className="flex items-center gap-3">
           <Avatar className="ring-border h-11 w-11 ring-1">
             <AvatarImage src={designerAvatar} alt={name} />
-            <AvatarFallback className="bg-secondary text-xs font-medium">
+            <AvatarFallback className="bg-secondary text-p2 font-medium">
               {getInitials(designer.displayName ?? designer.fullName)}
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold tracking-tight">
-              {name}
-            </p>
+            <p className="text-p1 truncate font-semibold">{name}</p>
             {designer.city && (
-              <p className="text-muted-foreground flex items-center gap-1 truncate text-xs">
+              <p className="text-p2 text-muted-foreground flex items-center gap-1 truncate">
                 <MapPin className="h-3 w-3" aria-hidden />
                 <span className="truncate">
                   {designer.city}
@@ -131,26 +132,19 @@ function MiniDesignerCard({ designer }: { designer: DesignerCard }) {
         {specs.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1">
             {specs.slice(0, 2).map((s: string) => (
-              <Badge
-                key={s}
-                variant="outline"
-                className="border-border bg-background/50 rounded-full px-2 py-0 text-[10px] font-medium capitalize"
-              >
+              <Badge key={s} variant="neutral" className="text-p4 capitalize">
                 {s.replace(/-/g, " ")}
               </Badge>
             ))}
             {specs.length > 2 && (
-              <Badge
-                variant="outline"
-                className="border-border bg-background/50 rounded-full px-2 py-0 text-[10px] font-medium"
-              >
+              <Badge variant="neutral" className="text-p4">
                 +{specs.length - 2}
               </Badge>
             )}
           </div>
         )}
 
-        <div className="border-border/60 mt-3 flex items-center justify-between border-t pt-2.5 text-xs">
+        <div className="border-border/60 text-p2 mt-3 flex items-center justify-between border-t pt-2.5">
           <div className="flex items-center gap-1">
             <Star
               className={cn(
