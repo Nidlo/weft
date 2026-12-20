@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { CombinedGraphQLErrors } from "@apollo/client/errors";
 
 // Mock Apollo's react bindings BEFORE importing the component so each test
 // can drive useMutation behavior independently.
@@ -333,5 +334,50 @@ describe("VerifyOtpPage", () => {
     await new Promise((r) => setTimeout(r, 50));
 
     expect(verifyOtpMutationSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks every box invalid and shows the server message after a wrong code", async () => {
+    verifyOtpMutationSpy.mockRejectedValueOnce(
+      new CombinedGraphQLErrors({
+        errors: [{ message: "Invalid code. 2 attempt(s) remaining." }],
+      })
+    );
+
+    render(<VerifyOtpPage />);
+    typeCode("000000");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Invalid code. 2 attempt(s) remaining."
+    );
+    const inputs = screen.getAllByRole("textbox");
+    for (const input of inputs) {
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      expect(input).toHaveAttribute("aria-describedby", "otp-error");
+    }
+
+    fireEvent.change(inputs[0], { target: { value: "1" } });
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(inputs[0]).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("shows a friendly message when the check fails on the network", async () => {
+    verifyOtpMutationSpy.mockRejectedValueOnce(new TypeError("fetch failed"));
+
+    render(<VerifyOtpPage />);
+    typeCode("000000");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't check your code. Try again."
+    );
+    expect(screen.queryByText(/fetch failed/)).not.toBeInTheDocument();
+  });
+
+  it("counts down on a disabled resend button", () => {
+    render(<VerifyOtpPage />);
+
+    expect(
+      screen.getByRole("button", { name: "Resend code in 60s" })
+    ).toBeDisabled();
   });
 });

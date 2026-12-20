@@ -3,7 +3,8 @@
 import { Suspense, useState, useRef, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@apollo/client/react";
-import { ArrowLeft, Clock, RotateCw } from "lucide-react";
+import { CombinedGraphQLErrors } from "@apollo/client/errors";
+import { ArrowLeft, Clock } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -44,27 +45,40 @@ import { StitchLoader } from "@/components/ui/stitch-loader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { meToAuthUser, refreshAuthUser } from "@/lib/auth/auth-user";
+import {
+  extractErrorMessage,
+  serverErrorMessage,
+} from "@/lib/graphql/error-code";
 
 const OTP_LENGTH = 6;
 const RESEND_COOLDOWN = 60;
+const CODE_MISMATCH = "That code didn't match";
+const CHECK_FAILED = "Couldn't check your code. Try again.";
+const RESEND_FAILED = "Couldn't send a new code. Try again.";
+const RESTORE_FAILED = "Couldn't restore your account. Try again.";
+
+function OtpSkeleton() {
+  return (
+    <GlassCard variant="solid" className="p-6 sm:p-8">
+      <Skeleton className="h-8 w-48" />
+      <Skeleton className="mt-2 h-5 w-64" />
+      <div className="mt-7 flex justify-center gap-1.5 sm:gap-3">
+        {Array(OTP_LENGTH)
+          .fill(0)
+          .map((_, i) => (
+            <Skeleton
+              key={i}
+              className="h-13 max-w-14 min-w-0 flex-1 rounded-lg"
+            />
+          ))}
+      </div>
+    </GlassCard>
+  );
+}
 
 export default function VerifyOtpPage() {
   return (
-    <Suspense
-      fallback={
-        <GlassCard variant="solid" className="p-8">
-          <Skeleton className="h-7 w-48" />
-          <Skeleton className="mt-2 h-4 w-64" />
-          <div className="mt-8 flex justify-center gap-2">
-            {Array(OTP_LENGTH)
-              .fill(0)
-              .map((_, i) => (
-                <Skeleton key={i} className="h-14 w-12 rounded-xl" />
-              ))}
-          </div>
-        </GlassCard>
-      }
-    >
+    <Suspense fallback={<OtpSkeleton />}>
       <VerifyOtpContent />
     </Suspense>
   );
@@ -106,6 +120,7 @@ function VerifyOtpContent() {
 
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(""));
   const [cooldown, setCooldown] = useState(RESEND_COOLDOWN);
+  const [codeError, setCodeError] = useState<string | null>(null);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   // Two layered defenses against double-submitting the same OTP:
   //   1. `submitting`: a synchronous in-flight flag. useMutation's
@@ -161,6 +176,12 @@ function VerifyOtpContent() {
     const timer = setInterval(() => setCooldown((c) => c - 1), 1000);
     return () => clearInterval(timer);
   }, [cooldown]);
+
+  // The boxes are disabled while the check runs, so focus can only
+  // return to the first box once it has finished.
+  useEffect(() => {
+    if (codeError && !verifying) inputRefs.current[0]?.focus();
+  }, [codeError, verifying]);
 
   const handleVerify = useCallback(
     async (code: string) => {
@@ -258,11 +279,12 @@ function VerifyOtpContent() {
           }
         }
       } catch (error) {
-        const message =
-          error instanceof Error ? error.message : "Verification failed";
-        toast.error(message);
+        setCodeError(
+          CombinedGraphQLErrors.is(error)
+            ? extractErrorMessage(error, CODE_MISMATCH)
+            : CHECK_FAILED
+        );
         setDigits(Array(OTP_LENGTH).fill(""));
-        inputRefs.current[0]?.focus();
         // Deliberately do NOT reset `lastSubmittedCode` here. The catch
         // block runs from an error response, but the auto-submit-on-6-
         // digits handler can still re-fire moments later with the same
@@ -286,7 +308,7 @@ function VerifyOtpContent() {
       const { data } = await restoreAccount();
       const result = data as RestoreAccountData | undefined;
       if (!result?.restoreAccount) {
-        toast.error("Could not restore your account. Try again.");
+        toast.error(RESTORE_FAILED);
         return;
       }
       const { user } = result.restoreAccount;
@@ -312,9 +334,7 @@ function VerifyOtpContent() {
         router.push(safeNext(rawNext));
       }
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Could not restore account";
-      toast.error(message);
+      toast.error(serverErrorMessage(error, RESTORE_FAILED));
     }
   }, [restoreAccount, setUser, router]);
 
@@ -338,6 +358,7 @@ function VerifyOtpContent() {
 
   const handleChange = (index: number, value: string) => {
     if (!/^\d*$/.test(value)) return;
+    setCodeError(null);
 
     const newDigits = [...digits];
 
@@ -390,7 +411,7 @@ function VerifyOtpContent() {
           setDigits(Array(OTP_LENGTH).fill(""));
           inputRefs.current[0]?.focus();
         } else {
-          toast.error(result?.requestEmailOtp.message || "Failed to resend");
+          toast.error(result?.requestEmailOtp.message || RESEND_FAILED);
         }
       } else {
         const { data } = await requestOtp({ variables: { phone: handle } });
@@ -401,13 +422,11 @@ function VerifyOtpContent() {
           setDigits(Array(OTP_LENGTH).fill(""));
           inputRefs.current[0]?.focus();
         } else {
-          toast.error(result?.requestOtp.message || "Failed to resend");
+          toast.error(result?.requestOtp.message || RESEND_FAILED);
         }
       }
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Failed to resend";
-      toast.error(message);
+      toast.error(serverErrorMessage(error, RESEND_FAILED));
     }
   };
 
@@ -418,33 +437,16 @@ function VerifyOtpContent() {
     channel === "email" ? maskEmail(handle) : maskPhone(handle);
 
   if (guestLoading || !isGuest) {
-    return (
-      <GlassCard variant="solid" className="p-8">
-        <Skeleton className="h-7 w-48" />
-        <Skeleton className="mt-2 h-4 w-64" />
-        <div className="mt-8 flex justify-center gap-2">
-          {Array(OTP_LENGTH)
-            .fill(0)
-            .map((_, i) => (
-              <Skeleton key={i} className="h-14 w-12 rounded-xl" />
-            ))}
-        </div>
-      </GlassCard>
-    );
+    return <OtpSkeleton />;
   }
 
-  const cooldownPct = Math.max(
-    0,
-    Math.min(100, ((RESEND_COOLDOWN - cooldown) / RESEND_COOLDOWN) * 100)
-  );
-
   return (
-    <GlassCard variant="solid" className="p-8">
+    <GlassCard variant="solid" className="p-6 sm:p-8">
       <header className="mb-7">
-        <h1 className="text-display text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
+        <h1 className="text-display text-h2 leading-tight font-semibold tracking-tight">
           {channel === "email" ? "Check your email." : "Check your phone."}
         </h1>
-        <p className="text-muted-foreground mt-1.5 text-sm">
+        <p className="text-muted-foreground text-p1 mt-1.5">
           We sent a 6-digit code to{" "}
           <span className="text-foreground font-medium tabular-nums">
             {maskedHandle}
@@ -453,13 +455,14 @@ function VerifyOtpContent() {
       </header>
 
       <div
-        className="flex justify-center gap-2 sm:gap-3"
+        role="group"
         aria-label="One-time code"
+        className="flex justify-center gap-1.5 sm:gap-3"
       >
         {/* CSS transform-only entrance (no opacity, no motion/react) so an
             OTP box can't be an opacity:0 LCP candidate (PERF-01). */}
         {digits.map((digit, index) => (
-          <div key={index} className="anim-slide-up">
+          <div key={index} className="anim-slide-up max-w-14 min-w-0 flex-1">
             <input
               ref={(el) => {
                 inputRefs.current[index] = el;
@@ -472,20 +475,33 @@ function VerifyOtpContent() {
               onChange={(e) => handleChange(index, e.target.value)}
               onKeyDown={(e) => handleKeyDown(index, e)}
               className={cn(
-                "bg-background/60 h-14 w-11 rounded-xl border-2 text-center text-xl font-semibold tabular-nums transition-all duration-200",
-                "focus:border-copper outline-none focus:scale-105 focus:shadow-(--shadow-glow)",
-                digit
-                  ? "border-foreground/40 text-foreground"
-                  : "border-border text-muted-foreground",
-                "sm:h-16 sm:w-12 sm:text-2xl"
+                "bg-background text-foreground text-h3 h-13 w-full rounded-lg border text-center font-mono tabular-nums transition-colors outline-none",
+                "focus-visible:border-ring focus-visible:ring-ring/30 focus-visible:ring-2",
+                codeError
+                  ? "border-destructive"
+                  : digit
+                    ? "border-foreground/40"
+                    : "border-input"
               )}
               autoFocus={index === 0}
               disabled={verifying}
               aria-label={`Digit ${index + 1} of ${OTP_LENGTH}`}
+              aria-invalid={codeError ? true : undefined}
+              aria-describedby={codeError ? "otp-error" : undefined}
             />
           </div>
         ))}
       </div>
+
+      {codeError && (
+        <p
+          id="otp-error"
+          role="alert"
+          className="text-p2 text-destructive mt-3 text-center"
+        >
+          {codeError}
+        </p>
+      )}
 
       {verifying && (
         <div className="mt-6 flex justify-center">
@@ -493,48 +509,25 @@ function VerifyOtpContent() {
         </div>
       )}
 
-      {/* Cooldown: visible thread-like progress bar that drains as time passes.
-          When it reaches zero the resend button takes its place. */}
-      <div className="mt-7 text-center">
-        {cooldown > 0 ? (
-          <div className="space-y-2.5">
-            <p className="text-muted-foreground text-xs">
-              Resend code in{" "}
-              <span className="text-foreground font-semibold tabular-nums">
-                {cooldown}s
-              </span>
-            </p>
-            <div
-              className="bg-border mx-auto h-0.5 w-32 overflow-hidden rounded-full"
-              aria-hidden
-            >
-              <div
-                className="bg-copper h-full transition-[width] duration-1000 ease-linear"
-                style={{ width: `${cooldownPct}%` }}
-              />
-            </div>
-          </div>
-        ) : (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleResend}
-            loading={resending}
-            loadingLabel="Sending..."
-            className="gap-1.5"
-          >
-            <RotateCw className="h-3.5 w-3.5" aria-hidden />
-            Resend code
-          </Button>
-        )}
+      <div className="mt-6 text-center">
+        <Button
+          variant="link"
+          className="text-p1 min-h-11 tabular-nums"
+          onClick={handleResend}
+          disabled={cooldown > 0}
+          loading={resending}
+          loadingLabel="Sending..."
+        >
+          {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
+        </Button>
       </div>
 
       <Button
         variant="ghost"
-        className="text-muted-foreground mt-3 w-full gap-1.5"
+        className="text-muted-foreground text-p1 mt-2 min-h-11 w-full"
         onClick={() => router.back()}
       >
-        <ArrowLeft className="h-4 w-4" aria-hidden />
+        <ArrowLeft aria-hidden />
         {channel === "email"
           ? "Use a different email"
           : "Use a different number"}
@@ -551,10 +544,10 @@ function VerifyOtpContent() {
             <div className="bg-copper/15 text-copper ring-copper/30 mb-3 inline-flex size-10 items-center justify-center rounded-xl ring-1">
               <Clock className="h-5 w-5" aria-hidden />
             </div>
-            <DialogTitle className="text-display text-2xl font-semibold tracking-tight">
+            <DialogTitle className="text-display text-h3 font-semibold tracking-tight">
               Restore your Nidlo account?
             </DialogTitle>
-            <DialogDescription className="text-sm leading-relaxed">
+            <DialogDescription className="text-p1 leading-relaxed">
               You deactivated this account, but we have been keeping it for you.
               There{" "}
               {pendingRestore?.daysRemaining === 1
@@ -576,7 +569,6 @@ function VerifyOtpContent() {
               Not now
             </Button>
             <Button
-              variant="luxe-outline"
               size="lg"
               onClick={handleConfirmRestore}
               loading={restoring}
