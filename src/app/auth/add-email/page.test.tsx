@@ -5,7 +5,12 @@ const replaceSpy = vi.fn();
 const setUserSpy = vi.fn();
 const logoutSpy = vi.fn();
 let guard = {
-  user: { id: "u1", phone: "+233241234567", emailVerifiedAt: null, isOnboarded: true } as Record<string, unknown> | null,
+  user: {
+    id: "u1",
+    phone: "+233241234567",
+    emailVerifiedAt: null,
+    isOnboarded: true,
+  } as Record<string, unknown> | null,
   isLoading: false,
 };
 
@@ -30,7 +35,12 @@ vi.mock("@/components/shared/verified-contact-field", () => ({
   VerifiedContactField: ({
     onVerified,
   }: {
-    onVerified: (c: { email: string; emailVerifiedAt: string; phone: string; phoneVerifiedAt: null }) => void;
+    onVerified: (c: {
+      email: string;
+      emailVerifiedAt: string;
+      phone: string;
+      phoneVerifiedAt: null;
+    }) => void;
   }) => (
     <button
       type="button"
@@ -56,7 +66,12 @@ beforeEach(() => {
   logoutSpy.mockReset();
   sessionStorage.clear();
   guard = {
-    user: { id: "u1", phone: "+233241234567", emailVerifiedAt: null, isOnboarded: true },
+    user: {
+      id: "u1",
+      phone: "+233241234567",
+      emailVerifiedAt: null,
+      isOnboarded: true,
+    },
     isLoading: false,
   };
 });
@@ -64,8 +79,12 @@ beforeEach(() => {
 describe("AddEmailPage", () => {
   it("asks for an email and offers only sign out besides", () => {
     render(<AddEmailPage />);
-    expect(screen.getByRole("heading", { name: /add your email/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /sign out/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /add your email/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /sign out/i })
+    ).toBeInTheDocument();
   });
 
   it("continues to the saved destination once the email is verified", () => {
@@ -75,7 +94,10 @@ describe("AddEmailPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /verify email/i }));
 
     expect(setUserSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ email: "ama@example.com", emailVerifiedAt: "2026-12-12T10:00:00Z" })
+      expect.objectContaining({
+        email: "ama@example.com",
+        emailVerifiedAt: "2026-12-12T10:00:00Z",
+      })
     );
     expect(replaceSpy).toHaveBeenCalledWith("/orders/abc");
   });

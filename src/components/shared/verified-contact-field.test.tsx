@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { CombinedGraphQLErrors } from "@apollo/client/errors";
 
 const requestSpy = vi.fn();
 const confirmSpy = vi.fn();
@@ -34,6 +35,17 @@ beforeEach(() => {
   toastError.mockReset();
   toastSuccess.mockReset();
 });
+
+function renderEmailField(onVerified = vi.fn()) {
+  return render(
+    <VerifiedContactField
+      channel="EMAIL"
+      current={null}
+      label="Email"
+      onVerified={onVerified}
+    />
+  );
+}
 
 describe("<VerifiedContactField />", () => {
   it("saves a new email only after the emailed code is confirmed", async () => {
@@ -88,34 +100,60 @@ describe("<VerifiedContactField />", () => {
     );
   });
 
-  it("shows the server's message and keeps the account unchanged on a wrong code", async () => {
+  it("shows the server's message under the code input and keeps the account unchanged on a wrong code", async () => {
     const onVerified = vi.fn();
     requestSpy.mockResolvedValue({
       data: { requestContactChange: { success: true, message: "Code sent." } },
     });
-    confirmSpy.mockRejectedValue(new Error("Invalid code."));
-
-    render(
-      <VerifiedContactField
-        channel="EMAIL"
-        current={null}
-        label="Email"
-        onVerified={onVerified}
-      />
+    confirmSpy.mockRejectedValue(
+      new CombinedGraphQLErrors({ errors: [{ message: "Invalid code." }] })
     );
+
+    renderEmailField(onVerified);
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "ama@example.com" },
     });
     fireEvent.click(screen.getByRole("button", { name: /send code/i }));
-    await screen.findByLabelText(/enter the code/i);
-    fireEvent.change(screen.getByLabelText(/enter the code/i), {
-      target: { value: "000000" },
-    });
+    const codeInput = await screen.findByLabelText(/enter the code/i);
+    fireEvent.change(codeInput, { target: { value: "000000" } });
     fireEvent.click(screen.getByRole("button", { name: /verify/i }));
 
-    await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith("Invalid code.")
-    );
+    expect(await screen.findByText("Invalid code.")).toBeInTheDocument();
+    expect(codeInput).toHaveAttribute("aria-invalid", "true");
+    expect(codeInput).toHaveFocus();
+    expect(toastError).not.toHaveBeenCalled();
     expect(onVerified).not.toHaveBeenCalled();
+  });
+
+  it("flags an invalid email without sending a code, and clears it on typing", () => {
+    renderEmailField();
+    const input = screen.getByLabelText("Email");
+
+    fireEvent.change(input, { target: { value: "ama@" } });
+    fireEvent.click(screen.getByRole("button", { name: /send code/i }));
+
+    expect(screen.getByText("Enter a valid email")).toBeInTheDocument();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveFocus();
+    expect(requestSpy).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: "ama@example.com" } });
+    expect(screen.queryByText("Enter a valid email")).not.toBeInTheDocument();
+    expect(input).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("shows a friendly message when sending the code fails on the network", async () => {
+    requestSpy.mockRejectedValue(new TypeError("fetch failed"));
+
+    renderEmailField();
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "ama@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /send code/i }));
+
+    expect(
+      await screen.findByText("Couldn't send a code. Try again.")
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/fetch failed/)).not.toBeInTheDocument();
   });
 });

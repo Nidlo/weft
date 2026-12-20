@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation } from "@apollo/client/react";
 import { CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
@@ -13,9 +13,13 @@ import {
   CONFIRM_CONTACT_CHANGE,
   REQUEST_CONTACT_CHANGE,
 } from "@/lib/graphql/mutations/profile";
-import { extractErrorMessage } from "@/lib/graphql/error-code";
+import { serverErrorMessage } from "@/lib/graphql/error-code";
 
 export type ContactChannel = "PHONE" | "EMAIL";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const SEND_FAILED = "Couldn't send a code. Try again.";
+const VERIFY_FAILED = "Couldn't verify the code. Try again.";
 
 export interface VerifiedContact {
   phone: string | null;
@@ -48,6 +52,10 @@ export function VerifiedContactField({
   const [value, setValue] = useState("");
   const [code, setCode] = useState("");
   const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const valueRef = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
   const [requestChange, { loading: sending }] = useMutation(
     REQUEST_CONTACT_CHANGE
   );
@@ -55,11 +63,24 @@ export function VerifiedContactField({
     CONFIRM_CONTACT_CHANGE
   );
   const inputId = channel === "PHONE" ? "verify-phone" : "verify-email";
+  const sendErrorId = `${inputId}-error`;
+  const codeId = `${inputId}-code`;
+  const codeErrorId = `${codeId}-error`;
+
+  const failSend = (message: string) => {
+    setSendError(message);
+    valueRef.current?.focus();
+  };
 
   const sendCode = async () => {
+    const trimmed = value.trim();
+    if (channel === "EMAIL" && !EMAIL_PATTERN.test(trimmed)) {
+      failSend("Enter a valid email");
+      return;
+    }
     try {
       const { data } = await requestChange({
-        variables: { channel, value: value.trim() },
+        variables: { channel, value: trimmed },
       });
       const result = (
         data as
@@ -67,14 +88,15 @@ export function VerifiedContactField({
           | undefined
       )?.requestContactChange;
       if (!result?.success) {
-        toast.error(result?.message ?? "We couldn't send a code. Try again.");
+        failSend(result?.message || SEND_FAILED);
         return;
       }
-      setCodeSentTo(value.trim());
+      setCodeSentTo(trimmed);
       setCode("");
+      setCodeError(null);
       toast.success(result.message);
     } catch (error) {
-      toast.error(extractErrorMessage(error));
+      failSend(serverErrorMessage(error, SEND_FAILED));
     }
   };
 
@@ -96,85 +118,122 @@ export function VerifiedContactField({
         );
       }
     } catch (error) {
-      toast.error(extractErrorMessage(error));
+      setCodeError(serverErrorMessage(error, VERIFY_FAILED));
+      codeRef.current?.focus();
     }
   };
 
   return (
     <div className="space-y-2">
-      <Label htmlFor={inputId} className="text-sm">
+      <Label htmlFor={inputId} className="text-p1">
         {label}
       </Label>
       {current && (
-        <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
-          <CheckCircle2 className="text-copper h-4 w-4" aria-hidden />
+        <p className="text-muted-foreground text-p1 flex items-center gap-1.5">
+          <CheckCircle2 className="text-copper size-4" aria-hidden />
           {current}
         </p>
       )}
       {codeSentTo === null ? (
-        <div className="flex gap-2">
-          <div className="flex-1">
-            {channel === "PHONE" ? (
-              <CountryPhoneInput
-                id={inputId}
-                value={value}
-                onChange={setValue}
-              />
-            ) : (
-              <Input
-                id={inputId}
-                type="email"
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                placeholder="you@example.com"
-                autoComplete="email"
-                className="h-11"
-              />
-            )}
+        <>
+          <div className="flex gap-2">
+            <div className="min-w-0 flex-1">
+              {channel === "PHONE" ? (
+                <CountryPhoneInput
+                  id={inputId}
+                  value={value}
+                  onChange={(next) => {
+                    setValue(next);
+                    setSendError(null);
+                  }}
+                />
+              ) : (
+                <Input
+                  ref={valueRef}
+                  id={inputId}
+                  type="email"
+                  inputMode="email"
+                  value={value}
+                  onChange={(e) => {
+                    setValue(e.target.value);
+                    setSendError(null);
+                  }}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  aria-invalid={sendError ? true : undefined}
+                  aria-describedby={sendError ? sendErrorId : undefined}
+                  className="text-p3 md:text-p3 h-11"
+                />
+              )}
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11"
+              onClick={sendCode}
+              disabled={value.trim() === ""}
+              loading={sending}
+              loadingLabel="Sending..."
+            >
+              {current ? "Change" : "Send code"}
+            </Button>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11"
-            onClick={sendCode}
-            disabled={sending || value.trim() === ""}
-          >
-            {sending ? "Sending..." : current ? "Change" : "Send code"}
-          </Button>
-        </div>
+          {sendError && (
+            <p id={sendErrorId} className="text-p2 text-destructive">
+              {sendError}
+            </p>
+          )}
+        </>
       ) : (
         <div className="space-y-2">
-          <Label htmlFor={`${inputId}-code`} className="text-sm">
+          <Label htmlFor={codeId} className="text-p1">
             Enter the code sent to {codeSentTo}
           </Label>
           <div className="flex gap-2">
             <Input
-              id={`${inputId}-code`}
+              ref={codeRef}
+              id={codeId}
               inputMode="numeric"
               autoComplete="one-time-code"
               value={code}
-              onChange={(e) => setCode(e.target.value)}
-              className="h-11 flex-1"
+              onChange={(e) => {
+                setCode(e.target.value);
+                setCodeError(null);
+              }}
+              aria-invalid={codeError ? true : undefined}
+              aria-describedby={codeError ? codeErrorId : undefined}
+              className="text-p3 md:text-p3 h-11 flex-1 tabular-nums"
             />
             <Button
               type="button"
               className="h-11"
               onClick={verify}
-              disabled={confirming || code.trim() === ""}
+              disabled={code.trim() === ""}
+              loading={confirming}
+              loadingLabel="Verifying..."
             >
-              {confirming ? "Verifying..." : "Verify"}
+              Verify
             </Button>
           </div>
-          <button
+          {codeError && (
+            <p id={codeErrorId} className="text-p2 text-destructive">
+              {codeError}
+            </p>
+          )}
+          <Button
             type="button"
-            className="text-muted-foreground text-xs underline"
-            onClick={() => setCodeSentTo(null)}
+            variant="link"
+            className="text-p2 text-muted-foreground h-auto min-h-11 px-0"
+            onClick={() => {
+              setCodeSentTo(null);
+              setCodeError(null);
+            }}
           >
             Use a different {channel === "PHONE" ? "number" : "email"}
-          </button>
+          </Button>
         </div>
       )}
-      {hint && <p className="text-muted-foreground text-xs">{hint}</p>}
+      {hint && <p className="text-muted-foreground text-p2">{hint}</p>}
     </div>
   );
 }

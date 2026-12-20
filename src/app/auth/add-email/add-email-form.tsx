@@ -28,10 +28,10 @@ export function AddEmailForm() {
 
   const heading = (
     <header className="mb-7">
-      <h1 className="text-display text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
+      <h1 className="text-display text-h2 leading-tight font-semibold tracking-tight">
         Add your email
       </h1>
-      <p className="text-muted-foreground mt-1.5 text-sm">
+      <p className="text-muted-foreground text-p1 mt-1.5">
         Phone sign-in is going away. Add an email so you can keep signing in
         with a code, Google or Apple.
       </p>
@@ -53,16 +53,18 @@ export function AddEmailForm() {
 
   if (isLoading || !user) {
     return (
-      <GlassCard variant="solid" className="p-8">
+      <GlassCard variant="solid" className="p-6 sm:p-8">
         {heading}
-        <Skeleton className="h-12 w-full" />
-        <Skeleton className="mt-3 h-12 w-full" />
+        <Skeleton className="h-5 w-28" />
+        <Skeleton className="mt-2 h-11 w-full rounded-lg" />
+        <Skeleton className="mt-2 h-4 w-64 max-w-full" />
+        <Skeleton className="mt-6 h-13 w-full rounded-lg" />
       </GlassCard>
     );
   }
 
   return (
-    <GlassCard variant="solid" className="p-8">
+    <GlassCard variant="solid" className="p-6 sm:p-8">
       {heading}
 
       <VerifiedContactField
@@ -76,7 +78,8 @@ export function AddEmailForm() {
       <Button
         type="button"
         variant="ghost"
-        className="mt-6 w-full"
+        size="lg"
+        className="text-muted-foreground mt-6 w-full"
         loading={signingOut}
         loadingLabel="Signing out..."
         onClick={() => void logout()}
