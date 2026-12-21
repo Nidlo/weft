@@ -56,11 +56,12 @@ const STEPS = [
 function BlueprintLoading() {
   return (
     <AppShell>
-      <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
-        <Skeleton className="mx-auto mb-3 h-3 w-48" />
-        <Skeleton className="mx-auto mb-6 h-10 w-72" />
-        <Skeleton className="mx-auto mb-8 h-2 w-full" />
-        <Skeleton className="h-125 w-full rounded-2xl" />
+      <div className="mx-auto max-w-3xl px-4 py-8 sm:py-12">
+        <Skeleton className="mx-auto h-4 w-40" />
+        <Skeleton className="mx-auto mt-2 h-10 w-72 max-w-full" />
+        <Skeleton className="mx-auto mt-2 h-5 w-48" />
+        <Skeleton className="mt-8 h-8 w-full rounded-full" />
+        <Skeleton className="mt-8 h-125 w-full rounded-xl" />
       </div>
     </AppShell>
   );
@@ -390,10 +391,10 @@ function BlueprintWizard() {
     return (
       <AppShell>
         <GlassCard variant="solid" className="mx-auto max-w-md p-8 text-center">
-          <h1 className="text-lg font-semibold">
+          <h1 className="text-display text-h3 font-semibold tracking-tight">
             We couldn&apos;t load this designer
           </h1>
-          <p className="text-muted-foreground mt-2 text-sm">
+          <p className="text-muted-foreground text-p1 mt-2">
             Check the link, or find the designer again from search.
           </p>
           <Button className="mt-5" onClick={() => router.push("/search")}>
@@ -431,46 +432,50 @@ function BlueprintWizard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <OnboardingShell
-        eyebrow={reviseDraftId ? "Revise draft" : "Custom order"}
-        title={
-          reviseDraftId ? "Revise this blueprint." : "Build your blueprint."
-        }
-        steps={STEPS}
-        step={step}
-        onBack={handleBack}
-        onNext={handleNext}
-        onComplete={reviseDraftId ? handleReviseDraft : handleSubmit}
-        // Tapping a completed node jumps back to it (review-and-revise
-        // is common when building a blueprint). Guarded to earlier steps
-        // only - forward skipping stays blocked by canProceed/Next.
-        onStepSelect={(i) => {
-          if (i < step) setStep(i);
-        }}
-        canProceed={canProceed()}
-        saving={reviseDraftId ? revising : submitting}
-        completeLabel={reviseDraftId ? "Send revision" : "Confirm & submit"}
-        tourPrefix="newOrder"
-      >
-        {step === 0 && <StepGarment />}
-        {step === 1 && <StepDesign />}
-        {step === 2 && <StepReferenceImages />}
-        {step === 3 && <StepFabric />}
-        {step === 4 && <StepMeasurements clientId={pitchClientId} />}
-        {step === 5 && <StepBudget />}
-        {step === 6 && (
-          <StepReview
-            onEditStep={setStep}
-            // No "Save as draft" secondary action in revise mode - the
-            // primary CTA already submits the edit as a revision.
-            onSaveAsDraft={reviseDraftId ? undefined : handleSaveAsDraft}
-            savingDraft={savingDraft}
-            draftCtaLabel={
-              pitchClientId ? "Send as a pitch draft" : "Save as draft instead"
-            }
-          />
-        )}
-      </OnboardingShell>
+      <div className="[--wizard-bar-bottom:calc(4rem+env(safe-area-inset-bottom))] md:[--wizard-bar-bottom:0px]">
+        <OnboardingShell
+          eyebrow={reviseDraftId ? "Revise draft" : "Custom order"}
+          title={
+            reviseDraftId ? "Revise this blueprint." : "Build your blueprint."
+          }
+          steps={STEPS}
+          step={step}
+          onBack={handleBack}
+          onNext={handleNext}
+          onComplete={reviseDraftId ? handleReviseDraft : handleSubmit}
+          // Tapping a completed node jumps back to it (review-and-revise
+          // is common when building a blueprint). Guarded to earlier steps
+          // only - forward skipping stays blocked by canProceed/Next.
+          onStepSelect={(i) => {
+            if (i < step) setStep(i);
+          }}
+          canProceed={canProceed()}
+          saving={reviseDraftId ? revising : submitting}
+          completeLabel={reviseDraftId ? "Send revision" : "Confirm & submit"}
+          tourPrefix="newOrder"
+        >
+          {step === 0 && <StepGarment />}
+          {step === 1 && <StepDesign />}
+          {step === 2 && <StepReferenceImages />}
+          {step === 3 && <StepFabric />}
+          {step === 4 && <StepMeasurements clientId={pitchClientId} />}
+          {step === 5 && <StepBudget />}
+          {step === 6 && (
+            <StepReview
+              onEditStep={setStep}
+              // No "Save as draft" secondary action in revise mode - the
+              // primary CTA already submits the edit as a revision.
+              onSaveAsDraft={reviseDraftId ? undefined : handleSaveAsDraft}
+              savingDraft={savingDraft}
+              draftCtaLabel={
+                pitchClientId
+                  ? "Send as a pitch draft"
+                  : "Save as draft instead"
+              }
+            />
+          )}
+        </OnboardingShell>
+      </div>
     </AppShell>
   );
 }
@@ -484,13 +489,13 @@ function DesignerClientPicker() {
     <AppShell>
       <div className="mx-auto max-w-2xl space-y-6 px-4 py-8">
         <header>
-          <p className="text-muted-foreground text-xs tracking-wide uppercase">
+          <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
             Pitch a design
           </p>
-          <h1 className="mt-1 text-2xl font-semibold">
+          <h1 className="text-display text-h1 mt-2 leading-tight font-semibold tracking-tight">
             Who are you designing this for?
           </h1>
-          <p className="text-muted-foreground mt-2 text-sm">
+          <p className="text-muted-foreground text-p1 mt-2">
             Pick the client you want to pitch to. The blueprint you build will
             be shared with them as a draft they can revise or accept.
           </p>
@@ -498,6 +503,7 @@ function DesignerClientPicker() {
 
         <GlassCard className="space-y-3 p-5">
           <Input
+            aria-label="Search clients"
             placeholder="Search a client by name or phone"
             value={q}
             onChange={(e) => {
@@ -506,24 +512,26 @@ function DesignerClientPicker() {
             }}
             autoFocus
           />
-          {loading && q.length >= 2 && (
-            <p className="text-muted-foreground text-xs">Searching...</p>
-          )}
-          {!loading && q.length >= 2 && results.length === 0 && (
-            <p className="text-muted-foreground text-xs">
-              No matches. Try a different name or phone.
-            </p>
-          )}
+          <div aria-live="polite">
+            {loading && q.length >= 2 && (
+              <p className="text-muted-foreground text-p2">Searching...</p>
+            )}
+            {!loading && q.length >= 2 && results.length === 0 && (
+              <p className="text-muted-foreground text-p2">
+                No matches. Try a different name or phone.
+              </p>
+            )}
+          </div>
           <ul className="divide-y">
             {results.map((c) => (
               <li key={c.id}>
                 <button
                   type="button"
-                  className="hover:bg-muted/50 flex w-full items-center justify-between rounded-md px-2 py-3 text-left text-sm"
+                  className="hover:bg-muted/50 focus-visible:ring-ring focus-visible:ring-offset-background text-p1 flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                   onClick={() => router.push(`/blueprint?pitchClient=${c.id}`)}
                 >
                   <span>{c.fullName ?? c.phone ?? "Client"}</span>
-                  <span className="text-muted-foreground text-xs">
+                  <span className="text-muted-foreground text-p2 shrink-0">
                     Start a pitch
                   </span>
                 </button>

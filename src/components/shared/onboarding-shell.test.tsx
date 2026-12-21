@@ -39,6 +39,15 @@ describe("OnboardingShell", () => {
     expect(screen.getByRole("button", { name: /continue/i })).toBeDisabled();
   });
 
+  it("keeps Outline Back and Primary Continue in a sticky footer", () => {
+    renderShell({ step: 1 });
+    const back = screen.getByRole("button", { name: /back/i });
+    const next = screen.getByRole("button", { name: /continue/i });
+    expect(back).toHaveAttribute("data-variant", "outline");
+    expect(next).toHaveAttribute("data-variant", "default");
+    expect(back.parentElement).toHaveClass("sticky");
+  });
+
   it("calls onNext when Continue is clicked and canProceed is true", () => {
     const { props } = renderShell({ step: 1, canProceed: true });
     fireEvent.click(screen.getByRole("button", { name: /continue/i }));

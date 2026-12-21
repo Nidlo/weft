@@ -200,6 +200,9 @@ describe("BlueprintPage", () => {
         name: /who are you designing this for/i,
       })
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("textbox", { name: "Search clients" })
+    ).toBeInTheDocument();
     expect(screen.queryByTestId("step-garment")).not.toBeInTheDocument();
   });
 

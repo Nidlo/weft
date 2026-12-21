@@ -113,14 +113,14 @@ export function OnboardingShell({
           </AnimatePresence>
         </div>
 
-        <div className="border-border/60 mt-8 flex flex-wrap items-center gap-x-2 gap-y-3 border-t pt-6">
+        <div className="border-border/60 bg-card sticky bottom-[var(--wizard-bar-bottom,0px)] z-10 -mx-6 mt-8 -mb-6 flex flex-wrap items-center gap-x-2 gap-y-3 rounded-b-xl border-t px-6 py-6 sm:-mx-8 sm:-mb-8 sm:px-8">
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="lg"
             onClick={onBack}
             disabled={isFirstStep || saving}
-            className="text-muted-foreground hover:text-foreground mr-auto gap-1.5"
+            className="mr-auto gap-1.5"
           >
             <ArrowLeft className="size-4" aria-hidden />
             Back
@@ -258,7 +258,7 @@ function StepIndicator({ steps, step, onStepSelect }: StepIndicatorProps) {
                   type="button"
                   onClick={() => onStepSelect(i)}
                   aria-label={`Go back to step ${i + 1}: ${label}`}
-                  className="focus-visible:ring-copper rounded-full focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                  className="focus-visible:ring-ring focus-visible:ring-offset-background rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                 >
                   {node}
                 </button>
