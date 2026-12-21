@@ -251,4 +251,23 @@ describe("<DesignerEarningsPanel />", () => {
     const link = screen.getByRole("link", { name: /full report/i });
     expect(link).toHaveAttribute("href", "/earnings");
   });
+
+  it("offers a retry instead of the empty state when the query fails", () => {
+    const refetch = vi.fn();
+    useDesignerEarningsDashboardSpy.mockReturnValue({
+      dashboard: null,
+      loading: false,
+      error: new Error("Network down"),
+      refetch,
+    });
+
+    render(<DesignerEarningsPanel />);
+    expect(
+      screen.getByText("Couldn't load your earnings.")
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/no earnings data yet/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/network down/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
 });

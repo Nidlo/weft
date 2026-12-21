@@ -13,18 +13,18 @@ export function DashboardSkeleton() {
     <AppShell>
       <div className="space-y-12">
         <div>
-          <Skeleton className="h-3 w-32" />
-          <Skeleton className="mt-3 h-10 w-72" />
-          <Skeleton className="mt-3 h-5 w-96" />
+          <Skeleton className="h-4 w-32" />
+          <h1 className="text-display text-h1 mt-2">Your dashboard</h1>
+          <Skeleton className="mt-2 h-5 w-full max-w-96" />
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Skeleton className="h-28 rounded-2xl" />
-          <Skeleton className="h-28 rounded-2xl" />
-          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-38 rounded-xl" />
+          <Skeleton className="h-38 rounded-xl" />
+          <Skeleton className="h-38 rounded-xl" />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Skeleton className="h-28 rounded-2xl" />
-          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-28 rounded-xl" />
+          <Skeleton className="h-28 rounded-xl" />
         </div>
       </div>
     </AppShell>
