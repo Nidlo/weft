@@ -82,13 +82,13 @@ export function OnboardingShell({
         data-tour-id={tourPrefix ? `${tourPrefix}.header` : undefined}
         className="mb-8 text-center"
       >
-        <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+        <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
           {eyebrow}
         </p>
-        <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+        <h1 className="text-display text-h1 mt-2 leading-tight font-semibold tracking-tight">
           {title}
         </h1>
-        <p className="text-muted-foreground mt-2 text-sm">
+        <p className="text-muted-foreground text-p1 mt-2">
           Step {step + 1} of {steps.length} ·{" "}
           <span className="text-foreground font-medium">{steps[step]}</span>
         </p>
@@ -122,7 +122,7 @@ export function OnboardingShell({
             disabled={isFirstStep || saving}
             className="text-muted-foreground hover:text-foreground gap-1.5"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden />
+            <ArrowLeft className="size-4" aria-hidden />
             Back
           </Button>
 
@@ -141,7 +141,6 @@ export function OnboardingShell({
             {isLastStep ? (
               <Button
                 type="button"
-                variant="luxe"
                 size="lg"
                 onClick={onComplete}
                 disabled={!canProceed}
@@ -150,12 +149,11 @@ export function OnboardingShell({
                 className="gap-1.5"
               >
                 {completeLabel}
-                <Check className="h-4 w-4" aria-hidden />
+                <Check className="size-4" aria-hidden />
               </Button>
             ) : (
               <Button
                 type="button"
-                variant="luxe"
                 size="lg"
                 onClick={onNext}
                 disabled={!canProceed}
@@ -163,7 +161,7 @@ export function OnboardingShell({
                 className="gap-1.5"
               >
                 Continue
-                <ArrowRight className="h-4 w-4" aria-hidden />
+                <ArrowRight className="size-4" aria-hidden />
               </Button>
             )}
           </div>
@@ -207,7 +205,7 @@ function StepIndicator({ steps, step, onStepSelect }: StepIndicatorProps) {
       />
       {/* Animated copper thread that grows with progress */}
       <motion.div
-        className="bg-copper absolute top-4 left-0 h-px"
+        className="bg-foreground absolute top-4 left-0 h-px"
         initial={false}
         animate={{ width: `${fillPct}%` }}
         transition={
@@ -225,11 +223,12 @@ function StepIndicator({ steps, step, onStepSelect }: StepIndicatorProps) {
 
           const node = (
             <motion.span
+              data-state={state}
               className={cn(
-                "ring-background flex size-8 items-center justify-center rounded-full text-xs font-semibold tabular-nums ring-2",
-                state === "done" && "bg-copper text-background",
+                "ring-background text-p2 flex size-8 items-center justify-center rounded-full font-semibold tabular-nums ring-2",
+                state === "done" && "bg-foreground text-background",
                 state === "active" &&
-                  "bg-foreground text-background shadow-(--shadow-glow)",
+                  "bg-copper text-background shadow-(--shadow-glow)",
                 state === "upcoming" &&
                   "bg-card text-muted-foreground border-border border"
               )}
@@ -242,7 +241,7 @@ function StepIndicator({ steps, step, onStepSelect }: StepIndicatorProps) {
               transition={{ duration: 0.45 }}
             >
               {state === "done" ? (
-                <Check className="h-3.5 w-3.5" aria-hidden />
+                <Check className="size-3.5" aria-hidden />
               ) : (
                 i + 1
               )}
@@ -272,7 +271,7 @@ function StepIndicator({ steps, step, onStepSelect }: StepIndicatorProps) {
                   mobile. */}
               <span
                 className={cn(
-                  "hidden max-w-20 truncate text-center text-[11px] font-medium tracking-[0.12em] uppercase sm:block",
+                  "text-p2 hidden max-w-20 truncate text-center font-medium tracking-[0.12em] uppercase sm:block",
                   state === "active"
                     ? "text-foreground"
                     : "text-muted-foreground"

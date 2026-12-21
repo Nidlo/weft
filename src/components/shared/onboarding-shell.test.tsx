@@ -135,4 +135,18 @@ describe("OnboardingShell", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(7);
     expect(screen.getByText(/step 4 of 7/i)).toBeInTheDocument();
   });
+
+  it("shows done steps in ink, the current step in copper and later steps as upcoming", () => {
+    const { container } = renderShell({ step: 2 });
+    const nodes = [...container.querySelectorAll("[data-state]")];
+
+    expect(nodes.map((n) => n.getAttribute("data-state"))).toEqual([
+      "done",
+      "done",
+      "active",
+      "upcoming",
+    ]);
+    expect(nodes[0]).toHaveClass("bg-foreground");
+    expect(nodes[2]).toHaveClass("bg-copper");
+  });
 });

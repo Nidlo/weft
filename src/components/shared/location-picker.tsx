@@ -221,7 +221,9 @@ export function LocationPicker({
     return (
       <div className={cn("space-y-2", className)}>
         <Label>{label}</Label>
-        <p className="text-destructive text-sm">{mapsError}</p>
+        <p className="text-muted-foreground text-p1">
+          The map couldn&apos;t load. You can add your location later.
+        </p>
       </div>
     );
   }
@@ -242,14 +244,14 @@ export function LocationPicker({
         <Button
           type="button"
           variant="outline"
-          size="sm"
           onClick={detectCurrentLocation}
           disabled={!isLoaded}
           loading={detecting}
           loadingLabel={
             <span className="ml-1 hidden sm:inline">Detecting...</span>
           }
-          className="shrink-0"
+          aria-label="Use my location"
+          className="h-11 shrink-0"
         >
           <svg
             className="size-4"
@@ -257,6 +259,7 @@ export function LocationPicker({
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
+            aria-hidden
           >
             <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Z" />
             <circle cx="12" cy="9" r="2.5" />
@@ -273,14 +276,14 @@ export function LocationPicker({
         >
           {!isLoaded && (
             <div className="bg-muted flex h-full items-center justify-center rounded-lg">
-              <p className="text-muted-foreground text-sm">Loading map...</p>
+              <p className="text-muted-foreground text-p1">Loading map...</p>
             </div>
           )}
         </div>
       )}
 
       {value?.formattedAddress && (
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-p2">
           {value.formattedAddress}
           {value.city && ` - ${value.city}`}
           {value.region && `, ${value.region}`}
