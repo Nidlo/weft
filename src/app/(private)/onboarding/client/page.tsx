@@ -52,10 +52,11 @@ export default function ClientOnboardingPage() {
   if (isLoading || !_hasHydrated || !isAuthenticated || user?.isOnboarded) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-8">
-        <Skeleton className="mx-auto mb-3 h-3 w-48" />
-        <Skeleton className="mx-auto mb-6 h-10 w-72" />
-        <Skeleton className="mx-auto mb-8 h-2 w-full" />
-        <Skeleton className="h-125 w-full rounded-2xl" />
+        <Skeleton className="mx-auto h-4 w-40" />
+        <Skeleton className="mx-auto mt-2 h-10 w-72 max-w-full" />
+        <Skeleton className="mx-auto mt-2 h-5 w-48" />
+        <Skeleton className="mt-8 h-8 w-full rounded-full" />
+        <Skeleton className="mt-8 h-125 w-full rounded-xl" />
       </div>
     );
   }

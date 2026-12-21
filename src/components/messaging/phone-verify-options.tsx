@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
-import { CheckCircle2, Loader2, MessageCircle, Send } from "lucide-react";
+import { CircleCheck, Loader2, MessageCircle, Send } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -233,8 +233,12 @@ function StatusRow({
       <span className="font-medium">{label}</span>
       {value ? (
         <span className="text-muted-foreground flex min-w-0 items-center gap-1.5">
-          <CheckCircle2 className="text-copper h-4 w-4 shrink-0" aria-hidden />
+          <CircleCheck
+            className="text-status-success size-4 shrink-0"
+            aria-hidden
+          />
           <span className="truncate">{value}</span>
+          <span className="sr-only">Verified</span>
         </span>
       ) : (
         <span className="text-muted-foreground">{empty}</span>

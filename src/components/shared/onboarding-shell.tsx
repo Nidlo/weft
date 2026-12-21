@@ -113,58 +113,57 @@ export function OnboardingShell({
           </AnimatePresence>
         </div>
 
-        <div className="border-border/60 mt-8 flex items-center justify-between gap-3 border-t pt-6">
+        <div className="border-border/60 mt-8 flex flex-wrap items-center gap-x-2 gap-y-3 border-t pt-6">
           <Button
             type="button"
             variant="ghost"
             size="lg"
             onClick={onBack}
             disabled={isFirstStep || saving}
-            className="text-muted-foreground hover:text-foreground gap-1.5"
+            className="text-muted-foreground hover:text-foreground mr-auto gap-1.5"
           >
             <ArrowLeft className="size-4" aria-hidden />
             Back
           </Button>
 
-          <div className="flex items-center gap-2">
-            {onSkip && !isLastStep && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="lg"
-                onClick={onSkip}
-                disabled={saving}
-              >
-                {skipLabel}
-              </Button>
-            )}
-            {isLastStep ? (
-              <Button
-                type="button"
-                size="lg"
-                onClick={onComplete}
-                disabled={!canProceed}
-                loading={saving}
-                loadingLabel="Saving..."
-                className="gap-1.5"
-              >
-                {completeLabel}
-                <Check className="size-4" aria-hidden />
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                size="lg"
-                onClick={onNext}
-                disabled={!canProceed}
-                data-tour-id={tourPrefix ? `${tourPrefix}.continue` : undefined}
-                className="gap-1.5"
-              >
-                Continue
-                <ArrowRight className="size-4" aria-hidden />
-              </Button>
-            )}
-          </div>
+          {onSkip && !isLastStep && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="lg"
+              onClick={onSkip}
+              disabled={saving}
+              className="order-last w-full sm:order-none sm:w-auto"
+            >
+              {skipLabel}
+            </Button>
+          )}
+          {isLastStep ? (
+            <Button
+              type="button"
+              size="lg"
+              onClick={onComplete}
+              disabled={!canProceed}
+              loading={saving}
+              loadingLabel="Saving..."
+              className="gap-1.5"
+            >
+              {completeLabel}
+              <Check className="size-4" aria-hidden />
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="lg"
+              onClick={onNext}
+              disabled={!canProceed}
+              data-tour-id={tourPrefix ? `${tourPrefix}.continue` : undefined}
+              className="gap-1.5"
+            >
+              Continue
+              <ArrowRight className="size-4" aria-hidden />
+            </Button>
+          )}
         </div>
       </GlassCard>
     </div>

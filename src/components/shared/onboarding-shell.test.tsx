@@ -149,4 +149,11 @@ describe("OnboardingShell", () => {
     expect(nodes[0]).toHaveClass("bg-foreground");
     expect(nodes[2]).toHaveClass("bg-copper");
   });
+
+  it("moves Skip to its own full-width row on small screens so the footer fits", () => {
+    renderShell({ step: 1, onSkip: vi.fn(), skipLabel: "Skip for now" });
+    const skip = screen.getByRole("button", { name: "Skip for now" });
+    expect(skip).toHaveClass("order-last", "w-full", "sm:w-auto");
+    expect(skip.parentElement).toHaveClass("flex-wrap");
+  });
 });

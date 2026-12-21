@@ -1,15 +1,18 @@
 "use client";
 
+import { useState } from "react";
 import { User } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import { VerifiedContactField } from "@/components/shared/verified-contact-field";
 import { useClientOnboardingStore } from "@/lib/stores/client-onboarding";
 import { useAuthStore } from "@/lib/stores/auth";
+import { nameError } from "../step-basic-info";
 
 export function StepBasicInfo() {
   const { firstName, lastName, setField } = useClientOnboardingStore();
+  const [touched, setTouched] = useState({ firstName: false, lastName: false });
   // Users who signed in with a phone are asked for an optional email
   // here; the phone has its own onboarding step.
   const user = useAuthStore((s) => s.user);
@@ -19,14 +22,14 @@ export function StepBasicInfo() {
   return (
     <div className="space-y-7">
       <div className="flex items-start gap-3">
-        <span className="bg-secondary text-foreground flex size-9 shrink-0 items-center justify-center rounded-xl">
-          <User className="h-4 w-4" aria-hidden />
+        <span className="bg-secondary text-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
+          <User className="size-4" aria-hidden />
         </span>
         <div>
-          <h2 className="text-display text-lg font-semibold tracking-tight">
+          <h2 className="text-display text-h4 font-semibold tracking-tight">
             Tell us about yourself.
           </h2>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="text-muted-foreground text-p1 mt-1">
             Your name personalizes communication with designers - both of you
             see real names on the order.
           </p>
@@ -34,39 +37,36 @@ export function StepBasicInfo() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label
-            htmlFor="firstName"
-            className="flex items-center gap-1 text-sm"
-          >
-            First name{" "}
-            <span className="text-copper" aria-label="required">
-              *
-            </span>
-          </Label>
+        <Field
+          htmlFor="firstName"
+          label="First name"
+          required
+          error={nameError(touched.firstName, firstName)}
+        >
           <Input
-            id="firstName"
             value={firstName}
             onChange={(e) => setField("firstName", e.target.value)}
+            onBlur={() => setTouched((t) => ({ ...t, firstName: true }))}
             placeholder="Ama"
+            autoComplete="given-name"
             className="h-11"
           />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="lastName" className="flex items-center gap-1 text-sm">
-            Last name{" "}
-            <span className="text-copper" aria-label="required">
-              *
-            </span>
-          </Label>
+        </Field>
+        <Field
+          htmlFor="lastName"
+          label="Last name"
+          required
+          error={nameError(touched.lastName, lastName)}
+        >
           <Input
-            id="lastName"
             value={lastName}
             onChange={(e) => setField("lastName", e.target.value)}
+            onBlur={() => setTouched((t) => ({ ...t, lastName: true }))}
             placeholder="Mensah"
+            autoComplete="family-name"
             className="h-11"
           />
-        </div>
+        </Field>
       </div>
 
       {!signedInWithEmail && (

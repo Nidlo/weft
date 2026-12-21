@@ -2,14 +2,12 @@
 
 import { useState } from "react";
 import { useQuery } from "@apollo/client/react";
-import { motion, useReducedMotion } from "motion/react";
 import { Heart, Search, Sparkles } from "lucide-react";
 
 import { GET_FASHION_INTERESTS } from "@/lib/graphql/queries/designer";
 import type { FashionInterestsData } from "@/types/graphql";
 import { useClientOnboardingStore } from "@/lib/stores/client-onboarding";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +17,14 @@ const GENDER_OPTIONS = [
   { value: "both", label: "Both" },
   { value: "children", label: "Children's fashion" },
 ];
+
+export const CHIP = cn(
+  "text-p1 inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 font-medium transition-colors",
+  "focus-visible:ring-ring focus-visible:ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+);
+export const CHIP_ON = "bg-foreground text-background shadow-(--shadow-1)";
+export const CHIP_OFF =
+  "border-border bg-card hover:border-foreground/30 border";
 
 const CATEGORY_LABELS: Record<string, string> = {
   style: "Style",
@@ -32,7 +38,6 @@ export function StepInterests() {
   const { fashionInterests, genderPreference, setField } =
     useClientOnboardingStore();
   const [search, setSearch] = useState("");
-  const reduced = useReducedMotion();
 
   const { data, loading } = useQuery<FashionInterestsData>(
     GET_FASHION_INTERESTS,
@@ -70,14 +75,14 @@ export function StepInterests() {
   return (
     <div className="space-y-7">
       <div className="flex items-start gap-3">
-        <span className="bg-secondary text-foreground flex size-9 shrink-0 items-center justify-center rounded-xl">
-          <Heart className="h-4 w-4" aria-hidden />
+        <span className="bg-secondary text-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
+          <Heart className="size-4" aria-hidden />
         </span>
         <div>
-          <h2 className="text-display text-lg font-semibold tracking-tight">
+          <h2 className="text-display text-h4 font-semibold tracking-tight">
             What styles speak to you?
           </h2>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="text-muted-foreground text-p1 mt-1">
             Optional. We use these to recommend designers and tailors who match
             your taste.
           </p>
@@ -85,24 +90,25 @@ export function StepInterests() {
       </div>
 
       <div className="space-y-3">
-        <Label className="text-sm">I shop for</Label>
-        <div className="flex flex-wrap gap-2">
+        <p id="shop-for-label" className="text-p1 font-medium">
+          I shop for
+        </p>
+        <div
+          role="group"
+          aria-labelledby="shop-for-label"
+          className="flex flex-wrap gap-2"
+        >
           {GENDER_OPTIONS.map((opt) => {
             const isActive = genderPreference === opt.value;
             return (
               <button
                 key={opt.value}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() =>
                   setField("genderPreference", isActive ? "" : opt.value)
                 }
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium",
-                  "transition-all duration-200 hover:-translate-y-0.5",
-                  isActive
-                    ? "bg-foreground text-background shadow-(--shadow-2)"
-                    : "border-border bg-card hover:border-foreground/30 border"
-                )}
+                className={cn(CHIP, isActive ? CHIP_ON : CHIP_OFF)}
               >
                 {opt.label}
               </button>
@@ -113,9 +119,11 @@ export function StepInterests() {
 
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <Label className="text-sm">Fashion interests</Label>
+          <p id="interests-label" className="text-p1 font-medium">
+            Fashion interests
+          </p>
           {fashionInterests.length > 0 && (
-            <p className="text-copper text-[11px] font-semibold tracking-[0.16em] uppercase">
+            <p className="text-copper text-p2 font-semibold tracking-[0.16em] uppercase">
               {fashionInterests.length} selected
             </p>
           )}
@@ -123,13 +131,14 @@ export function StepInterests() {
 
         <div className="relative">
           <Search
-            className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
+            className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"
             aria-hidden
           />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search Ankara, kente, suits, evening wear..."
+            aria-label="Search fashion interests"
             className="h-11 pl-9"
           />
         </div>
@@ -137,41 +146,34 @@ export function StepInterests() {
         {loading ? (
           <div className="flex flex-wrap gap-2">
             {Array.from({ length: 12 }).map((_, i) => (
-              <Skeleton key={i} className="h-9 w-24 rounded-full" />
+              <Skeleton key={i} className="h-11 w-24 rounded-full" />
             ))}
           </div>
         ) : (
-          <div className="space-y-5">
+          <div
+            role="group"
+            aria-labelledby="interests-label"
+            className="space-y-5"
+          >
             {Object.entries(grouped).map(([category, items]) => (
               <div key={category}>
-                <p className="text-muted-foreground mb-2 flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.16em] uppercase">
-                  <Sparkles className="text-copper h-3 w-3" aria-hidden />
+                <p className="text-muted-foreground text-p2 mb-2 flex items-center gap-1.5 font-semibold tracking-[0.16em] uppercase">
+                  <Sparkles className="text-copper size-3" aria-hidden />
                   {CATEGORY_LABELS[category] ?? category}
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {items.map((interest, i) => {
+                  {items.map((interest) => {
                     const selected = fashionInterests.includes(interest.name);
                     return (
-                      <motion.button
+                      <button
                         key={interest.id}
                         type="button"
+                        aria-pressed={selected}
                         onClick={() => toggleInterest(interest.name)}
-                        initial={reduced ? false : { opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{
-                          duration: 0.25,
-                          delay: reduced ? 0 : Math.min(i, 8) * 0.02,
-                        }}
-                        className={cn(
-                          "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium",
-                          "transition-all duration-200 hover:-translate-y-0.5",
-                          selected
-                            ? "bg-foreground text-background shadow-(--shadow-1)"
-                            : "border-border bg-card hover:border-foreground/30 border"
-                        )}
+                        className={cn(CHIP, selected ? CHIP_ON : CHIP_OFF)}
                       >
                         {interest.name}
-                      </motion.button>
+                      </button>
                     );
                   })}
                 </div>

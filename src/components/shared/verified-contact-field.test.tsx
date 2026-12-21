@@ -156,4 +156,18 @@ describe("<VerifiedContactField />", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/fetch failed/)).not.toBeInTheDocument();
   });
+
+  it("marks the contact already on the account as verified", () => {
+    render(
+      <VerifiedContactField
+        channel="PHONE"
+        current="+233241234567"
+        label="Phone number"
+        onVerified={vi.fn()}
+      />
+    );
+    const row = screen.getByText("+233241234567");
+    expect(row).toHaveTextContent("Verified");
+    expect(row.querySelector("svg")).toHaveClass("text-status-success");
+  });
 });

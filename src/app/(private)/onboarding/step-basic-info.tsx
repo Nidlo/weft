@@ -12,7 +12,7 @@ import type { LocationData } from "@/types/location";
 
 const NAME_TOO_SHORT = "Enter at least 2 letters";
 
-function nameError(touched: boolean, value: string): string | undefined {
+export function nameError(touched: boolean, value: string): string | undefined {
   return touched && value.trim().length < 2 ? NAME_TOO_SHORT : undefined;
 }
 

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useMutation } from "@apollo/client/react";
-import { CheckCircle2 } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -130,8 +130,9 @@ export function VerifiedContactField({
       </Label>
       {current && (
         <p className="text-muted-foreground text-p1 flex items-center gap-1.5">
-          <CheckCircle2 className="text-copper size-4" aria-hidden />
+          <CircleCheck className="text-status-success size-4" aria-hidden />
           {current}
+          <span className="sr-only">Verified</span>
         </p>
       )}
       {codeSentTo === null ? (

@@ -2,11 +2,11 @@
 
 import { Check, PartyPopper } from "lucide-react";
 
-import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { GlassCard } from "@/components/ui/glass-card";
 import { useClientOnboardingStore } from "@/lib/stores/client-onboarding";
 import { cn } from "@/lib/utils";
+import { CHIP, CHIP_OFF, CHIP_ON } from "./step-interests";
 
 const REFERRAL_OPTIONS = [
   { value: "whatsapp", label: "WhatsApp" },
@@ -26,14 +26,14 @@ export function StepFinish() {
   return (
     <div className="space-y-7">
       <div className="flex items-start gap-3">
-        <span className="bg-secondary text-foreground flex size-9 shrink-0 items-center justify-center rounded-xl">
-          <PartyPopper className="h-4 w-4" aria-hidden />
+        <span className="bg-secondary text-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
+          <PartyPopper className="size-4" aria-hidden />
         </span>
         <div>
-          <h2 className="text-display text-lg font-semibold tracking-tight">
+          <h2 className="text-display text-h4 font-semibold tracking-tight">
             Almost there.
           </h2>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="text-muted-foreground text-p1 mt-1">
             One last thing - help us understand how you discovered Nidlo, and
             agree to our terms.
           </p>
@@ -41,26 +41,27 @@ export function StepFinish() {
       </div>
 
       <div className="space-y-3">
-        <Label className="text-sm">How did you hear about us?</Label>
-        <div className="flex flex-wrap gap-2">
+        <p id="referral-label" className="text-p1 font-medium">
+          How did you hear about us?
+        </p>
+        <div
+          role="group"
+          aria-labelledby="referral-label"
+          className="flex flex-wrap gap-2"
+        >
           {REFERRAL_OPTIONS.map((opt) => {
             const isActive = referralSource === opt.value;
             return (
               <button
                 key={opt.value}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() =>
                   setField("referralSource", isActive ? "" : opt.value)
                 }
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium",
-                  "transition-all duration-200 hover:-translate-y-0.5",
-                  isActive
-                    ? "bg-foreground text-background shadow-(--shadow-2)"
-                    : "border-border bg-card hover:border-foreground/30 border"
-                )}
+                className={cn(CHIP, isActive ? CHIP_ON : CHIP_OFF)}
               >
-                {isActive && <Check className="h-3 w-3" aria-hidden />}
+                {isActive && <Check className="size-3" aria-hidden />}
                 {opt.label}
               </button>
             );
@@ -79,13 +80,13 @@ export function StepFinish() {
         />
         <label
           htmlFor="terms"
-          className="text-foreground/90 cursor-pointer text-sm leading-relaxed"
+          className="text-foreground/90 text-p1 cursor-pointer leading-relaxed"
         >
           I agree to the{" "}
           <a
             href="/terms"
             target="_blank"
-            className="text-foreground font-medium underline-offset-4 hover:underline"
+            className="text-foreground focus-visible:ring-ring focus-visible:ring-offset-background rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
           >
             Terms of Service
           </a>{" "}
@@ -93,7 +94,7 @@ export function StepFinish() {
           <a
             href="/privacy"
             target="_blank"
-            className="text-foreground font-medium underline-offset-4 hover:underline"
+            className="text-foreground focus-visible:ring-ring focus-visible:ring-offset-background rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
           >
             Privacy Policy
           </a>

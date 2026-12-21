@@ -128,7 +128,11 @@ describe("<PhoneVerifyOptions />", () => {
     status = VERIFIED_BY_TELEGRAM;
     rerender(<PhoneVerifyOptions />);
 
-    expect(await screen.findByText("+233241234567")).toBeInTheDocument();
+    const phone = await screen.findByText("+233241234567");
+    expect(phone.parentElement).toHaveTextContent("Verified");
+    expect(phone.parentElement?.querySelector("svg")).toHaveClass(
+      "text-status-success"
+    );
     expect(screen.getByText("@ama")).toBeInTheDocument();
     expect(
       screen.queryByText(/waiting for confirmation/i)
