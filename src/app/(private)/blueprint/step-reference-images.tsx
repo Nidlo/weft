@@ -11,10 +11,10 @@ import { UPLOAD_REFERENCE_IMAGE } from "@/lib/graphql/mutations/order";
 import type { UploadReferenceImageData } from "@/types/graphql";
 import { Button } from "@/components/ui/button";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
-import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { ImageEditor } from "@/components/shared/image-editor";
 import { useImageEditor } from "@/lib/hooks/use-image-editor";
+import { GroupLabel } from "./step-garment";
 
 const MAX_IMAGES = 5;
 const MAX_SIZE_MB = 10;
@@ -120,12 +120,9 @@ export function StepReferenceImages() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Label className="text-sm">
-          Reference images{" "}
-          <span className="text-muted-foreground">(optional)</span>
-        </Label>
-        <p className="text-muted-foreground mt-1 text-sm">
+      <div className="space-y-1">
+        <GroupLabel id="reference-images-label">Reference images</GroupLabel>
+        <p className="text-p1 text-muted-foreground">
           Upload up to {MAX_IMAGES} images so the designer can see what you have
           in mind.
         </p>
@@ -140,7 +137,7 @@ export function StepReferenceImages() {
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
         className={cn(
-          "relative flex min-h-32 flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition-all duration-200",
+          "relative flex min-h-32 flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 text-center transition-colors",
           dragOver
             ? "border-copper bg-copper/5"
             : "border-border hover:border-foreground/30 hover:bg-card/40",
@@ -148,21 +145,21 @@ export function StepReferenceImages() {
         )}
       >
         {uploading ? (
-          <p className="text-muted-foreground text-sm font-medium">
+          <p className="text-p1 text-muted-foreground font-medium">
             Uploading...
           </p>
         ) : (
           <>
-            <span className="bg-secondary text-foreground flex size-12 items-center justify-center rounded-2xl">
+            <span className="bg-secondary text-foreground flex size-12 items-center justify-center rounded-lg">
               <Upload className="h-5 w-5" aria-hidden />
             </span>
-            <p className="mt-3 text-sm font-medium">
+            <p className="text-p1 mt-3 font-medium">
               Drag &amp; drop images, or pick from your device
             </p>
             <Button
               type="button"
-              variant="luxe-outline"
-              size="sm"
+              variant="outline"
+              size="lg"
               className="mt-3"
               disabled={uploading || isFull}
               onClick={() => inputRef.current?.click()}
@@ -178,7 +175,7 @@ export function StepReferenceImages() {
               className="hidden"
               onChange={(e) => handleFiles(e.target.files)}
             />
-            <p className="text-muted-foreground mt-2 text-xs">
+            <p className="text-p2 text-muted-foreground mt-2">
               JPEG, PNG, WebP · max {MAX_SIZE_MB}MB each
             </p>
           </>
@@ -191,20 +188,20 @@ export function StepReferenceImages() {
           {referenceImages.map((img, i) => (
             <div
               key={i}
-              className="group ring-border relative aspect-square overflow-hidden rounded-xl ring-1"
+              className="ring-border relative aspect-square overflow-hidden rounded-xl shadow-(--shadow-1) ring-1"
             >
               <button
                 type="button"
                 onClick={() => setLightboxIndex(i)}
                 aria-label={`View ${img.name}`}
-                className="focus-visible:ring-ring absolute inset-0 z-0 focus:outline-none focus-visible:ring-2"
+                className="focus-visible:ring-ring absolute inset-0 z-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-inset"
               >
                 <Image
                   src={img.url}
                   alt={img.name}
                   fill
                   sizes="(max-width: 640px) 33vw, 20vw"
-                  className="object-cover transition-transform duration-300 group-hover:scale-105"
+                  className="object-cover"
                 />
               </button>
               <Button
@@ -212,10 +209,10 @@ export function StepReferenceImages() {
                 variant="secondary"
                 size="icon-sm"
                 aria-label={`Remove ${img.name}`}
-                className="bg-background/80 absolute top-1.5 right-1.5 z-10 size-7 rounded-full opacity-0 shadow-(--shadow-2) backdrop-blur transition-opacity group-hover:opacity-100"
+                className="bg-background/80 absolute top-1.5 right-1.5 z-10 size-8 rounded-full shadow-(--shadow-2) backdrop-blur after:absolute after:-inset-1.5"
                 onClick={() => handleRemove(i)}
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="size-3.5" aria-hidden />
               </Button>
             </div>
           ))}
@@ -232,8 +229,8 @@ export function StepReferenceImages() {
         onClose={() => setLightboxIndex(null)}
       />
 
-      <p className="text-muted-foreground flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.16em] uppercase">
-        <ImageIcon className="text-copper h-3 w-3" aria-hidden />
+      <p className="text-p2 text-muted-foreground flex items-center gap-1.5 font-medium">
+        <ImageIcon className="text-copper size-3.5" aria-hidden />
         <span className="text-foreground tabular-nums">
           {referenceImages.length}
         </span>
