@@ -1,13 +1,18 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 
 import { useBlueprintStore } from "@/lib/stores/blueprint";
 import { useBlueprintOptions } from "@/lib/hooks/use-blueprint-options";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import {
+  CHIP,
+  CHIP_OFF,
+  CHIP_ON,
+} from "@/app/(private)/onboarding/client/step-interests";
 
 export function StepGarment() {
   const { garmentType, garmentTypeOther, occasion, setField } =
@@ -17,22 +22,23 @@ export function StepGarment() {
   if (loading || !options) {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-40 w-full rounded-xl" />
+        <Skeleton className="h-20 w-full rounded-xl" />
       </div>
     );
   }
 
   return (
     <div data-tour-id="newOrder.fields" className="space-y-7">
-      <div>
-        <Label className="flex items-center gap-1.5 text-sm">
+      <div className="space-y-3">
+        <GroupLabel id="garment-type-label" required>
           What type of garment?
-          <span className="text-copper" aria-label="required">
-            *
-          </span>
-        </Label>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        </GroupLabel>
+        <div
+          role="group"
+          aria-labelledby="garment-type-label"
+          className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+        >
           {options.garmentTypes.map((opt) => (
             <SelectableCard
               key={opt.value}
@@ -48,24 +54,27 @@ export function StepGarment() {
           />
         </div>
         {garmentType === "other" && (
-          <Input
-            className="mt-3 h-11"
-            placeholder="Describe the garment type..."
-            value={garmentTypeOther}
-            onChange={(e) => setField("garmentTypeOther", e.target.value)}
-            maxLength={100}
-          />
+          <Field htmlFor="garment-type-other" label="Garment type" required>
+            <Input
+              className="h-11"
+              placeholder="Describe the garment type..."
+              value={garmentTypeOther}
+              onChange={(e) => setField("garmentTypeOther", e.target.value)}
+              maxLength={100}
+            />
+          </Field>
         )}
       </div>
 
-      <div>
-        <Label className="flex items-center gap-1.5 text-sm">
+      <div className="space-y-3">
+        <GroupLabel id="occasion-label" required>
           What&apos;s the occasion?
-          <span className="text-copper" aria-label="required">
-            *
-          </span>
-        </Label>
-        <div className="mt-3 flex flex-wrap gap-2">
+        </GroupLabel>
+        <div
+          role="group"
+          aria-labelledby="occasion-label"
+          className="flex flex-wrap gap-2"
+        >
           {options.occasions.map((opt) => (
             <ChipPill
               key={opt.value}
@@ -76,6 +85,30 @@ export function StepGarment() {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+interface GroupLabelProps {
+  id: string;
+  required?: boolean;
+  children: React.ReactNode;
+}
+
+/** Label for a group of choice buttons, with the same Mandatory/Optional marker as `Field`. */
+export function GroupLabel({
+  id,
+  required = false,
+  children,
+}: GroupLabelProps) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <p id={id} className="text-p1 font-medium">
+        {children}
+      </p>
+      <span className="text-p2 text-muted-foreground">
+        {required ? "Mandatory" : "Optional"}
+      </span>
     </div>
   );
 }
@@ -94,19 +127,23 @@ export function SelectableCard({
   return (
     <button
       type="button"
+      aria-pressed={isSelected}
       onClick={onClick}
       className={cn(
-        "bg-card rounded-xl border p-3 text-left text-sm font-medium transition-all duration-200",
-        "hover:-translate-y-0.5 hover:shadow-(--shadow-1)",
+        "bg-card text-p1 relative flex min-h-14 items-center rounded-xl border p-4 pr-9 text-left font-medium transition-colors",
+        "focus-visible:ring-ring focus-visible:ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
         isSelected
-          ? "border-foreground/30 bg-foreground/5 shadow-(--shadow-glow)"
+          ? "border-copper bg-copper/5 shadow-(--shadow-1)"
           : "border-border hover:border-foreground/30"
       )}
     >
-      {isSelected && (
-        <Sparkles className="text-copper mb-1.5 h-3 w-3" aria-hidden />
-      )}
       {label}
+      {isSelected && (
+        <CircleCheck
+          className="text-copper absolute top-3 right-3 size-4"
+          aria-hidden
+        />
+      )}
     </button>
   );
 }
@@ -121,14 +158,9 @@ export function ChipPill({ label, isActive, onClick }: ChipPillProps) {
   return (
     <button
       type="button"
+      aria-pressed={isActive}
       onClick={onClick}
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium",
-        "transition-all duration-200 hover:-translate-y-0.5",
-        isActive
-          ? "bg-foreground text-background shadow-(--shadow-2)"
-          : "border-border bg-card hover:border-foreground/30 border"
-      )}
+      className={cn(CHIP, isActive ? CHIP_ON : CHIP_OFF)}
     >
       {label}
     </button>
