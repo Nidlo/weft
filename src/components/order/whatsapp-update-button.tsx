@@ -38,7 +38,7 @@ export function WhatsappUpdateButton({ order }: Props) {
   if (!href) return null;
 
   return (
-    <Button variant="luxe-outline" size="lg" className="gap-1.5" asChild>
+    <Button variant="outline" size="lg" className="gap-1.5" asChild>
       <a
         href={href}
         target="_blank"
@@ -47,7 +47,7 @@ export function WhatsappUpdateButton({ order }: Props) {
           logSend({ variables: { orderId: order.id } }).catch(() => {});
         }}
       >
-        <MessageCircle className="h-4 w-4" aria-hidden />
+        <MessageCircle className="size-4" aria-hidden />
         Send update on WhatsApp
       </a>
     </Button>

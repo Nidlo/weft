@@ -37,7 +37,7 @@ export function ResponseCountdown({
       role="status"
       aria-live="polite"
     >
-      <Clock className="h-3.5 w-3.5" />
+      <Clock className="size-3.5" />
       <span>{text}</span>
     </span>
   );

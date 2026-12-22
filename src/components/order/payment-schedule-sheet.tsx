@@ -29,14 +29,18 @@ export function PaymentScheduleSheet({ order }: PaymentScheduleSheetProps) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="luxe-outline" size="sm">
+        <Button
+          className="relative after:absolute after:-inset-1.5"
+          variant="outline"
+          size="sm"
+        >
           {hasSchedule ? (
             <>
-              <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit payment terms
+              <Pencil className="size-3.5" aria-hidden /> Edit payment terms
             </>
           ) : (
             <>
-              <Calendar className="h-3.5 w-3.5" aria-hidden /> Set payment terms
+              <Calendar className="size-3.5" aria-hidden /> Set payment terms
             </>
           )}
         </Button>

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
@@ -141,44 +141,42 @@ export function CostBookPanel({ orderId, items }: CostBookPanelProps) {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-base">Cost Book</CardTitle>
+        <CardTitle className="text-display text-h4">Cost Book</CardTitle>
         <Button
           variant="outline"
           size="sm"
+          className="relative after:absolute after:-inset-1.5"
           onClick={() => setShowForm(!showForm)}
         >
-          <Plus className="mr-1 h-4 w-4" />
+          <Plus className="mr-1 size-4" aria-hidden />
           Add Item
         </Button>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Add form */}
         {showForm && (
-          <div className="space-y-3 rounded-lg border p-3">
-            <div>
-              <Label htmlFor="item-name">Name</Label>
+          <div className="space-y-4 rounded-xl border p-4">
+            <Field htmlFor="item-name" label="Name" required>
               <Input
-                id="item-name"
+                className="h-11"
                 placeholder="e.g. Ankara Fabric, Singer tracing wheel"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
-            </div>
+            </Field>
 
-            <div>
-              <Label>Type</Label>
+            <Field htmlFor="item-type" label="Type">
               <ItemTypeCombobox
                 options={itemTypeOptions}
                 value={itemType}
                 onChange={setItemType}
               />
-            </div>
+            </Field>
 
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="item-cost">Unit Cost (GHS)</Label>
+              <Field htmlFor="item-cost" label="Unit Cost (GHS)" required>
                 <Input
-                  id="item-cost"
+                  className="h-11"
                   type="number"
                   step="0.01"
                   min="0"
@@ -186,49 +184,41 @@ export function CostBookPanel({ orderId, items }: CostBookPanelProps) {
                   value={unitCostGhs}
                   onChange={(e) => setUnitCostGhs(e.target.value)}
                 />
-              </div>
-              <div>
-                <Label htmlFor="item-qty">Qty</Label>
+              </Field>
+              <Field htmlFor="item-qty" label="Qty" required>
                 <Input
-                  id="item-qty"
+                  className="h-11"
                   type="number"
                   min="1"
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
                 />
-              </div>
+              </Field>
             </div>
 
-            <div>
-              <Label htmlFor="item-description">
-                Description{" "}
-                <span className="text-muted-foreground text-xs">
-                  (optional)
-                </span>
-              </Label>
+            <Field htmlFor="item-description" label="Description">
               <Textarea
-                id="item-description"
                 placeholder="Anything specific about this purchase..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 rows={2}
               />
-            </div>
+            </Field>
 
             {/* Metadata: ad-hoc key/value details */}
             <div className="space-y-2">
-              <Label>
+              <p className="text-p1 font-medium">
                 More details{" "}
-                <span className="text-muted-foreground text-xs">
+                <span className="text-muted-foreground text-p2">
                   ({metadata.length}/{METADATA_MAX_ENTRIES})
                 </span>
-              </Label>
+              </p>
               {metadata.length > 0 && (
                 <div className="space-y-1.5">
                   {metadata.map((pair, i) => (
                     <div
                       key={`${pair.label}-${i}`}
-                      className="bg-muted/40 flex items-center gap-2 rounded-md px-2 py-1.5 text-xs"
+                      className="bg-muted/40 text-p2 flex items-center gap-2 rounded-md px-2 py-1.5"
                     >
                       <span className="text-muted-foreground shrink-0 font-medium">
                         {pair.label}:
@@ -239,10 +229,10 @@ export function CostBookPanel({ orderId, items }: CostBookPanelProps) {
                       <button
                         type="button"
                         onClick={() => removeMetadataPair(i)}
-                        className="text-muted-foreground hover:text-destructive shrink-0"
+                        className="text-muted-foreground hover:text-destructive focus-visible:ring-ring relative shrink-0 rounded-sm outline-none after:absolute after:-inset-3 focus-visible:ring-2"
                         aria-label={`Remove ${pair.label}`}
                       >
-                        <X className="h-3 w-3" />
+                        <X className="size-3" aria-hidden />
                       </button>
                     </div>
                   ))}
@@ -251,6 +241,7 @@ export function CostBookPanel({ orderId, items }: CostBookPanelProps) {
               {!metadataAtCap && (
                 <div className="grid grid-cols-[1fr_2fr_auto] gap-2">
                   <Input
+                    className="h-11"
                     placeholder="Label"
                     value={metaLabel}
                     maxLength={METADATA_LABEL_MAX}
@@ -258,6 +249,7 @@ export function CostBookPanel({ orderId, items }: CostBookPanelProps) {
                     aria-label="Detail label"
                   />
                   <Input
+                    className="h-11"
                     placeholder="Value"
                     value={metaValue}
                     maxLength={METADATA_VALUE_MAX}
@@ -273,11 +265,13 @@ export function CostBookPanel({ orderId, items }: CostBookPanelProps) {
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
+                    size="icon"
+                    className="size-11"
+                    aria-label="Add detail"
                     onClick={addMetadataPair}
                     disabled={!metaLabel.trim() || !metaValue.trim()}
                   >
-                    <Plus className="h-3 w-3" />
+                    <Plus className="size-4" aria-hidden />
                   </Button>
                 </div>
               )}
@@ -285,7 +279,7 @@ export function CostBookPanel({ orderId, items }: CostBookPanelProps) {
 
             <div className="flex gap-2">
               <Button
-                size="sm"
+                size="lg"
                 onClick={handleAdd}
                 disabled={!name || !unitCostGhs}
                 loading={adding}
@@ -294,7 +288,7 @@ export function CostBookPanel({ orderId, items }: CostBookPanelProps) {
                 Add
               </Button>
               <Button
-                size="sm"
+                size="lg"
                 variant="ghost"
                 onClick={resetForm}
                 disabled={adding}
@@ -307,7 +301,7 @@ export function CostBookPanel({ orderId, items }: CostBookPanelProps) {
 
         {/* Items list */}
         {items.length === 0 ? (
-          <p className="text-muted-foreground py-2 text-center text-sm">
+          <p className="text-muted-foreground text-p1 py-2 text-center">
             No items added yet.
           </p>
         ) : (
@@ -331,20 +325,17 @@ export function CostBookPanel({ orderId, items }: CostBookPanelProps) {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <p
-                          className={`min-w-0 truncate text-sm font-medium ${m.isPurchased ? "text-muted-foreground line-through" : ""}`}
+                          className={`text-p1 min-w-0 truncate font-medium ${m.isPurchased ? "text-muted-foreground line-through" : ""}`}
                         >
                           {m.name}
                         </p>
                         {m.itemType && (
-                          <Badge
-                            variant="secondary"
-                            className="shrink-0 text-[10px] uppercase"
-                          >
+                          <Badge variant="neutral" className="shrink-0">
                             {typeLabel}
                           </Badge>
                         )}
                       </div>
-                      <p className="text-muted-foreground text-xs">
+                      <p className="text-muted-foreground text-p2">
                         {formatPesewas(m.unitCost)} x {m.quantity} ={" "}
                         {formatPesewas(m.totalCost)}
                       </p>
@@ -358,13 +349,13 @@ export function CostBookPanel({ orderId, items }: CostBookPanelProps) {
                             ? `Collapse ${m.name} details`
                             : `Expand ${m.name} details`
                         }
-                        className="text-muted-foreground h-8 w-8 shrink-0"
+                        className="text-muted-foreground relative size-8 shrink-0 after:absolute after:-inset-1.5"
                         onClick={() => toggleExpand(m.id)}
                       >
                         {expanded ? (
-                          <ChevronUp className="h-4 w-4" />
+                          <ChevronUp className="size-4" />
                         ) : (
-                          <ChevronDown className="h-4 w-4" />
+                          <ChevronDown className="size-4" />
                         )}
                       </Button>
                     )}
@@ -372,15 +363,15 @@ export function CostBookPanel({ orderId, items }: CostBookPanelProps) {
                       variant="ghost"
                       size="icon"
                       aria-label={`Remove ${m.name}`}
-                      className="text-muted-foreground hover:text-destructive h-8 w-8 shrink-0"
+                      className="text-muted-foreground hover:text-destructive relative size-8 shrink-0 after:absolute after:-inset-1.5"
                       onClick={() => handleRemove(m.id)}
                       loading={removing && pendingRemoveId === m.id}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="size-4" />
                     </Button>
                   </div>
                   {expanded && hasDetails && (
-                    <div className="space-y-2 border-t px-3 py-2.5 text-xs">
+                    <div className="text-p2 space-y-2 border-t px-3 py-2.5">
                       {m.description && (
                         <p className="text-muted-foreground">{m.description}</p>
                       )}
@@ -408,7 +399,7 @@ export function CostBookPanel({ orderId, items }: CostBookPanelProps) {
         {summary && summary.confirmedPrice > 0 && (
           <>
             <Separator />
-            <div className="space-y-1.5 text-sm">
+            <div className="text-p1 space-y-1.5">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Items</span>
                 <span>{formatPesewas(summary.totalItemCost)}</span>
@@ -430,7 +421,7 @@ export function CostBookPanel({ orderId, items }: CostBookPanelProps) {
                   {formatPesewas(summary.profit)} ({summary.marginPercent}%)
                 </span>
               </div>
-              <p className="text-muted-foreground text-xs">
+              <p className="text-muted-foreground text-p2">
                 {summary.purchasedCount}/{summary.itemCount} items purchased
               </p>
             </div>

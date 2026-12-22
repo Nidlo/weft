@@ -63,7 +63,7 @@ export function InlineMeasurementSheet({
   pendingClientPhone = null,
   onSaved,
   triggerLabel = "+ Take new measurement",
-  triggerVariant = "luxe-outline",
+  triggerVariant = "outline",
   triggerSize = "sm",
 }: InlineMeasurementSheetProps) {
   const [open, setOpen] = useState(false);
@@ -156,6 +156,7 @@ export function InlineMeasurementSheet({
           type="button"
           variant={triggerVariant}
           size={triggerSize}
+          className="relative after:absolute after:-inset-1.5"
           disabled={!canTakeMeasurement}
           title={
             canTakeMeasurement
@@ -163,7 +164,7 @@ export function InlineMeasurementSheet({
               : "Add the client (or their phone for a walk-in) first."
           }
         >
-          <Ruler className="mr-1.5 h-4 w-4" aria-hidden />
+          <Ruler className="mr-1.5 size-4" aria-hidden />
           {triggerLabel}
         </Button>
       </SheetTrigger>
@@ -187,11 +188,11 @@ export function InlineMeasurementSheet({
         >
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="manual" className="gap-1.5">
-              <Ruler className="h-3.5 w-3.5" aria-hidden />
+              <Ruler className="size-3.5" aria-hidden />
               Manual
             </TabsTrigger>
             <TabsTrigger value="ai" className="gap-1.5">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden />
+              <Sparkles className="size-3.5" aria-hidden />
               Fitscan AI
             </TabsTrigger>
           </TabsList>

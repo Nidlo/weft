@@ -3,7 +3,9 @@
 import { useState } from "react";
 import Image from "next/image";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
+import { cn } from "@/lib/utils";
 import { getStatusConfig } from "@/lib/utils/order";
 import type { GqlOrderUpdate } from "@/types/graphql";
 
@@ -19,7 +21,7 @@ export function OrderTimeline({ updates }: OrderTimelineProps) {
 
   if (updates.length === 0) {
     return (
-      <p className="text-muted-foreground py-4 text-center text-sm">
+      <p className="text-muted-foreground text-p1 py-4 text-center">
         No updates yet.
       </p>
     );
@@ -28,79 +30,85 @@ export function OrderTimeline({ updates }: OrderTimelineProps) {
   const sorted = [...updates].reverse();
 
   return (
-    <div className="space-y-0">
-      {sorted.map((update, index) => {
-        const toConfig = getStatusConfig(update.toStatus);
-        const isLast = index === sorted.length - 1;
-        const photos = update.photos ?? [];
+    <>
+      <ol>
+        {sorted.map((update, index) => {
+          const toConfig = getStatusConfig(update.toStatus);
+          const isLatest = index === 0;
+          const isLast = index === sorted.length - 1;
+          const photos = update.photos ?? [];
 
-        return (
-          <div key={update.id} className="flex gap-3">
-            <div className="flex flex-col items-center">
-              <div
-                className={`h-3 w-3 shrink-0 rounded-full ${toConfig.bgColor} ring-background ring-2`}
-              />
-              {!isLast && <div className="bg-border w-px flex-1" />}
-            </div>
-
-            <div className="pb-6">
-              <div className="flex items-center gap-2">
-                <span className={`text-sm font-medium ${toConfig.color}`}>
-                  {toConfig.label}
-                </span>
-                <span className="text-muted-foreground text-xs">
-                  {new Date(update.createdAt).toLocaleDateString("en-GH", {
-                    month: "short",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </span>
+          return (
+            <li key={update.id} className="flex gap-3">
+              <div className="flex flex-col items-center pt-1.5">
+                <span
+                  data-latest={isLatest || undefined}
+                  className={cn(
+                    "ring-background size-3 shrink-0 rounded-full ring-2",
+                    isLatest ? "bg-copper" : "bg-foreground"
+                  )}
+                  aria-hidden
+                />
+                {!isLast && <span className="bg-border w-px flex-1" />}
               </div>
 
-              {update.notes && (
-                <p className="text-muted-foreground mt-1 text-sm">
-                  {update.notes}
-                </p>
-              )}
-
-              {photos.length > 0 && (
-                <div className="mt-2 flex gap-2 overflow-x-auto">
-                  {photos.map((url, i) => (
-                    <button
-                      type="button"
-                      key={i}
-                      onClick={() => setLightbox({ photos, index: i })}
-                      aria-label={`Open progress photo ${i + 1} of ${photos.length}`}
-                      className="ring-offset-background focus-visible:ring-ring relative h-14 w-14 shrink-0 overflow-hidden rounded-md focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-                    >
-                      <Image
-                        src={url}
-                        alt={`Progress photo ${i + 1}`}
-                        fill
-                        sizes="56px"
-                        loading="lazy"
-                        className="object-cover"
-                      />
-                    </button>
-                  ))}
+              <div className={cn("min-w-0 flex-1", !isLast && "pb-6")}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={toConfig.tone}>{toConfig.label}</Badge>
+                  <span className="text-muted-foreground text-p2">
+                    {new Date(update.createdAt).toLocaleDateString("en-GH", {
+                      month: "short",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
                 </div>
-              )}
 
-              <div className="mt-1 flex items-center gap-1.5">
-                <Avatar className="h-4 w-4">
-                  <AvatarFallback className="text-[8px]">
-                    {update.updatedBy.fullName?.charAt(0) ?? "?"}
-                  </AvatarFallback>
-                </Avatar>
-                <span className="text-muted-foreground text-xs">
-                  {update.updatedBy.fullName}
-                </span>
+                {update.notes && (
+                  <p className="text-muted-foreground text-p1 mt-1.5">
+                    {update.notes}
+                  </p>
+                )}
+
+                {photos.length > 0 && (
+                  <div className="mt-2 flex gap-2 overflow-x-auto">
+                    {photos.map((url, i) => (
+                      <button
+                        type="button"
+                        key={i}
+                        onClick={() => setLightbox({ photos, index: i })}
+                        aria-label={`Open progress photo ${i + 1} of ${photos.length}`}
+                        className="ring-offset-background focus-visible:ring-ring relative size-14 shrink-0 overflow-hidden rounded-lg focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                      >
+                        <Image
+                          src={url}
+                          alt={`Progress photo ${i + 1}`}
+                          fill
+                          sizes="56px"
+                          loading="lazy"
+                          className="object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div className="mt-1.5 flex items-center gap-1.5">
+                  <Avatar className="size-5">
+                    <AvatarFallback className="text-p4">
+                      {update.updatedBy.fullName?.charAt(0) ?? "?"}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="text-muted-foreground text-p2">
+                    {update.updatedBy.fullName}
+                  </span>
+                </div>
               </div>
-            </div>
-          </div>
-        );
-      })}
+            </li>
+          );
+        })}
+      </ol>
 
       <ImageLightbox
         images={lightbox?.photos.map((url) => ({ url })) ?? []}
@@ -110,6 +118,6 @@ export function OrderTimeline({ updates }: OrderTimelineProps) {
         }
         onClose={() => setLightbox(null)}
       />
-    </div>
+    </>
   );
 }

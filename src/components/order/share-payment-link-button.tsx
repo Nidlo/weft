@@ -88,36 +88,47 @@ export function SharePaymentLinkButton({
         data-testid="share-link-button"
       >
         <Button
+          className="relative after:absolute after:-inset-1.5"
           type="button"
           size={size}
-          variant="luxe-outline"
+          variant="outline"
           onClick={onClick}
-          disabled={loading || walletLoading}
+          disabled={walletLoading}
+          loading={loading}
+          loadingLabel="Creating link..."
         >
-          <Link2 className="h-3.5 w-3.5" aria-hidden />
-          {loading ? "Creating link..." : "Share payment link"}
+          <Link2 className="size-3.5" aria-hidden />
+          Share payment link
         </Button>
         {issuedUrl !== null && (
           <div className="space-y-1.5">
-            <div className="bg-status-success-soft text-status-success-fg flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs">
+            <div className="bg-status-success-soft text-status-success-fg text-p2 flex items-center justify-between gap-2 rounded-lg px-3 py-2">
               <span className="truncate font-mono">{issuedUrl}</span>
               {copied ? (
-                <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <Check className="size-3.5 shrink-0" aria-hidden />
               ) : (
-                <Copy
-                  className="h-3.5 w-3.5 shrink-0 cursor-pointer"
-                  aria-hidden
+                <button
+                  type="button"
+                  aria-label="Copy payment link"
+                  className="focus-visible:ring-ring relative shrink-0 rounded-sm outline-none after:absolute after:-inset-3 focus-visible:ring-2"
                   onClick={() => {
                     navigator.clipboard?.writeText(issuedUrl).then(
                       () => setCopied(true),
                       () => {}
                     );
                   }}
-                />
+                >
+                  <Copy className="size-3.5" aria-hidden />
+                </button>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" variant="ghost" asChild>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                className="relative after:absolute after:-inset-1.5"
+                size="sm"
+                variant="ghost"
+                asChild
+              >
                 <a
                   href={buildWhatsAppShareUrl(
                     issuedUrl,
@@ -127,10 +138,15 @@ export function SharePaymentLinkButton({
                   rel="noreferrer"
                   aria-label="Share payment link on WhatsApp"
                 >
-                  <MessageCircle className="h-3.5 w-3.5" aria-hidden /> WhatsApp
+                  <MessageCircle className="size-3.5" aria-hidden /> WhatsApp
                 </a>
               </Button>
-              <Button size="sm" variant="ghost" asChild>
+              <Button
+                className="relative after:absolute after:-inset-1.5"
+                size="sm"
+                variant="ghost"
+                asChild
+              >
                 <a
                   href={buildSmsShareUrl(
                     issuedUrl,
@@ -138,14 +154,14 @@ export function SharePaymentLinkButton({
                   )}
                   aria-label="Share payment link via SMS"
                 >
-                  <Phone className="h-3.5 w-3.5" aria-hidden /> SMS
+                  <Phone className="size-3.5" aria-hidden /> SMS
                 </a>
               </Button>
             </div>
           </div>
         )}
         {errorMessage !== null && (
-          <p className="text-status-error-fg text-xs">{errorMessage}</p>
+          <p className="text-status-error-fg text-p2">{errorMessage}</p>
         )}
       </div>
       <WalletRequiredDialog

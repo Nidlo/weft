@@ -38,8 +38,8 @@ export function PaymentScheduleDisplay({
 
   return (
     <GlassCard variant="solid" className="p-5" data-testid="payment-schedule">
-      <div className="text-copper flex items-center gap-2 text-[11px] font-semibold tracking-[0.18em] uppercase">
-        <Calendar className="h-3.5 w-3.5" aria-hidden />
+      <div className="text-copper text-p2 flex items-center gap-2 font-semibold tracking-[0.18em] uppercase">
+        <Calendar className="size-3.5" aria-hidden />
         Payment schedule
       </div>
       <ul className="mt-4 space-y-2">
@@ -52,7 +52,7 @@ export function PaymentScheduleDisplay({
           />
         ))}
       </ul>
-      <div className="border-border mt-4 flex items-center justify-between border-t pt-3 text-sm">
+      <div className="border-border text-p1 mt-4 flex items-center justify-between border-t pt-3">
         <span className="text-muted-foreground font-semibold tracking-wider uppercase">
           Total
         </span>
@@ -88,24 +88,24 @@ function ScheduleRow({
       <div className="flex min-w-0 items-center gap-2.5">
         <span className="bg-copper/10 text-copper flex size-7 shrink-0 items-center justify-center rounded-lg">
           {item.amountPesewas !== null ? (
-            <Wallet className="h-3.5 w-3.5" aria-hidden />
+            <Wallet className="size-3.5" aria-hidden />
           ) : (
-            <Percent className="h-3.5 w-3.5" aria-hidden />
+            <Percent className="size-3.5" aria-hidden />
           )}
         </span>
         <div className="min-w-0">
-          <p className="text-display truncate text-sm font-semibold tracking-tight">
+          <p className="text-display text-p1 truncate font-semibold tracking-tight">
             {item.stageLabel}
           </p>
           {formattedPercent !== null && (
-            <p className="text-muted-foreground text-[11px] tabular-nums">
+            <p className="text-muted-foreground text-p2 tabular-nums">
               {formattedPercent.replace(/\.00%$/, "%")} of order
             </p>
           )}
         </div>
       </div>
       <div className="flex items-center gap-3">
-        <span className="text-display text-sm font-semibold tabular-nums">
+        <span className="text-display text-p1 font-semibold tabular-nums">
           {formatPesewasShort(resolvedPesewas)}
         </span>
         {orderId !== undefined && (

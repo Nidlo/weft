@@ -46,7 +46,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import { OrderProgressBar } from "@/components/order/order-progress-bar";
 import { OrderTimeline } from "@/components/order/order-timeline";
 import { TransitionPhotoPicker } from "@/components/order/transition-photo-picker";
@@ -67,7 +67,7 @@ import { IssuedPaymentLinks } from "@/components/order/issued-payment-links";
 import { ReviewPromptDialog } from "@/components/reviews/review-prompt-dialog";
 import { DepositUnpaidDialog } from "@/components/order/deposit-unpaid-dialog";
 import { WhatsappUpdateButton } from "@/components/order/whatsapp-update-button";
-import { OrderDetailSkeleton } from "./order-detail-skeleton";
+import { BackToOrdersLink, OrderDetailSkeleton } from "./order-detail-skeleton";
 import { extractErrorCode } from "@/lib/graphql/error-code";
 import { StarRating } from "@/components/reviews/star-rating";
 import {
@@ -144,23 +144,16 @@ export default function OrderDetailPage({
           variant="solid"
           className="mx-auto max-w-md py-12 text-center"
         >
-          {/* Match the app's responsive heading pair - every other
-              heading on this page already conforms to the canonical
-              scale, this lone fallback was a flat non-responsive size. */}
-          <h2 className="text-display text-xl font-semibold tracking-tight sm:text-2xl">
+          {/* Same section-heading token as every other h2 on this page. */}
+          <h2 className="text-display text-h3 font-semibold tracking-tight">
             Order not found.
           </h2>
-          <p className="text-muted-foreground mt-2 text-sm">
+          <p className="text-muted-foreground text-p1 mt-2">
             It may have been removed, or the link could be wrong.
           </p>
-          <Button
-            variant="luxe-outline"
-            size="lg"
-            asChild
-            className="mt-6 gap-1.5"
-          >
+          <Button variant="outline" size="lg" asChild className="mt-6 gap-1.5">
             <Link href="/orders">
-              <ArrowLeft className="h-4 w-4" aria-hidden />
+              <ArrowLeft className="size-4" aria-hidden />
               Back to orders
             </Link>
           </Button>
@@ -280,36 +273,22 @@ export default function OrderDetailPage({
   return (
     <AppShell>
       <div className="space-y-8">
-        <Link
-          href="/orders"
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden />
-          Back to orders
-        </Link>
+        <BackToOrdersLink />
 
         {/* Editorial header */}
         <header data-tour-id="orderDetail.status">
-          <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+          <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
             Order · {orderReference(order.id)}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <h1 className="text-display text-3xl leading-tight font-semibold tracking-tight text-balance capitalize sm:text-4xl">
+            <h1 className="text-display text-h1 leading-tight font-semibold tracking-tight text-balance capitalize">
               {garmentType.replace(/_/g, " ")}
             </h1>
-            <span
-              className={cn(
-                "shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-wider uppercase",
-                statusConfig.bgColor,
-                statusConfig.color
-              )}
-            >
-              {statusConfig.label}
-            </span>
+            <Badge variant={statusConfig.tone}>{statusConfig.label}</Badge>
           </div>
-          <div className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
+          <div className="text-muted-foreground text-p1 mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <span className="flex items-center gap-1">
-              <User className="h-3.5 w-3.5" aria-hidden />
+              <User className="size-3.5" aria-hidden />
               <span>
                 {isClient ? "Designer" : "Client"} ·{" "}
                 <span className="text-foreground font-medium">
@@ -317,23 +296,20 @@ export default function OrderDetailPage({
                 </span>
               </span>
               {order.isInternal && (
-                <Badge
-                  variant="outline"
-                  className="border-border bg-card/60 ml-2 rounded-full text-[10px] font-medium tracking-wider uppercase"
-                >
+                <Badge variant="neutral" bordered className="ml-2">
                   Internal
                 </Badge>
               )}
             </span>
             {order.status === "ready" && (
               <span className="text-muted-foreground flex items-center gap-1 font-medium">
-                <Calendar className="h-3.5 w-3.5" aria-hidden />
+                <Calendar className="size-3.5" aria-hidden />
                 Awaiting client confirmation
               </span>
             )}
             {!isDesignerComplete(order.status) && (
               <span className="flex items-center gap-1">
-                <Calendar className="h-3.5 w-3.5" aria-hidden />
+                <Calendar className="size-3.5" aria-hidden />
                 <span
                   className={cn(
                     "font-medium",
@@ -383,12 +359,12 @@ export default function OrderDetailPage({
             )}
             {order.isRush && (
               <div>
-                <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.16em] uppercase">
+                <p className="text-muted-foreground text-p2 font-semibold tracking-[0.16em] uppercase">
                   Priority
                 </p>
-                <span className="bg-copper/15 text-copper-soft ring-copper/30 mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ring-1">
+                <Badge variant="warning" className="mt-2">
                   Rush order
-                </span>
+                </Badge>
               </div>
             )}
           </GlassCard>
@@ -399,10 +375,10 @@ export default function OrderDetailPage({
           isDesigner &&
           (order.clientName || order.clientPhone) && (
             <GlassCard variant="ghost" className="p-4">
-              <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.16em] uppercase">
+              <p className="text-muted-foreground text-p2 font-semibold tracking-[0.16em] uppercase">
                 Walk-in client
               </p>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+              <div className="text-p1 mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
                 {order.clientName && (
                   <span className="font-medium">{order.clientName}</span>
                 )}
@@ -412,12 +388,7 @@ export default function OrderDetailPage({
                   </span>
                 )}
                 {order.hasLinkedClient && (
-                  <Badge
-                    variant="outline"
-                    className="border-status-success-soft bg-status-success-soft/40 text-status-success-fg rounded-full text-[10px] tracking-wider uppercase"
-                  >
-                    Account linked
-                  </Badge>
+                  <Badge variant="success">Account linked</Badge>
                 )}
               </div>
             </GlassCard>
@@ -429,11 +400,11 @@ export default function OrderDetailPage({
             variant="solid"
             className="border-status-warning-soft bg-status-warning-soft/40 p-5"
           >
-            <p className="text-status-warning-fg flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.16em] uppercase">
-              <AlertTriangle className="h-3 w-3" aria-hidden />
+            <p className="text-status-warning-fg text-p2 flex items-center gap-1.5 font-semibold tracking-[0.16em] uppercase">
+              <AlertTriangle className="size-3" aria-hidden />
               Counter offer message
             </p>
-            <p className="text-status-warning-fg mt-2 text-sm">
+            <p className="text-status-warning-fg text-p1 mt-2">
               {order.counterMessage}
             </p>
           </GlassCard>
@@ -447,7 +418,7 @@ export default function OrderDetailPage({
           >
             {order.clientId && (
               <Button
-                variant="luxe-outline"
+                variant="outline"
                 size="lg"
                 onClick={handleMessage}
                 loading={startingChat}
@@ -455,7 +426,7 @@ export default function OrderDetailPage({
                 data-tour-id="orderDetail.messages"
                 className="gap-1.5"
               >
-                <MessageSquare className="h-4 w-4" aria-hidden />
+                <MessageSquare className="size-4" aria-hidden />
                 Message
               </Button>
             )}
@@ -503,7 +474,7 @@ export default function OrderDetailPage({
                     }
                     return (
                       <Button
-                        variant="luxe"
+                        variant="default"
                         size="lg"
                         className="gap-1.5"
                         onClick={async () => {
@@ -523,7 +494,7 @@ export default function OrderDetailPage({
                         loadingLabel="Accepting..."
                       >
                         Accept ({formatPesewas(order.counterPrice)})
-                        <ArrowRight className="h-4 w-4" aria-hidden />
+                        <ArrowRight className="size-4" aria-hidden />
                       </Button>
                     );
                   })()}
@@ -561,39 +532,45 @@ export default function OrderDetailPage({
                   <>
                     {!showUpdate ? (
                       <Button
-                        variant="luxe-outline"
+                        variant="default"
                         size="lg"
                         className="gap-1.5"
                         onClick={() => setShowUpdate(true)}
                       >
                         Advance to {nextStageConfig?.label}
-                        <ArrowRight className="h-4 w-4" aria-hidden />
+                        <ArrowRight className="size-4" aria-hidden />
                       </Button>
                     ) : (
                       <GlassCard variant="solid" className="w-full p-5">
-                        <Label className="text-sm">
-                          Notes for {nextStageConfig?.label} (optional)
-                        </Label>
-                        <Textarea
-                          placeholder="Add a note about this stage..."
-                          value={updateNotes}
-                          onChange={(e) => setUpdateNotes(e.target.value)}
-                          rows={3}
-                          className="mt-2"
-                        />
+                        <Field
+                          htmlFor="stage-notes"
+                          label={`Notes for ${nextStageConfig?.label ?? "this stage"}`}
+                        >
+                          <Textarea
+                            placeholder="Add a note about this stage..."
+                            value={updateNotes}
+                            onChange={(e) => setUpdateNotes(e.target.value)}
+                            rows={3}
+                          />
+                        </Field>
                         <div className="mt-4 space-y-2">
-                          <Label className="text-sm">
-                            Progress photos (optional)
-                          </Label>
+                          <div className="flex items-baseline justify-between gap-3">
+                            <p className="text-p1 font-medium">
+                              Progress photos
+                            </p>
+                            <span className="text-muted-foreground text-p2">
+                              Optional
+                            </span>
+                          </div>
                           <TransitionPhotoPicker
                             files={progressPhotos}
                             onChange={setProgressPhotos}
                             disabled={updating}
                           />
                         </div>
-                        <div className="mt-3 flex gap-2">
+                        <div className="mt-3 flex flex-wrap gap-2">
                           <Button
-                            variant="luxe"
+                            variant="default"
                             size="lg"
                             onClick={handleUpdateStatus}
                             loading={updating}
@@ -622,7 +599,7 @@ export default function OrderDetailPage({
                   (isDesigner && order.isInternal && !order.hasLinkedClient)) &&
                   order.status === "ready" && (
                     <Button
-                      variant="luxe"
+                      variant="default"
                       size="lg"
                       className="gap-1.5"
                       onClick={async () => {
@@ -634,7 +611,7 @@ export default function OrderDetailPage({
                       loadingLabel="Confirming..."
                     >
                       Confirm delivery
-                      <ArrowRight className="h-4 w-4" aria-hidden />
+                      <ArrowRight className="size-4" aria-hidden />
                     </Button>
                   )}
 
@@ -645,36 +622,39 @@ export default function OrderDetailPage({
                     className="gap-1.5"
                     onClick={() => setShowPause(true)}
                   >
-                    <PauseCircle className="h-4 w-4" aria-hidden />
+                    <PauseCircle className="size-4" aria-hidden />
                     Pause order
                   </Button>
                 )}
 
                 {showPause && (
                   <GlassCard variant="solid" className="w-full p-5">
-                    <div className="flex items-center gap-2 text-sm font-semibold">
-                      <PauseCircle className="h-4 w-4" aria-hidden />
+                    <div className="text-p1 flex items-center gap-2 font-semibold">
+                      <PauseCircle className="size-4" aria-hidden />
                       Pause this order?
                     </div>
-                    <p className="text-muted-foreground mt-1.5 text-xs">
+                    <p className="text-muted-foreground text-p2 mt-1.5">
                       The order parks back into a Blueprint Draft so you and{" "}
                       {otherPartyName} can renegotiate before resuming. The
                       deposit and history stay with this same order. Resume from
                       the draft when you are ready, with a fresh deadline.
                     </p>
-                    <Label className="mt-3 text-sm">
-                      Why are you pausing? (required)
-                    </Label>
-                    <Textarea
-                      placeholder="e.g. Client needs to push the wedding by a month"
-                      value={pauseReason}
-                      onChange={(e) => setPauseReason(e.target.value)}
-                      rows={3}
-                      className="mt-2"
-                    />
-                    <div className="mt-3 flex gap-2">
+                    <Field
+                      htmlFor="pause-reason"
+                      label="Why are you pausing?"
+                      required
+                      className="mt-3"
+                    >
+                      <Textarea
+                        placeholder="e.g. Client needs to push the wedding by a month"
+                        value={pauseReason}
+                        onChange={(e) => setPauseReason(e.target.value)}
+                        rows={3}
+                      />
+                    </Field>
+                    <div className="mt-3 flex flex-wrap gap-2">
                       <Button
-                        variant="luxe"
+                        variant="default"
                         size="lg"
                         onClick={handlePause}
                         disabled={!pauseReason.trim()}
@@ -712,11 +692,11 @@ export default function OrderDetailPage({
                     variant="solid"
                     className="border-status-error-soft w-full p-5"
                   >
-                    <div className="text-status-error-fg flex items-center gap-2 text-sm font-semibold">
-                      <AlertTriangle className="h-4 w-4" aria-hidden />
+                    <div className="text-status-error-fg text-p1 flex items-center gap-2 font-semibold">
+                      <AlertTriangle className="size-4" aria-hidden />
                       Cancel this order?
                     </div>
-                    <p className="text-muted-foreground mt-1.5 text-xs">
+                    <p className="text-muted-foreground text-p2 mt-1.5">
                       If a deposit was paid, refund timing depends on the
                       production stage. The designer keeps fabric &amp; material
                       costs already incurred.
@@ -725,9 +705,16 @@ export default function OrderDetailPage({
                       value={cancelReasonCategory}
                       onValueChange={setCancelReasonCategory}
                     >
-                      <SelectTrigger className="mt-3">
-                        <SelectValue placeholder="Reason for cancelling" />
-                      </SelectTrigger>
+                      <Field
+                        htmlFor="cancel-reason"
+                        label="Reason for cancelling"
+                        required
+                        className="mt-3"
+                      >
+                        <SelectTrigger className="h-11 w-full">
+                          <SelectValue placeholder="Choose a reason" />
+                        </SelectTrigger>
+                      </Field>
                       <SelectContent>
                         <SelectItem value="changed_mind">
                           Changed my mind
@@ -747,18 +734,24 @@ export default function OrderDetailPage({
                         <SelectItem value="other">Other</SelectItem>
                       </SelectContent>
                     </Select>
-                    <Textarea
-                      placeholder={
-                        cancelReasonCategory === "other"
-                          ? "Tell us more (required)"
-                          : "Add details (optional)"
-                      }
-                      value={cancelReasonNotes}
-                      onChange={(e) => setCancelReasonNotes(e.target.value)}
-                      rows={2}
-                      className="mt-2"
-                    />
-                    <div className="mt-3 flex gap-2">
+                    <Field
+                      htmlFor="cancel-details"
+                      label="Details"
+                      required={cancelReasonCategory === "other"}
+                      className="mt-3"
+                    >
+                      <Textarea
+                        placeholder={
+                          cancelReasonCategory === "other"
+                            ? "Tell us more"
+                            : "Add details"
+                        }
+                        value={cancelReasonNotes}
+                        onChange={(e) => setCancelReasonNotes(e.target.value)}
+                        rows={2}
+                      />
+                    </Field>
+                    <div className="mt-3 flex flex-wrap gap-2">
                       <Button
                         variant="destructive"
                         size="lg"
@@ -793,7 +786,7 @@ export default function OrderDetailPage({
             <GlassCard variant="solid" className="space-y-4 p-5 sm:p-6">
               <StarRating value={order.review.rating} size="sm" showLabel />
               {order.review.comment && (
-                <p className="text-sm leading-relaxed">
+                <p className="text-p1 leading-relaxed">
                   {order.review.comment}
                 </p>
               )}
@@ -806,7 +799,7 @@ export default function OrderDetailPage({
                         type="button"
                         onClick={() => setReviewLightboxIndex(i)}
                         aria-label={`View review photo ${i + 1}`}
-                        className="ring-border focus-visible:ring-ring relative h-16 w-16 shrink-0 overflow-hidden rounded-xl ring-1 focus:outline-none focus-visible:ring-2"
+                        className="ring-border focus-visible:ring-ring relative size-16 shrink-0 overflow-hidden rounded-xl ring-1 focus:outline-none focus-visible:ring-2"
                       >
                         <Image
                           src={photo.thumbnail_url}
@@ -828,10 +821,10 @@ export default function OrderDetailPage({
               )}
               {order.review.designerResponse && (
                 <div className="border-border/60 bg-card/40 rounded-xl border p-3">
-                  <p className="text-copper text-[11px] font-semibold tracking-[0.16em] uppercase">
+                  <p className="text-copper text-p2 font-semibold tracking-[0.16em] uppercase">
                     Designer response
                   </p>
-                  <p className="mt-1 text-sm">
+                  <p className="text-p1 mt-1">
                     {order.review.designerResponse}
                   </p>
                 </div>
@@ -844,19 +837,19 @@ export default function OrderDetailPage({
         {order.status === "delivered" && isClient && !order.review && (
           <div className="flex flex-wrap items-center gap-3">
             <Button
-              variant="luxe-outline"
+              variant="outline"
               size="lg"
               onClick={() => setShowReviewPrompt(true)}
               className="gap-1.5"
             >
-              <Star className="text-copper h-4 w-4" aria-hidden />
+              <Star className="text-copper size-4" aria-hidden />
               Leave a review
             </Button>
             {(() => {
               const label = getReviewDeadlineLabel(order.deliveredAt);
               return label ? (
                 <span
-                  className="text-muted-foreground text-xs"
+                  className="text-muted-foreground text-p2"
                   role="status"
                   aria-live="polite"
                 >
@@ -972,13 +965,10 @@ export default function OrderDetailPage({
         {order.measurement && (
           <SectionBlock eyebrow="Fit" title="Measurement profile" icon={Ruler}>
             <GlassCard variant="solid" className="p-5 sm:p-6">
-              <p className="flex items-center gap-2 text-sm font-medium">
+              <p className="text-p1 flex items-center gap-2 font-medium">
                 {order.measurement.label}
                 {order.measurement.isDefault && (
-                  <Badge
-                    variant="outline"
-                    className="border-copper/40 bg-copper/10 text-copper-soft rounded-full text-[10px] tracking-wider uppercase"
-                  >
+                  <Badge variant="neutral" bordered>
                     Default
                   </Badge>
                 )}
@@ -1018,7 +1008,7 @@ export default function OrderDetailPage({
             icon={FileText}
           >
             <GlassCard variant="solid" className="space-y-5 p-5 sm:p-6">
-              <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
+              <div className="text-p1 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
                 {order.blueprint.garment_type && (
                   <div>
                     <BlueprintField
@@ -1055,17 +1045,14 @@ export default function OrderDetailPage({
 
               {bpFabricTypes.length > 0 && (
                 <div>
-                  <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.14em] uppercase">
+                  <p className="text-muted-foreground text-p2 font-semibold tracking-[0.14em] uppercase">
                     Fabrics
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {bpFabricTypes.map((f) => (
-                      <span
-                        key={f}
-                        className="bg-secondary inline-flex items-center rounded-full px-3 py-0.5 text-xs font-medium capitalize"
-                      >
+                      <Badge key={f} variant="neutral" className="capitalize">
                         {f.replace(/_/g, " ")}
-                      </span>
+                      </Badge>
                     ))}
                   </div>
                 </div>
@@ -1073,17 +1060,19 @@ export default function OrderDetailPage({
 
               {bpAdditionalDetails.length > 0 && (
                 <div>
-                  <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.14em] uppercase">
+                  <p className="text-muted-foreground text-p2 font-semibold tracking-[0.14em] uppercase">
                     Additional details
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {bpAdditionalDetails.map((d) => (
-                      <span
+                      <Badge
                         key={d}
-                        className="border-border bg-card/60 inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-medium capitalize"
+                        variant="neutral"
+                        bordered
+                        className="capitalize"
                       >
                         {d.replace(/_/g, " ")}
-                      </span>
+                      </Badge>
                     ))}
                   </div>
                 </div>
@@ -1091,10 +1080,10 @@ export default function OrderDetailPage({
 
               {bpDescription && (
                 <div>
-                  <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.14em] uppercase">
+                  <p className="text-muted-foreground text-p2 font-semibold tracking-[0.14em] uppercase">
                     Description
                   </p>
-                  <p className="mt-1.5 text-sm leading-relaxed">
+                  <p className="text-p1 mt-1.5 leading-relaxed">
                     {bpDescription}
                   </p>
                 </div>
@@ -1102,8 +1091,8 @@ export default function OrderDetailPage({
 
               {bpReferenceImages.length > 0 && (
                 <div>
-                  <p className="text-muted-foreground flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] uppercase">
-                    <ImageIcon className="h-3 w-3" aria-hidden />
+                  <p className="text-muted-foreground text-p2 flex items-center gap-1.5 font-semibold tracking-[0.14em] uppercase">
+                    <ImageIcon className="size-3" aria-hidden />
                     Reference images
                   </p>
                   <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -1136,10 +1125,10 @@ export default function OrderDetailPage({
 
               {order.notes && (
                 <div>
-                  <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.14em] uppercase">
+                  <p className="text-muted-foreground text-p2 font-semibold tracking-[0.14em] uppercase">
                     Notes
                   </p>
-                  <p className="mt-1.5 text-sm leading-relaxed">
+                  <p className="text-p1 mt-1.5 leading-relaxed">
                     {order.notes}
                   </p>
                 </div>
@@ -1168,11 +1157,11 @@ function SectionBlock({
   return (
     <section>
       <header className="mb-4">
-        <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+        <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
           {eyebrow}
         </p>
-        <h2 className="text-display mt-1.5 flex items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
-          {Icon && <Icon className="text-foreground/80 h-5 w-5" aria-hidden />}
+        <h2 className="text-display text-h3 mt-1.5 flex items-center gap-2 font-semibold tracking-tight">
+          {Icon && <Icon className="text-foreground/80 size-5" aria-hidden />}
           {title}
         </h2>
       </header>
@@ -1196,13 +1185,13 @@ function PriceCell({
 }: PriceCellProps) {
   return (
     <div>
-      <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.16em] uppercase">
+      <p className="text-muted-foreground text-p2 font-semibold tracking-[0.16em] uppercase">
         {label}
       </p>
       <p
         className={cn(
           "text-display mt-1.5 font-semibold tracking-tight tabular-nums",
-          emphasized ? "text-2xl sm:text-3xl" : "text-base sm:text-lg",
+          emphasized ? "text-h3" : "text-p3",
           tone === "warning" && "text-status-warning-fg"
         )}
       >
@@ -1215,10 +1204,10 @@ function PriceCell({
 function BlueprintField({ label, value }: { label: string; value: string }) {
   return (
     <>
-      <span className="text-muted-foreground block text-[11px] font-medium tracking-[0.14em] uppercase">
+      <span className="text-muted-foreground text-p2 block font-medium tracking-[0.14em] uppercase">
         {label}
       </span>
-      <span className="mt-0.5 mb-2 block text-sm font-medium capitalize last:mb-0">
+      <span className="text-p1 mt-0.5 mb-2 block font-medium capitalize last:mb-0">
         {value}
       </span>
     </>

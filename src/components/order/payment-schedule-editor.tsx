@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Percent, Plus, Trash2, Wallet, Zap } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -201,7 +202,7 @@ export function PaymentScheduleEditor({
   if (confirmedPrice === 0) {
     return (
       <GlassCard variant="solid" className="p-5">
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-p1">
           Set a confirmed price on the order first - the schedule needs a total
           to split against.
         </p>
@@ -215,19 +216,20 @@ export function PaymentScheduleEditor({
         <Button
           type="button"
           size="sm"
-          variant="luxe-outline"
+          variant="outline"
+          className="relative after:absolute after:-inset-1.5"
           onClick={presetFull}
         >
-          <Zap className="h-3.5 w-3.5" aria-hidden /> Pay in full upfront
+          <Zap className="size-3.5" aria-hidden /> Pay in full upfront
         </Button>
         <Button
           type="button"
           size="sm"
-          variant="luxe-outline"
+          variant="outline"
+          className="relative after:absolute after:-inset-1.5"
           onClick={presetHalfHalf}
         >
-          <Percent className="h-3.5 w-3.5" aria-hidden /> 50% now · 50% on
-          delivery
+          <Percent className="size-3.5" aria-hidden /> 50% now · 50% on delivery
         </Button>
       </div>
 
@@ -251,19 +253,20 @@ export function PaymentScheduleEditor({
           type="button"
           size="sm"
           variant="ghost"
+          className="relative after:absolute after:-inset-1.5"
           onClick={addRow}
           disabled={rows.length >= PAYMENT_SCHEDULE_STAGES.length}
         >
-          <Plus className="h-3.5 w-3.5" aria-hidden /> Add installment
+          <Plus className="size-3.5" aria-hidden /> Add installment
         </Button>
         <RemainingPill remaining={remaining} />
       </div>
 
       {serverError !== null && (
-        <p className="text-status-error-fg text-sm">{serverError}</p>
+        <p className="text-status-error-fg text-p1">{serverError}</p>
       )}
       {error && serverError === null && (
-        <p className="text-status-error-fg text-sm">
+        <p className="text-status-error-fg text-p1">
           {extractErrorMessage(error, "Couldn't save the schedule.")}
         </p>
       )}
@@ -274,6 +277,7 @@ export function PaymentScheduleEditor({
             type="button"
             variant="ghost"
             size="sm"
+            className="relative after:absolute after:-inset-1.5"
             onClick={onClearSchedule}
             disabled={loading}
             aria-label="Clear schedule and use legacy 50/50 split"
@@ -289,7 +293,7 @@ export function PaymentScheduleEditor({
           disabled={loading || !inBalance}
           aria-disabled={loading || !inBalance}
         >
-          <Wallet className="h-4 w-4" aria-hidden />
+          <Wallet className="size-4" aria-hidden />
           {loading ? "Saving..." : "Save schedule"}
         </Button>
       </div>
@@ -323,7 +327,10 @@ function ScheduleRow({
     <GlassCard variant="solid" className="p-3">
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_140px_auto]">
         <div>
-          <Label className="text-muted-foreground text-[10px] tracking-wider uppercase">
+          <Label
+            htmlFor={`${row.draftId}-stage`}
+            className="text-muted-foreground text-p2 font-medium tracking-wider uppercase"
+          >
             Stage
           </Label>
           <Select
@@ -332,7 +339,10 @@ function ScheduleRow({
               onChange({ stage: v as PaymentScheduleStage })
             }
           >
-            <SelectTrigger className="mt-1 h-9 w-full">
+            <SelectTrigger
+              id={`${row.draftId}-stage`}
+              className="mt-1 h-11 w-full"
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -346,9 +356,9 @@ function ScheduleRow({
         </div>
 
         <div>
-          <Label className="text-muted-foreground text-[10px] tracking-wider uppercase">
+          <p className="text-muted-foreground text-p2 font-medium tracking-wider uppercase">
             Type
-          </Label>
+          </p>
           <div
             className="ring-border mt-1 inline-flex items-center rounded-lg ring-1"
             role="radiogroup"
@@ -368,12 +378,16 @@ function ScheduleRow({
         </div>
 
         <div>
-          <Label className="text-muted-foreground text-[10px] tracking-wider uppercase">
+          <Label
+            htmlFor={`${row.draftId}-value`}
+            className="text-muted-foreground text-p2 font-medium tracking-wider uppercase"
+          >
             {row.mode === "percent" ? "Percent" : "Amount (GHS)"}
           </Label>
           {row.mode === "percent" ? (
             <Input
-              className="mt-1 h-9 text-right tabular-nums"
+              id={`${row.draftId}-value`}
+              className="mt-1 h-11 text-right tabular-nums"
               type="number"
               inputMode="decimal"
               min={0.01}
@@ -382,11 +396,11 @@ function ScheduleRow({
               value={row.percent}
               placeholder="0"
               onChange={(e) => onChange({ percent: e.target.value })}
-              aria-label="Percentage of order price"
             />
           ) : (
             <Input
-              className="mt-1 h-9 text-right tabular-nums"
+              id={`${row.draftId}-value`}
+              className="mt-1 h-11 text-right tabular-nums"
               type="number"
               inputMode="decimal"
               min={0.01}
@@ -394,10 +408,9 @@ function ScheduleRow({
               value={row.amountGhs}
               placeholder="0.00"
               onChange={(e) => onChange({ amountGhs: e.target.value })}
-              aria-label="Pesewa amount in GHS"
             />
           )}
-          <p className="text-muted-foreground mt-1 text-[10px] tabular-nums">
+          <p className="text-muted-foreground text-p2 mt-1 tabular-nums">
             {formatPesewasShort(resolved)}
           </p>
         </div>
@@ -407,11 +420,12 @@ function ScheduleRow({
             type="button"
             variant="ghost"
             size="icon"
+            className="size-11"
             onClick={onRemove}
             disabled={!canRemove}
             aria-label="Remove installment"
           >
-            <Trash2 className="h-4 w-4" aria-hidden />
+            <Trash2 className="size-4" aria-hidden />
           </Button>
         </div>
       </div>
@@ -435,7 +449,7 @@ function ToggleButton({
       role="radio"
       aria-checked={active}
       className={cn(
-        "h-9 px-3 text-sm font-semibold transition-colors",
+        "focus-visible:ring-ring text-p1 h-11 min-w-11 px-3 font-semibold transition-colors outline-none focus-visible:ring-2",
         "first:rounded-l-lg last:rounded-r-lg",
         active
           ? "bg-foreground text-background"
@@ -449,23 +463,17 @@ function ToggleButton({
 
 function RemainingPill({ remaining }: { remaining: number }) {
   if (remaining === 0) {
-    return (
-      <span className="bg-status-success-soft text-status-success-fg rounded-full px-3 py-1 text-xs font-semibold tracking-wider uppercase">
-        Adds up exactly
-      </span>
-    );
+    return <Badge variant="success">Adds up exactly</Badge>;
   }
   if (remaining > 0) {
     return (
-      <span className="bg-status-warning-soft text-status-warning-fg rounded-full px-3 py-1 text-xs font-semibold tracking-wider uppercase">
-        {formatPesewasShort(remaining)} short
-      </span>
+      <Badge variant="warning">{formatPesewasShort(remaining)} short</Badge>
     );
   }
   return (
-    <span className="bg-status-error-soft text-status-error-fg rounded-full px-3 py-1 text-xs font-semibold tracking-wider uppercase">
+    <Badge variant="error">
       {formatPesewasShort(Math.abs(remaining))} over
-    </span>
+    </Badge>
   );
 }
 

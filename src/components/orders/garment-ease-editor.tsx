@@ -4,9 +4,10 @@ import { useMemo, useState } from "react";
 import { Minus, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -26,7 +27,6 @@ import {
 } from "@/lib/hooks/use-orders";
 import { usePreferencesStore } from "@/lib/stores/preferences";
 import { formatMeasurement, unitLabel } from "@/lib/utils/measurement";
-import { cn } from "@/lib/utils";
 import type { GqlOrderGarmentEase } from "@/types/graphql";
 
 interface GarmentEaseEditorProps {
@@ -122,7 +122,7 @@ export function GarmentEaseEditor({
   return (
     <div className="space-y-4">
       {eases.length === 0 && !adding && (
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-p1">
           No eases set yet.{" "}
           {canEdit
             ? "Add the allowance you'd like to give for this garment."
@@ -140,31 +140,27 @@ export function GarmentEaseEditor({
                 className="border-border bg-card/60 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3"
               >
                 <div>
-                  <p className="text-sm font-medium">
+                  <p className="text-p1 font-medium">
                     {fieldLabelFor(ease.section, ease.field)}{" "}
-                    <span className="text-muted-foreground text-[10px] tracking-wider uppercase">
+                    <span className="text-muted-foreground text-p2 tracking-wider uppercase">
                       {sectionLabelFor(ease.section)}
                     </span>
                   </p>
                   {ease.note && (
-                    <p className="text-muted-foreground mt-0.5 text-xs">
+                    <p className="text-muted-foreground text-p2 mt-0.5">
                       {ease.note}
                     </p>
                   )}
                 </div>
                 <div className="flex items-center gap-3">
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold tabular-nums",
-                      positive
-                        ? "bg-status-success/15 text-status-success-fg"
-                        : "bg-status-danger/15 text-status-danger-fg"
-                    )}
+                  <Badge
+                    variant={positive ? "success" : "error"}
+                    className="tabular-nums"
                   >
                     {positive ? (
-                      <Plus className="h-3.5 w-3.5" aria-hidden />
+                      <Plus className="size-3.5" aria-hidden />
                     ) : (
-                      <Minus className="h-3.5 w-3.5" aria-hidden />
+                      <Minus className="size-3.5" aria-hidden />
                     )}
                     {formatMeasurement(
                       Math.abs(ease.deltaMm),
@@ -173,16 +169,17 @@ export function GarmentEaseEditor({
                       { withUnit: false }
                     )}{" "}
                     {unitLabel(displayUnit)}
-                  </span>
+                  </Badge>
                   {canEdit && (
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="size-11"
                       onClick={() => handleClear(ease)}
                       disabled={clearing}
                       aria-label={`Remove ease on ${fieldLabelFor(ease.section, ease.field)}`}
                     >
-                      <Trash2 className="h-4 w-4" aria-hidden />
+                      <Trash2 className="size-4" aria-hidden />
                     </Button>
                   )}
                 </div>
@@ -197,9 +194,9 @@ export function GarmentEaseEditor({
           variant="outline"
           size="sm"
           onClick={() => setAdding(true)}
-          className="gap-1.5"
+          className="relative gap-1.5 after:absolute after:-inset-1.5"
         >
-          <Plus className="h-3.5 w-3.5" aria-hidden />
+          <Plus className="size-3.5" aria-hidden />
           Add ease
         </Button>
       )}
@@ -207,101 +204,99 @@ export function GarmentEaseEditor({
       {canEdit && adding && (
         <GlassCard variant="solid" className="space-y-4 p-4">
           <div className="flex items-center justify-between">
-            <p className="text-display text-sm font-semibold tracking-tight">
+            <p className="text-display text-p1 font-semibold tracking-tight">
               New ease
             </p>
             <Button
               variant="ghost"
               size="icon"
+              className="size-11"
               onClick={reset}
               aria-label="Cancel new ease"
             >
-              <X className="h-4 w-4" aria-hidden />
+              <X className="size-4" aria-hidden />
             </Button>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="ease-section" className="text-xs">
-                Section
-              </Label>
-              <Select
-                value={section}
-                onValueChange={(v) => {
-                  setSection(v);
-                  setField("");
-                }}
-              >
-                <SelectTrigger id="ease-section">
+            <Select
+              value={section}
+              onValueChange={(v) => {
+                setSection(v);
+                setField("");
+              }}
+            >
+              <Field htmlFor="ease-section" label="Section" required>
+                <SelectTrigger className="h-11 w-full">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  {SECTION_OPTIONS.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {SECTION_LABELS[s]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+              </Field>
+              <SelectContent>
+                {SECTION_OPTIONS.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {SECTION_LABELS[s]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="ease-field" className="text-xs">
-                Field
-              </Label>
-              <Select value={field} onValueChange={setField}>
-                <SelectTrigger id="ease-field">
+            <Select value={field} onValueChange={setField}>
+              <Field htmlFor="ease-field" label="Field" required>
+                <SelectTrigger className="h-11 w-full">
                   <SelectValue placeholder="Pick a field" />
                 </SelectTrigger>
-                <SelectContent>
-                  {fieldOptions.length === 0 && (
-                    <SelectItem value="__none__" disabled>
-                      All fields in this section have eases
-                    </SelectItem>
-                  )}
-                  {fieldOptions.map(([f, label]) => (
-                    <SelectItem key={f} value={f}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+              </Field>
+              <SelectContent>
+                {fieldOptions.length === 0 && (
+                  <SelectItem value="__none__" disabled>
+                    All fields in this section have eases
+                  </SelectItem>
+                )}
+                {fieldOptions.map(([f, label]) => (
+                  <SelectItem key={f} value={f}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="ease-delta" className="text-xs">
-              Delta in {unitLabel(displayUnit)} (negative to take in)
-            </Label>
+          <Field
+            htmlFor="ease-delta"
+            label={`Delta in ${unitLabel(displayUnit)} (negative to take in)`}
+            required
+          >
             <Input
-              id="ease-delta"
+              className="h-11"
               type="number"
               step={displayUnit === "inches" ? "0.25" : "0.5"}
               value={delta}
               onChange={(e) => setDelta(e.target.value)}
               placeholder={displayUnit === "inches" ? "e.g. 1" : "e.g. 2.5"}
             />
-          </div>
+          </Field>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="ease-note" className="text-xs">
-              Note (optional)
-            </Label>
+          <Field htmlFor="ease-note" label="Note">
             <Textarea
-              id="ease-note"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Why this allowance? Visible to client."
               rows={2}
               maxLength={500}
             />
-          </div>
+          </Field>
 
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={reset} disabled={saving}>
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={reset}
+              disabled={saving}
+            >
               Cancel
             </Button>
             <Button
+              size="lg"
               onClick={handleAdd}
               disabled={!field}
               loading={saving}
