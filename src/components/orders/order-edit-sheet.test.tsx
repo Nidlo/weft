@@ -106,7 +106,7 @@ describe("<OrderEditSheet />", () => {
     expect(screen.queryByTestId("budget-locked-explainer")).toBeNull();
     expect(screen.getByLabelText(/Agreed price/i)).toHaveValue(2000);
     expect(screen.getByText(/Budget Range/i)).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/Min e\.g\./i)).toBeInTheDocument();
+    expect(screen.getByLabelText("Minimum")).toBeInTheDocument();
   });
 
   it("sends confirmedPrice in pesewas when the designer saves a new amount", async () => {
