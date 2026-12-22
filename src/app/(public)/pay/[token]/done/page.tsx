@@ -16,7 +16,6 @@ import { usePaymentLinkByToken } from "@/lib/hooks/use-orders";
 import { useVerifyPaymentLinkPayment } from "@/lib/hooks/use-payments";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { formatPesewasShort } from "@/lib/utils/order";
 import { LinkStatusCard } from "../link-status-card";
 
@@ -40,16 +39,7 @@ export default function PayDonePage({
   params: Promise<{ token: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <AppShell>
-          <DoneShellInner>
-            <Skeleton className="h-8 w-48 rounded-xl" />
-            <Skeleton className="mt-4 h-32 w-full rounded-xl" />
-          </DoneShellInner>
-        </AppShell>
-      }
-    >
+    <Suspense fallback={<ClosingUpCard />}>
       <PayDoneContent params={params} />
     </Suspense>
   );
@@ -118,19 +108,7 @@ function PayDoneContent({ params }: { params: Promise<{ token: string }> }) {
   }
 
   if (loading || link === null) {
-    return (
-      <AppShell>
-        <DoneShellInner>
-          <LinkStatusCard
-            tone="info"
-            tag="Checking"
-            icon={Hourglass}
-            title="Closing up..."
-            body="Wrapping up your payment session."
-          />
-        </DoneShellInner>
-      </AppShell>
-    );
+    return <ClosingUpCard />;
   }
 
   if (link.status === "used") {
@@ -219,6 +197,22 @@ function PayDoneContent({ params }: { params: Promise<{ token: string }> }) {
               <Link href={`/pay/${link.token}`}>Back to payment</Link>
             </Button>
           }
+        />
+      </DoneShellInner>
+    </AppShell>
+  );
+}
+
+function ClosingUpCard() {
+  return (
+    <AppShell>
+      <DoneShellInner>
+        <LinkStatusCard
+          tone="info"
+          tag="Checking"
+          icon={Hourglass}
+          title="Closing up..."
+          body="Wrapping up your payment session."
         />
       </DoneShellInner>
     </AppShell>

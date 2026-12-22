@@ -131,6 +131,16 @@ describe("PayDonePage (Slice 6 hosted-link redirect target)", () => {
     expect(await screen.findByText(/closing up/i)).toBeInTheDocument();
   });
 
+  it("shows the closing-up card, not bare bars, while the route params resolve", async () => {
+    render(<PayDonePage params={new Promise(() => {})} />);
+    expect(await screen.findByText(/closing up/i)).toBeInTheDocument();
+    expect(screen.getByText("Checking")).toHaveAttribute(
+      "data-variant",
+      "info"
+    );
+    expect(usePaymentLinkByTokenSpy).not.toHaveBeenCalled();
+  });
+
   it("success CTA routes authenticated viewers straight to the order", async () => {
     setAuthState({
       isAuthenticated: true,
