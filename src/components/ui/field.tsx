@@ -18,6 +18,7 @@ interface FieldProps {
   label: React.ReactNode;
   required?: boolean;
   hint?: React.ReactNode;
+  prefix?: React.ReactNode;
   error?: React.ReactNode;
   valid?: boolean;
   className?: string;
@@ -33,12 +34,14 @@ interface FieldProps {
  * @param htmlFor id given to the child control and used by the label
  * @param error user-safe message; when set the field renders its error state
  * @param valid shows the success state when there is no error
+ * @param prefix short unit shown inside the control at its start, e.g. a currency code
  */
 function Field({
   htmlFor,
   label,
   required = false,
   hint,
+  prefix,
   error,
   valid = false,
   className,
@@ -59,7 +62,11 @@ function Field({
     "aria-invalid": error ? true : children.props["aria-invalid"],
     "aria-required": required || children.props["aria-required"],
     "data-valid": showValid || undefined,
-    className: cn(children.props.className, StateIcon && "pr-10"),
+    className: cn(
+      children.props.className,
+      prefix && "pl-12",
+      StateIcon && "pr-10"
+    ),
   });
 
   return (
@@ -71,6 +78,14 @@ function Field({
         </span>
       </div>
       <div className="relative">
+        {prefix && (
+          <span
+            aria-hidden
+            className="text-p2 text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-semibold"
+          >
+            {prefix}
+          </span>
+        )}
         {control}
         {StateIcon && (
           <StateIcon

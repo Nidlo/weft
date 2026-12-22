@@ -69,4 +69,14 @@ describe("Field", () => {
     );
     expect(screen.getByLabelText("Phone")).not.toHaveAttribute("data-valid");
   });
+
+  it("shows a unit prefix inside the control without changing its name", () => {
+    render(
+      <Field htmlFor="amount" label="Minimum" prefix="GHS">
+        <Input />
+      </Field>
+    );
+    expect(screen.getByText("GHS")).toHaveAttribute("aria-hidden");
+    expect(screen.getByLabelText("Minimum")).toHaveClass("pl-12");
+  });
 });
