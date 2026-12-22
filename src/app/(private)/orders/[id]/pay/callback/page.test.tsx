@@ -96,6 +96,7 @@ describe("PaymentCallbackPage", () => {
 
     (await screen.findByRole("button", { name: /try again/i })).click();
     expect(pushSpy).toHaveBeenCalledWith("/orders/o1/pay?type=balance");
+    expect(screen.getByText("Failed")).toHaveAttribute("data-variant", "error");
   });
 
   it("refuses a reference that belongs to another order", async () => {
@@ -107,7 +108,14 @@ describe("PaymentCallbackPage", () => {
     render(<PaymentCallbackPage params={paramsPromise("o1")} />);
 
     expect(
-      await screen.findByText(/couldn't verify that payment/i)
+      await screen.findByRole("heading", {
+        level: 1,
+        name: /couldn't verify that payment/i,
+      })
     ).toBeInTheDocument();
+    expect(screen.getByText("Not verified")).toHaveAttribute(
+      "data-variant",
+      "error"
+    );
   });
 });

@@ -6,7 +6,10 @@ import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
 import { usePaymentStatus } from "@/lib/hooks/use-payments";
 import { AppShell } from "@/components/layout/app-shell";
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { GlassCard } from "@/components/ui/glass-card";
+import { cn } from "@/lib/utils";
 import { StitchLoader } from "@/components/ui/stitch-loader";
 import { formatPesewas } from "@/lib/utils/order";
 
@@ -31,7 +34,7 @@ function Verifying({ message = "Verifying your payment..." }) {
     <AppShell>
       <div className="flex flex-col items-center space-y-4 py-16 text-center">
         <StitchLoader size={32} tone="copper" />
-        <p className="text-muted-foreground text-sm">{message}</p>
+        <p className="text-muted-foreground text-p3">{message}</p>
       </div>
     </AppShell>
   );
@@ -76,9 +79,14 @@ function PaymentCallbackContent({
     return (
       <Outcome
         tone="error"
+        tag="Unknown payment"
         title="We couldn't tell which payment this was"
         body="The payment page didn't send us a reference. Open the order to check its payment status."
-        actions={<Button onClick={backToOrder}>Back to Order</Button>}
+        actions={
+          <Button size="lg" onClick={backToOrder}>
+            Back to Order
+          </Button>
+        }
       />
     );
   }
@@ -87,9 +95,14 @@ function PaymentCallbackContent({
     return (
       <Outcome
         tone="error"
+        tag="Not checked"
         title="We couldn't check this payment right now"
         body="Your payment may still go through. Open the order in a moment to see its status."
-        actions={<Button onClick={backToOrder}>Back to Order</Button>}
+        actions={
+          <Button size="lg" onClick={backToOrder}>
+            Back to Order
+          </Button>
+        }
       />
     );
   }
@@ -103,9 +116,14 @@ function PaymentCallbackContent({
     return (
       <Outcome
         tone="error"
+        tag="Not verified"
         title="We couldn't verify that payment"
         body="This confirmation link doesn't match this order. Open the order to check its current payment status."
-        actions={<Button onClick={backToOrder}>Back to Order</Button>}
+        actions={
+          <Button size="lg" onClick={backToOrder}>
+            Back to Order
+          </Button>
+        }
       />
     );
   }
@@ -114,13 +132,18 @@ function PaymentCallbackContent({
     return (
       <Outcome
         tone="success"
+        tag="Paid"
         title="Payment Successful"
         body={
           <>
             <strong>{formatPesewas(payment.amount)}</strong> has been received.
           </>
         }
-        actions={<Button onClick={backToOrder}>Back to Order</Button>}
+        actions={
+          <Button size="lg" onClick={backToOrder}>
+            Back to Order
+          </Button>
+        }
       />
     );
   }
@@ -130,10 +153,15 @@ function PaymentCallbackContent({
 
     return (
       <Outcome
-        tone="pending"
+        tone="info"
+        tag="Pending"
         title="Still confirming your payment"
         body="Your mobile money provider hasn't confirmed it yet. Don't pay again: the order updates by itself once it's confirmed."
-        actions={<Button onClick={backToOrder}>Back to Order</Button>}
+        actions={
+          <Button size="lg" onClick={backToOrder}>
+            Back to Order
+          </Button>
+        }
       />
     );
   }
@@ -141,10 +169,15 @@ function PaymentCallbackContent({
   if (payment.status === "refunded") {
     return (
       <Outcome
-        tone="pending"
+        tone="info"
+        tag="Refunded"
         title="This payment was refunded"
         body="Open the order to see what's still owed."
-        actions={<Button onClick={backToOrder}>Back to Order</Button>}
+        actions={
+          <Button size="lg" onClick={backToOrder}>
+            Back to Order
+          </Button>
+        }
       />
     );
   }
@@ -152,18 +185,20 @@ function PaymentCallbackContent({
   return (
     <Outcome
       tone="error"
+      tag="Failed"
       title="Payment Failed"
       body="Your payment could not be processed. You have not been charged for it."
       actions={
         <>
           <Button
+            size="lg"
             onClick={() =>
               router.push(`/orders/${orderId}/pay?type=${payment.type}`)
             }
           >
             Try Again
           </Button>
-          <Button variant="outline" onClick={backToOrder}>
+          <Button variant="outline" size="lg" onClick={backToOrder}>
             Back to Order
           </Button>
         </>
@@ -174,45 +209,47 @@ function PaymentCallbackContent({
 
 function Outcome({
   tone,
+  tag,
   title,
   body,
   actions,
 }: {
-  tone: "success" | "error" | "pending";
+  tone: "success" | "error" | "info";
+  tag: string;
   title: string;
   body: React.ReactNode;
   actions: React.ReactNode;
 }) {
-  const icon = {
-    success: (
-      <div className="bg-status-success-soft flex h-20 w-20 items-center justify-center rounded-full">
-        <CheckCircle2 className="text-status-success h-10 w-10" />
-      </div>
-    ),
-    error: (
-      <div className="bg-status-error-soft flex h-20 w-20 items-center justify-center rounded-full">
-        <XCircle className="text-status-error h-10 w-10" />
-      </div>
-    ),
-    pending: (
-      <div className="bg-muted flex h-20 w-20 items-center justify-center rounded-full">
-        <Clock className="text-muted-foreground h-10 w-10" />
-      </div>
-    ),
+  const Icon = { success: CheckCircle2, error: XCircle, info: Clock }[tone];
+  const tile = {
+    success: "bg-status-success-soft text-status-success",
+    error: "bg-status-error-soft text-status-error",
+    info: "bg-status-info-soft text-status-info",
   }[tone];
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-md">
-        <div className="flex flex-col items-center space-y-6 py-8 text-center">
-          {icon}
-          <div className="space-y-2">
-            <h2 className="text-xl font-bold">{title}</h2>
-            <p className="text-muted-foreground text-sm">{body}</p>
-          </div>
-          <div className="flex gap-3">{actions}</div>
+      <GlassCard
+        variant="solid"
+        className="mx-auto flex max-w-md flex-col items-center gap-5 p-6 text-center sm:p-8"
+      >
+        <div
+          className={cn(
+            "flex size-20 items-center justify-center rounded-full",
+            tile
+          )}
+        >
+          <Icon className="size-10" aria-hidden />
         </div>
-      </div>
+        <Badge variant={tone}>{tag}</Badge>
+        <div className="space-y-2">
+          <h1 className="text-display text-h3 font-semibold tracking-tight">
+            {title}
+          </h1>
+          <p className="text-muted-foreground text-p3">{body}</p>
+        </div>
+        <div className="flex flex-wrap justify-center gap-3">{actions}</div>
+      </GlassCard>
     </AppShell>
   );
 }
