@@ -177,8 +177,8 @@ export default function ChatPage({
     return (
       <AppShell>
         <div className="space-y-4">
-          <Skeleton className="h-14 w-full" />
-          <Skeleton className="h-96 w-full" />
+          <Skeleton className="h-14 w-full rounded-xl" />
+          <Skeleton className="h-96 w-full rounded-xl" />
         </div>
       </AppShell>
     );
@@ -191,12 +191,12 @@ export default function ChatPage({
         <header className="border-border/60 bg-background/70 flex items-center gap-3 border-b px-3 py-3 backdrop-blur-xl backdrop-saturate-150 sm:px-4">
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             aria-label="Back to messages"
             onClick={() => router.back()}
-            className="shrink-0"
+            className="relative shrink-0 after:absolute after:-inset-0.5"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="size-4" aria-hidden />
           </Button>
           {other ? (
             <>
@@ -212,16 +212,16 @@ export default function ChatPage({
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
-                <p className="text-display truncate text-base font-semibold tracking-tight">
+                <h1 className="text-display text-p3 truncate font-semibold tracking-tight">
                   {other.fullName}
-                </p>
+                </h1>
                 {conversation?.order && (
                   <Link
                     href={`/orders/${conversation.order.id}`}
-                    className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs font-medium transition-colors"
+                    className="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background text-p2 relative inline-flex items-center gap-1 rounded-sm font-medium transition-colors outline-none after:absolute after:-inset-x-1 after:-inset-y-3.5 focus-visible:ring-2 focus-visible:ring-offset-2"
                   >
                     View order
-                    <ArrowUpRight className="h-3 w-3" aria-hidden />
+                    <ArrowUpRight className="size-3" aria-hidden />
                   </Link>
                 )}
               </div>
@@ -244,10 +244,10 @@ export default function ChatPage({
                 size="sm"
                 onClick={loadMore}
                 disabled={loading}
-                className="text-muted-foreground"
+                className="text-muted-foreground relative after:absolute after:-inset-1.5"
               >
                 {loading && (
-                  <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden />
                 )}
                 Load older messages
               </Button>
@@ -278,10 +278,10 @@ export default function ChatPage({
 
           {messages.length === 0 && !loading && (
             <div className="flex flex-col items-center justify-center py-16 text-center">
-              <p className="text-display text-2xl font-semibold tracking-tight">
+              <p className="text-display text-h3 font-semibold tracking-tight">
                 Say hello.
               </p>
-              <p className="text-muted-foreground mt-2 max-w-xs text-sm text-pretty">
+              <p className="text-muted-foreground text-p1 mt-2 max-w-xs text-pretty">
                 This is the start of your conversation. Share details, ask
                 questions, send photos.
               </p>

@@ -135,16 +135,16 @@ export function ChatInput({ onSend, sending }: ChatInputProps) {
               <img
                 src={pendingImage.previewUrl}
                 alt="Preview"
-                className="ring-border max-h-48 rounded-2xl object-contain ring-1"
+                className="ring-border max-h-48 rounded-xl object-contain ring-1"
               />
               {uploading && (
                 <div
                   role="status"
                   aria-live="polite"
-                  className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-2xl bg-black/55 text-white backdrop-blur-sm"
+                  className="bg-scrim/70 text-on-scrim absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl backdrop-blur-sm"
                 >
-                  <Loader2 className="h-6 w-6 animate-spin" aria-hidden />
-                  <span className="text-[11px] font-semibold tracking-[0.16em] uppercase">
+                  <Loader2 className="size-6 animate-spin" aria-hidden />
+                  <span className="text-p2 font-semibold tracking-[0.16em] uppercase">
                     Uploading...
                   </span>
                 </div>
@@ -154,10 +154,10 @@ export function ChatInput({ onSend, sending }: ChatInputProps) {
                   variant="secondary"
                   size="icon-sm"
                   aria-label="Remove attached image"
-                  className="ring-background absolute -top-2 -right-2 size-7 rounded-full shadow-(--shadow-2) ring-2"
+                  className="ring-background absolute -top-2 -right-2 size-7 rounded-full shadow-[var(--shadow-2)] ring-2 after:absolute after:-inset-2"
                   onClick={handleCancelImage}
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="size-3.5" aria-hidden />
                 </Button>
               )}
             </div>
@@ -169,7 +169,7 @@ export function ChatInput({ onSend, sending }: ChatInputProps) {
               onChange={(e) => setCaption(e.target.value)}
               onKeyDown={handleKeyDown}
               disabled={disabled}
-              className="bg-card h-11 flex-1 rounded-full px-4"
+              className="flex-1"
               autoFocus
             />
             <SendButton
@@ -207,9 +207,9 @@ export function ChatInput({ onSend, sending }: ChatInputProps) {
           disabled={disabled}
           title="Attach photo"
           aria-label="Attach photo"
-          className="text-muted-foreground hover:text-copper shrink-0"
+          className="text-muted-foreground hover:text-copper size-11 shrink-0"
         >
-          <ImagePlus className="h-5 w-5" />
+          <ImagePlus className="size-5" aria-hidden />
         </Button>
 
         <Input
@@ -218,7 +218,7 @@ export function ChatInput({ onSend, sending }: ChatInputProps) {
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleKeyDown}
           disabled={disabled}
-          className="bg-card h-11 flex-1 rounded-full px-4"
+          className="flex-1"
         />
 
         <SendButton
@@ -242,9 +242,9 @@ interface SendButtonProps {
 }
 
 /**
- * The send affordance toggles between a muted `bg-secondary` ghost when
- * empty/disabled and a solid ink chip with a copper glow when there's
- * actually something to send. The state change reads as deliberate intent.
+ * The send affordance toggles between the muted secondary button when
+ * empty/disabled and the solid primary button when there's actually
+ * something to send. The state change reads as deliberate intent.
  */
 function SendButton({
   disabled,
@@ -256,20 +256,16 @@ function SendButton({
   return (
     <Button
       type="button"
+      variant={ready ? "default" : "secondary"}
       size="icon"
       onClick={onClick}
       disabled={disabled}
       loading={loading}
       title={label}
       aria-label={label}
-      className={cn(
-        "shrink-0 rounded-full transition-all duration-200",
-        ready
-          ? "bg-foreground text-background hover:bg-foreground/90 shadow-(--shadow-glow)"
-          : "bg-secondary text-muted-foreground hover:bg-secondary"
-      )}
+      className={cn("size-11 shrink-0", !ready && "text-muted-foreground")}
     >
-      {!loading && <Send className="h-4 w-4" />}
+      {!loading && <Send className="size-4" aria-hidden />}
     </Button>
   );
 }
