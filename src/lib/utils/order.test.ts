@@ -273,6 +273,23 @@ describe("getStatusConfig", () => {
     expect(cfg.label).toBe("teleporting");
     expect(cfg.color).toBe("text-muted-foreground");
     expect(cfg.bgColor).toBe("bg-muted");
+    expect(cfg.tone).toBe("neutral");
+  });
+
+  it.each([
+    ["pending", "neutral"],
+    ["confirmed", "info"],
+    ["fabric_ready", "info"],
+    ["cutting", "info"],
+    ["sewing", "info"],
+    ["finishing", "info"],
+    ["ready", "success"],
+    ["delivered", "success"],
+    ["cancelled", "error"],
+    ["declined", "error"],
+    ["paused", "warning"],
+  ])("tags %s orders with the %s tone", (status, tone) => {
+    expect(getStatusConfig(status).tone).toBe(tone);
   });
 });
 

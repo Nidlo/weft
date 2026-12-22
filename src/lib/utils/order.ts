@@ -27,43 +27,57 @@ export function isPausableStatus(status: string | null | undefined): boolean {
   );
 }
 
+export type OrderStatusTone =
+  | "neutral"
+  | "info"
+  | "success"
+  | "warning"
+  | "error";
+
 export const ORDER_STATUS_CONFIG: Record<
   OrderStatusKey,
-  { label: string; color: string; bgColor: string }
+  { label: string; color: string; bgColor: string; tone: OrderStatusTone }
 > = {
   // Semantic statuses - mapped to brand status tokens.
   pending: {
     label: "Pending",
+    tone: "neutral",
     color: "text-status-warning-fg",
     bgColor: "bg-status-warning-soft",
   },
   confirmed: {
     label: "Confirmed",
+    tone: "info",
     color: "text-status-info-fg",
     bgColor: "bg-status-info-soft",
   },
   ready: {
     label: "Ready",
+    tone: "success",
     color: "text-status-success-fg",
     bgColor: "bg-status-success-soft",
   },
   delivered: {
     label: "Delivered",
+    tone: "success",
     color: "text-status-success-fg",
     bgColor: "bg-status-success-soft",
   },
   cancelled: {
     label: "Cancelled",
+    tone: "error",
     color: "text-status-error-fg",
     bgColor: "bg-status-error-soft",
   },
   declined: {
     label: "Declined",
+    tone: "error",
     color: "text-muted-foreground",
     bgColor: "bg-muted",
   },
   paused: {
     label: "Paused",
+    tone: "warning",
     color: "text-muted-foreground",
     bgColor: "bg-muted",
   },
@@ -71,17 +85,25 @@ export const ORDER_STATUS_CONFIG: Record<
   // shows visual progression (indigo → purple → pink → orange).
   fabric_ready: {
     label: "Fabric Ready",
+    tone: "info",
     color: "text-indigo-700",
     bgColor: "bg-indigo-100",
   },
   cutting: {
     label: "Cutting",
+    tone: "info",
     color: "text-purple-700",
     bgColor: "bg-purple-100",
   },
-  sewing: { label: "Sewing", color: "text-pink-700", bgColor: "bg-pink-100" },
+  sewing: {
+    label: "Sewing",
+    tone: "info",
+    color: "text-pink-700",
+    bgColor: "bg-pink-100",
+  },
   finishing: {
     label: "Finishing",
+    tone: "info",
     color: "text-orange-700",
     bgColor: "bg-orange-100",
   },
@@ -157,6 +179,7 @@ export function getStatusConfig(status: string) {
   return (
     ORDER_STATUS_CONFIG[status as OrderStatusKey] ?? {
       label: status,
+      tone: "neutral" as OrderStatusTone,
       color: "text-muted-foreground",
       bgColor: "bg-muted",
     }

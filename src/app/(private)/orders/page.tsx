@@ -54,16 +54,14 @@ export default function OrdersPage() {
             {/* Real heading (not a skeleton bar) so the LCP element paints
                 in the server HTML instead of waiting for the orders query.
                 The text is identical in the loaded state, so no flash. */}
-            <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
-              My orders
-            </h1>
+            <h1 className="text-display text-h1 mt-2">My orders</h1>
             <Skeleton className="mt-3 h-5 w-72" />
           </div>
-          <Skeleton className="h-10 w-full max-w-md" />
+          <Skeleton className="h-13 w-full max-w-md rounded-lg" />
           <div className="space-y-3">
-            <Skeleton className="h-24 w-full rounded-2xl" />
-            <Skeleton className="h-24 w-full rounded-2xl" />
-            <Skeleton className="h-24 w-full rounded-2xl" />
+            <Skeleton className="h-24 w-full rounded-xl" />
+            <Skeleton className="h-24 w-full rounded-xl" />
+            <Skeleton className="h-24 w-full rounded-xl" />
           </div>
         </div>
       </AppShell>
@@ -83,27 +81,20 @@ export default function OrdersPage() {
       <div className="space-y-7">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
               {user.isDesigner ? "Studio orders" : "Your orders"}
             </p>
-            <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
-              My orders
-            </h1>
-            <p className="text-muted-foreground mt-2 text-sm sm:text-base">
+            <h1 className="text-display text-h1 mt-2">My orders</h1>
+            <p className="text-muted-foreground text-p1 mt-2">
               {user.isDesigner
                 ? "Manage incoming orders and track production from sketch to delivery."
                 : "Track your garment orders and follow every stitch from cutting to delivery."}
             </p>
           </div>
           {user.isDesigner && (
-            <Button
-              variant="luxe"
-              size="lg"
-              asChild
-              className="gap-1.5 sm:shrink-0"
-            >
+            <Button size="lg" asChild className="sm:shrink-0">
               <Link href="/orders/new">
-                <Plus className="h-4 w-4" aria-hidden />
+                <Plus aria-hidden />
                 New order
               </Link>
             </Button>
@@ -119,49 +110,55 @@ export default function OrdersPage() {
             });
           }}
         >
-          <TabsList className="border-border bg-card w-full justify-start gap-1 rounded-full border p-1 sm:w-auto">
+          <TabsList className="h-auto w-full sm:w-fit sm:self-start">
             {(Object.keys(TAB_LABELS) as TabValue[]).map((key) => (
               <TabsTrigger
                 key={key}
                 value={key}
-                className="data-[state=active]:bg-foreground data-[state=active]:text-background rounded-full px-4 py-1.5 text-sm font-medium"
+                className="min-h-11 px-2 sm:px-4"
               >
                 {TAB_LABELS[key]}
               </TabsTrigger>
             ))}
           </TabsList>
 
-          <TabsContent value={tab} className="mt-6">
+          <TabsContent
+            value={tab}
+            className="focus-visible:ring-ring focus-visible:ring-offset-background mt-6 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+          >
             {loading && filteredOrders.length === 0 ? (
               <div className="space-y-3">
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <Skeleton key={i} className="h-24 w-full rounded-2xl" />
+                  <Skeleton key={i} className="h-24 w-full rounded-xl" />
                 ))}
               </div>
             ) : error ? (
-              <GlassCard variant="solid" className="py-12 text-center">
-                <p className="text-status-error-fg text-sm font-medium">
+              <GlassCard
+                variant="solid"
+                className="rounded-xl py-12 text-center"
+              >
+                <p className="text-status-error-fg text-p1 font-medium">
                   Couldn&apos;t load your orders.
                 </p>
-                <p className="text-muted-foreground mt-1 text-sm">
+                <p className="text-muted-foreground text-p1 mt-1">
                   Check your connection and try again.
                 </p>
               </GlassCard>
             ) : filteredOrders.length === 0 ? (
               <GlassCard
                 variant="solid"
-                className="flex flex-col items-center py-16 text-center"
+                className="flex flex-col items-center rounded-xl px-4 py-16 text-center"
               >
-                <span className="bg-secondary text-foreground flex size-16 items-center justify-center rounded-2xl">
-                  <ClipboardList className="h-7 w-7" aria-hidden />
+                <span className="bg-secondary text-foreground flex size-16 items-center justify-center rounded-xl">
+                  <ClipboardList className="size-7" aria-hidden />
                 </span>
-                <h2 className="text-display mt-5 text-2xl font-semibold tracking-tight">
+                <h2 className="text-display text-h3 mt-5">
                   {tab === "all" && "No orders yet."}
                   {tab === "active" && "Nothing in flight."}
                   {tab === "completed" && "No completed orders yet."}
                   {tab === "cancelled" && "No cancelled orders."}
                 </h2>
-                <p className="text-muted-foreground mx-auto mt-2 max-w-sm text-sm text-pretty">
+                <p className="text-muted-foreground text-p1 mx-auto mt-2 max-w-sm text-pretty">
                   {user.isDesigner
                     ? tab === "all"
                       ? "Once clients commission you, their orders will land here."
@@ -171,14 +168,9 @@ export default function OrdersPage() {
                       : "Nothing matching this filter - try a different tab."}
                 </p>
                 {!user.isDesigner && (tab === "all" || tab === "active") && (
-                  <Button
-                    variant="luxe"
-                    size="lg"
-                    className="mt-6 gap-1.5"
-                    asChild
-                  >
+                  <Button size="lg" className="mt-6" asChild>
                     <Link href="/search">
-                      <Search className="h-4 w-4" aria-hidden />
+                      <Search aria-hidden />
                       Browse designers
                     </Link>
                   </Button>
@@ -197,7 +189,8 @@ export default function OrdersPage() {
                 {paginatorInfo?.hasMorePages && (
                   <div className="flex justify-center pt-4">
                     <Button
-                      variant="luxe-outline"
+                      variant="outline"
+                      size="lg"
                       onClick={() => setPage((p) => p + 1)}
                       loading={loading}
                       loadingLabel="Loading..."
