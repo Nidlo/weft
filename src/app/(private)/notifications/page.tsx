@@ -68,6 +68,22 @@ function timeAgo(dateStr: string): string {
   return `${Math.floor(months / 12)}y ago`;
 }
 
+function NotificationsHeading() {
+  return (
+    <div>
+      <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
+        Inbox
+      </p>
+      <h1 className="text-display text-h1 mt-2 leading-tight font-semibold tracking-tight">
+        Notifications
+      </h1>
+      <p className="text-muted-foreground text-p3 mt-2">
+        Stay updated on orders, messages, and payments.
+      </p>
+    </div>
+  );
+}
+
 export default function NotificationsPage() {
   const { user, isReady } = useAuthGuard({ requireOnboarded: true });
   const router = useRouter();
@@ -162,12 +178,10 @@ export default function NotificationsPage() {
   if (!isReady || !user) {
     return (
       <AppShell>
-        <div className="space-y-6">
-          <Skeleton className="h-3 w-32" />
-          <Skeleton className="h-10 w-56" />
-          <Skeleton className="h-5 w-72" />
-          <Skeleton className="h-16 w-full rounded-2xl" />
-          <Skeleton className="h-72 w-full rounded-2xl" />
+        <div className="space-y-7">
+          <NotificationsHeading />
+          <Skeleton className="h-16 w-full rounded-xl" />
+          <Skeleton className="h-72 w-full rounded-xl" />
         </div>
       </AppShell>
     );
@@ -181,40 +195,35 @@ export default function NotificationsPage() {
     <AppShell>
       <div className="space-y-7">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
-              Inbox
-            </p>
-            <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
-              Notifications
-            </h1>
-            <p className="text-muted-foreground mt-2 text-sm sm:text-base">
-              Stay updated on orders, messages, and payments.
-            </p>
-          </div>
+          <NotificationsHeading />
           <div className="flex items-center gap-2 sm:shrink-0">
             {hasUnread && (
               <Button
-                variant="luxe-outline"
+                variant="outline"
                 size="sm"
                 onClick={handleMarkAllRead}
                 disabled={markingAll}
-                className="gap-1.5"
+                className="relative after:absolute after:-inset-1.5"
               >
                 {markingAll ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden />
                 ) : (
-                  <CheckCheck className="h-3.5 w-3.5" aria-hidden />
+                  <CheckCheck className="size-3.5" aria-hidden />
                 )}
                 Mark all read
               </Button>
             )}
-            <Button variant="ghost" size="icon" asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative after:absolute after:-inset-0.5"
+              asChild
+            >
               <Link
                 href="/notifications/preferences"
                 aria-label="Notification preferences"
               >
-                <Settings className="h-4 w-4" />
+                <Settings className="size-4" aria-hidden />
               </Link>
             </Button>
           </div>
@@ -227,22 +236,20 @@ export default function NotificationsPage() {
             className="border-copper/30 bg-copper/5 flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:gap-4"
           >
             <span className="bg-copper/15 text-copper flex size-10 shrink-0 items-center justify-center rounded-xl">
-              <BellRing className="h-5 w-5" aria-hidden />
+              <BellRing className="size-5" aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-display text-sm font-semibold tracking-tight">
+              <p className="text-display text-p3 font-semibold tracking-tight">
                 Enable push notifications
               </p>
-              <p className="text-muted-foreground mt-0.5 text-xs">
+              <p className="text-muted-foreground text-p1 mt-0.5">
                 Get instant alerts for orders, messages, and payments - even
                 when Nidlo isn&apos;t open.
               </p>
             </div>
             <Button
-              variant="luxe"
-              size="sm"
               onClick={() => requestPushPermission()}
-              className="self-stretch sm:self-auto"
+              className="relative self-stretch after:absolute after:-inset-0.5 sm:self-auto"
             >
               Enable
             </Button>
@@ -253,7 +260,7 @@ export default function NotificationsPage() {
         {loading && notifications.length === 0 ? (
           <div className="space-y-2">
             {Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton key={i} className="h-20 w-full rounded-2xl" />
+              <Skeleton key={i} className="h-20 w-full rounded-xl" />
             ))}
           </div>
         ) : notifications.length === 0 ? (
@@ -261,19 +268,19 @@ export default function NotificationsPage() {
             variant="solid"
             className="flex flex-col items-center py-16 text-center"
           >
-            <span className="bg-secondary text-foreground flex size-16 items-center justify-center rounded-2xl">
-              <BellOff className="h-7 w-7" aria-hidden />
+            <span className="bg-secondary text-foreground flex size-16 items-center justify-center rounded-xl">
+              <BellOff className="size-7" aria-hidden />
             </span>
-            <h2 className="text-display mt-5 text-2xl font-semibold tracking-tight">
+            <h2 className="text-display text-h3 mt-5 font-semibold tracking-tight">
               No notifications yet.
             </h2>
-            <p className="text-muted-foreground mx-auto mt-2 max-w-sm text-sm">
+            <p className="text-muted-foreground text-p3 mx-auto mt-2 max-w-sm">
               When you get order updates, messages, or payments, they&apos;ll
               show up here.
             </p>
           </GlassCard>
         ) : (
-          <GlassCard variant="solid" className="divide-border/60 divide-y p-2">
+          <GlassCard variant="solid" className="space-y-1 p-2">
             {notifications.map((notification) => {
               const IconComponent = ICON_MAP[notification.typeIcon] ?? Bell;
               const isUnread = !notification.readAt;
@@ -284,8 +291,9 @@ export default function NotificationsPage() {
                   type="button"
                   onClick={() => handleNotificationClick(notification)}
                   className={cn(
-                    "group flex w-full items-start gap-3 rounded-xl px-3 py-3.5 text-left",
-                    "hover:bg-card focus-visible:bg-card transition-colors duration-200 focus-visible:outline-none"
+                    "group flex min-h-11 w-full items-start gap-3 rounded-lg border border-transparent px-3 py-3 text-left",
+                    "hover:bg-card transition-[background-color,box-shadow] duration-200 hover:shadow-[var(--shadow-1)] active:shadow-[var(--shadow-2)]",
+                    "focus-visible:ring-ring focus-visible:ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                   )}
                 >
                   <span
@@ -296,13 +304,13 @@ export default function NotificationsPage() {
                         : "bg-secondary text-muted-foreground ring-border"
                     )}
                   >
-                    <IconComponent className="h-4 w-4" aria-hidden />
+                    <IconComponent className="size-4" aria-hidden />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start gap-2">
                       <span
                         className={cn(
-                          "text-display text-sm tracking-tight",
+                          "text-display text-p3 tracking-tight",
                           isUnread
                             ? "text-foreground font-semibold"
                             : "text-foreground/80 font-medium"
@@ -311,18 +319,21 @@ export default function NotificationsPage() {
                         {notification.title}
                       </span>
                       {isUnread && (
-                        <span
-                          className="bg-copper mt-1.5 size-1.5 shrink-0 rounded-full"
-                          aria-hidden
-                        />
+                        <>
+                          <span
+                            className="bg-copper mt-2 size-2 shrink-0 rounded-full"
+                            aria-hidden
+                          />
+                          <span className="sr-only">Unread</span>
+                        </>
                       )}
                     </div>
-                    <p className="text-muted-foreground mt-0.5 line-clamp-2 text-sm">
+                    <p className="text-muted-foreground text-p1 mt-0.5 line-clamp-2">
                       {notification.body}
                     </p>
                     <span
                       className={cn(
-                        "mt-1 inline-block text-[11px] font-medium tabular-nums",
+                        "text-p2 mt-1 inline-block font-medium tabular-nums",
                         isUnread ? "text-copper" : "text-muted-foreground"
                       )}
                     >
@@ -338,7 +349,12 @@ export default function NotificationsPage() {
         {/* Load more */}
         {hasMore && (
           <div className="flex justify-center pt-2">
-            <Button variant="luxe-outline" size="sm" onClick={loadMore}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={loadMore}
+              className="relative after:absolute after:-inset-1.5"
+            >
               Load more
             </Button>
           </div>
