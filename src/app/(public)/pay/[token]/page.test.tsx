@@ -104,6 +104,13 @@ describe("PayByTokenPage (Slice 6 hosted-link redirect)", () => {
     expect(
       await screen.findByText(/this payment link is no longer valid/i)
     ).toBeInTheDocument();
+    expect(screen.getByText("Invalid")).toHaveAttribute(
+      "data-variant",
+      "warning"
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: /no longer valid/i })
+    ).toBeInTheDocument();
     unmount();
 
     usePaymentLinkByTokenSpy.mockReturnValue({
@@ -120,6 +127,10 @@ describe("PayByTokenPage (Slice 6 hosted-link redirect)", () => {
     expect(
       await screen.findByText(/designer revoked this link/i)
     ).toBeInTheDocument();
+    expect(screen.getByText("Revoked")).toHaveAttribute(
+      "data-variant",
+      "neutral"
+    );
     u2();
 
     usePaymentLinkByTokenSpy.mockReturnValue({
@@ -134,6 +145,7 @@ describe("PayByTokenPage (Slice 6 hosted-link redirect)", () => {
     });
     render(<PayByTokenPage params={paramsPromise("used")} />);
     expect(await screen.findByText(/already been paid/i)).toBeInTheDocument();
+    expect(screen.getByText("Paid")).toHaveAttribute("data-variant", "success");
   });
 
   it("shows the static 'Pay your designer' heading while the link is loading", async () => {

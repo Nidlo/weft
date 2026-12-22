@@ -86,6 +86,10 @@ describe("PayDonePage (Slice 6 hosted-link redirect target)", () => {
     expect(await screen.findByTestId("done-success")).toBeInTheDocument();
     expect(screen.getByText(/payment received/i)).toBeInTheDocument();
     expect(screen.getByText(/GHS 500/)).toBeInTheDocument();
+    expect(screen.getByText("Paid")).toHaveAttribute("data-variant", "success");
+    expect(
+      screen.getByRole("heading", { level: 1, name: /payment received/i })
+    ).toBeInTheDocument();
   });
 
   it("renders the awaiting-confirmation card when the link is still active", async () => {
@@ -97,6 +101,10 @@ describe("PayDonePage (Slice 6 hosted-link redirect target)", () => {
     render(<PayDonePage params={paramsPromise("abc")} />);
     expect(await screen.findByTestId("done-awaiting")).toBeInTheDocument();
     expect(screen.getByText(/awaiting confirmation/i)).toBeInTheDocument();
+    expect(screen.getByText("Pending")).toHaveAttribute(
+      "data-variant",
+      "warning"
+    );
   });
 
   it("renders a revoked notice when the designer revoked the link", async () => {
@@ -175,9 +183,7 @@ describe("PayDonePage (Slice 6 hosted-link redirect target)", () => {
     render(<PayDonePage params={paramsPromise("abc")} />);
     const cta = await screen.findByTestId("done-cta");
     expect(cta).toHaveTextContent(/sign in to track your order/i);
-    expect(cta.getAttribute("href")).toBe(
-      "/auth?next=%2Forders%2Forder-42"
-    );
+    expect(cta.getAttribute("href")).toBe("/auth?next=%2Forders%2Forder-42");
   });
 });
 
