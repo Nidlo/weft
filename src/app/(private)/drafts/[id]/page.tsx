@@ -2,6 +2,7 @@
 
 import { use } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
 import { useBlueprintDraft } from "@/lib/hooks/use-blueprint-drafts";
@@ -31,8 +32,8 @@ export default function DraftDetailPage({
       <AppShell>
         <div className="space-y-6">
           <Skeleton className="h-9 w-48" />
-          <Skeleton className="h-40 w-full rounded-2xl" />
-          <Skeleton className="h-24 w-full rounded-2xl" />
+          <Skeleton className="h-40 w-full rounded-xl" />
+          <Skeleton className="h-24 w-full rounded-xl" />
         </div>
       </AppShell>
     );
@@ -41,12 +42,13 @@ export default function DraftDetailPage({
   if (!draft) {
     return (
       <AppShell>
-        <div className="py-16 text-center">
-          <p className="text-muted-foreground text-sm">
+        <div className="border-border rounded-xl border border-dashed px-4 py-12 text-center">
+          <p className="text-muted-foreground text-p1">
             This draft does not exist or you do not have access to it.
           </p>
           <Button
             variant="outline"
+            size="lg"
             className="mt-4"
             onClick={() => router.push("/drafts")}
           >
@@ -65,19 +67,21 @@ export default function DraftDetailPage({
     <AppShell>
       <div className="space-y-6">
         <header className="flex items-start justify-between gap-4">
-          <div>
-            <button
-              type="button"
-              className="text-muted-foreground mb-2 text-xs"
+          <div className="min-w-0">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground mb-2 -ml-3 after:absolute after:-inset-1.5"
               onClick={() => router.push("/drafts")}
             >
-              &larr; Drafts
-            </button>
-            <h1 className="text-2xl font-semibold capitalize">
+              <ArrowLeft aria-hidden />
+              Drafts
+            </Button>
+            <h1 className="text-display text-h1 capitalize">
               {garment.replace(/_/g, " ")} draft
             </h1>
             {draft.budgetMax != null && (
-              <p className="text-muted-foreground mt-1 text-sm">
+              <p className="text-muted-foreground text-p1 mt-1">
                 Budget up to {formatPesewas(draft.budgetMax)}
               </p>
             )}
@@ -87,8 +91,8 @@ export default function DraftDetailPage({
 
         {draft.pausedFromOrderId && <ResumeOrderPanel draft={draft} />}
 
-        <GlassCard className="p-5">
-          <h2 className="mb-3 text-sm font-semibold">History</h2>
+        <GlassCard className="rounded-xl p-5">
+          <h2 className="text-p1 mb-4 font-semibold">History</h2>
           <RevisionTimeline revisions={draft.revisions ?? []} />
         </GlassCard>
 
