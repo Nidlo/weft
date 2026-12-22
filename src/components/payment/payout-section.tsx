@@ -6,51 +6,26 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Banknote, RefreshCw } from "lucide-react";
 import type { GqlPayout, PayoutStatusValue } from "@/types/graphql";
-import { formatPesewas } from "@/lib/utils/order";
+import { formatPesewas, type OrderStatusTone } from "@/lib/utils/order";
 import { useRequestPayout } from "@/lib/hooks/use-payouts";
 
 const PAYOUT_STATUS_CONFIG: Record<
   PayoutStatusValue,
-  { label: string; color: string; bgColor: string }
+  { label: string; tone: OrderStatusTone }
 > = {
-  pending: {
-    label: "Pending",
-    color: "text-status-warning-fg",
-    bgColor: "bg-status-warning-soft",
-  },
-  processing: {
-    label: "Processing",
-    color: "text-status-info-fg",
-    bgColor: "bg-status-info-soft",
-  },
-  success: {
-    label: "Paid",
-    color: "text-status-success-fg",
-    bgColor: "bg-status-success-soft",
-  },
-  failed: {
-    label: "Failed",
-    color: "text-status-error-fg",
-    bgColor: "bg-status-error-soft",
-  },
-  wallet_pending: {
-    label: "Awaiting Wallet",
-    color: "text-status-warning-fg",
-    bgColor: "bg-status-warning-soft",
-  },
-  refunded: {
-    label: "Refunded to client",
-    color: "text-muted-foreground",
-    bgColor: "bg-secondary",
-  },
+  pending: { label: "Pending", tone: "warning" },
+  processing: { label: "Processing", tone: "info" },
+  success: { label: "Paid", tone: "success" },
+  failed: { label: "Failed", tone: "error" },
+  wallet_pending: { label: "Awaiting Wallet", tone: "warning" },
+  refunded: { label: "Refunded to client", tone: "neutral" },
 };
 
 function getPayoutStatusConfig(status: string) {
   return (
     PAYOUT_STATUS_CONFIG[status as PayoutStatusValue] ?? {
       label: status,
-      color: "text-muted-foreground",
-      bgColor: "bg-muted",
+      tone: "neutral" as OrderStatusTone,
     }
   );
 }
@@ -85,14 +60,17 @@ export function PayoutSection({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Banknote className="h-4 w-4" />
+        <CardTitle className="text-display text-h4 flex items-center gap-2">
+          <Banknote className="size-4" aria-hidden />
           Designer Payouts
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {retryError && (
-          <div className="border-destructive/20 bg-destructive/5 text-destructive rounded-lg border p-2 text-xs">
+          <div
+            role="alert"
+            className="border-status-error-soft bg-status-error-soft/40 text-status-error-fg text-p2 rounded-xl border p-3"
+          >
             {retryError}
           </div>
         )}
@@ -105,10 +83,10 @@ export function PayoutSection({
                 className="flex items-center justify-between py-2"
               >
                 <div>
-                  <p className="text-sm font-medium">
+                  <p className="text-p1 font-medium">
                     {formatPesewas(payout.netAmount)}
                   </p>
-                  <p className="text-muted-foreground text-xs">
+                  <p className="text-muted-foreground text-p2">
                     {payout.platformFee > 0 && (
                       <>
                         Fee: {formatPesewas(payout.platformFee)} (
@@ -125,21 +103,19 @@ export function PayoutSection({
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge
-                    variant="secondary"
-                    className={`${statusConfig.bgColor} ${statusConfig.color} border-0`}
-                  >
+                  <Badge variant={statusConfig.tone}>
                     {statusConfig.label}
                   </Badge>
                   {isDesigner && payout.status === "failed" && (
                     <Button
                       variant="outline"
                       size="sm"
+                      className="relative after:absolute after:-inset-1.5"
                       onClick={() => handleRetry(payout.id)}
                       loading={retrying}
                       loadingLabel="Retrying..."
                     >
-                      <RefreshCw className="mr-1 h-3 w-3" />
+                      <RefreshCw className="mr-1 size-3" aria-hidden />
                       Retry
                     </Button>
                   )}

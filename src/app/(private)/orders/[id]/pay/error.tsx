@@ -23,21 +23,25 @@ export default function PaymentError({
     <AppShell>
       <div className="mx-auto max-w-md">
         <div className="flex flex-col items-center space-y-6 py-12 text-center">
-          <div className="bg-status-error-soft flex h-20 w-20 items-center justify-center rounded-full">
-            <XCircle className="text-status-error h-10 w-10" />
+          <div className="bg-status-error-soft flex size-20 items-center justify-center rounded-full">
+            <XCircle className="text-status-error size-10" aria-hidden />
           </div>
           <div className="space-y-2">
-            <h2 className="text-xl font-bold">Something went wrong</h2>
-            <p className="text-muted-foreground text-sm">
+            <h2 className="text-display text-h3 font-semibold tracking-tight">
+              Something went wrong
+            </h2>
+            <p className="text-muted-foreground text-p1">
               We couldn&apos;t load the payment page. Your card has not been
               charged.
             </p>
           </div>
-          <div className="flex gap-3">
-            <Button variant="outline" onClick={() => router.back()}>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button size="lg" variant="outline" onClick={() => router.back()}>
               Go Back
             </Button>
-            <Button onClick={reset}>Try Again</Button>
+            <Button size="lg" onClick={reset}>
+              Try Again
+            </Button>
           </div>
         </div>
       </div>

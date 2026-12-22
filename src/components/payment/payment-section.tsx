@@ -12,7 +12,7 @@ import type {
   PaymentInstallmentStatus,
   PaymentStatusValue,
 } from "@/types/graphql";
-import { formatPesewas } from "@/lib/utils/order";
+import { formatPesewas, type OrderStatusTone } from "@/lib/utils/order";
 import {
   getPaymentStatusConfig,
   getPaymentMethodConfig,
@@ -50,8 +50,8 @@ function InstallmentRow({
       data-testid={`installment-${installment.scheduleItemId}`}
     >
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium">{stageLabel}</p>
-        <p className="text-muted-foreground text-xs tabular-nums">
+        <p className="text-p1 font-medium">{stageLabel}</p>
+        <p className="text-muted-foreground text-p2 tabular-nums">
           {status === "paid"
             ? `Paid ${formatPesewas(paidPesewas)}`
             : status === "partial"
@@ -61,20 +61,16 @@ function InstallmentRow({
       </div>
       <div className="flex flex-col items-end gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold tabular-nums">
+          <span className="text-p1 font-semibold tabular-nums">
             {formatPesewas(amountPesewas)}
           </span>
-          <Badge
-            variant="secondary"
-            className={`${config.bgColor} ${config.color} border-0`}
-          >
-            {config.label}
-          </Badge>
+          <Badge variant={config.tone}>{config.label}</Badge>
         </div>
         {payHref !== null && (
           <Button
             size="sm"
-            variant="luxe-outline"
+            variant="outline"
+            className="relative after:absolute after:-inset-1.5"
             asChild
             data-testid={`installment-pay-${installment.scheduleItemId}`}
           >
@@ -88,29 +84,16 @@ function InstallmentRow({
 
 function installmentStatusConfig(status: PaymentInstallmentStatus): {
   label: string;
-  bgColor: string;
-  color: string;
+  tone: OrderStatusTone;
 } {
   switch (status) {
     case "paid":
-      return {
-        label: "Paid",
-        bgColor: "bg-status-success-soft",
-        color: "text-status-success-fg",
-      };
+      return { label: "Paid", tone: "success" };
     case "partial":
-      return {
-        label: "Partial",
-        bgColor: "bg-status-warning-soft",
-        color: "text-status-warning-fg",
-      };
+      return { label: "Partial", tone: "warning" };
     case "unpaid":
     default:
-      return {
-        label: "Unpaid",
-        bgColor: "bg-secondary",
-        color: "text-muted-foreground",
-      };
+      return { label: "Unpaid", tone: "neutral" };
   }
 }
 
@@ -123,10 +106,10 @@ function PaymentRow({ payment }: { payment: GqlPayment }) {
     <div className="flex flex-col gap-1 py-2">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm font-medium">
+          <p className="text-p1 font-medium">
             {formatPaymentType(payment.type)}
           </p>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-p2">
             {methodConfig.shortLabel}
             {payment.paidAt && (
               <> &middot; {new Date(payment.paidAt).toLocaleDateString()}</>
@@ -134,19 +117,14 @@ function PaymentRow({ payment }: { payment: GqlPayment }) {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold">
+          <span className="text-p1 font-semibold">
             {formatPesewas(payment.amount)}
           </span>
-          <Badge
-            variant="secondary"
-            className={`${statusConfig.bgColor} ${statusConfig.color} border-0`}
-          >
-            {statusConfig.label}
-          </Badge>
+          <Badge variant={statusConfig.tone}>{statusConfig.label}</Badge>
         </div>
       </div>
       {isRefunded && (
-        <div className="bg-status-info-soft text-status-info-fg flex items-center gap-1 rounded-md px-2 py-1 text-xs">
+        <div className="bg-status-info-soft text-status-info-fg text-p2 flex items-center gap-1 rounded-lg px-2.5 py-1.5">
           <span>
             Refunded {new Date(payment.refundedAt!).toLocaleDateString()}
           </span>
@@ -194,14 +172,14 @@ export function PaymentSection({
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <CreditCard className="h-4 w-4" />
+          <CardTitle className="text-display text-h4 flex items-center gap-2">
+            <CreditCard className="size-4" aria-hidden />
             Payments
           </CardTitle>
         </CardHeader>
         <CardContent>
           <p
-            className="text-muted-foreground text-sm"
+            className="text-muted-foreground text-p1"
             data-testid="payment-summary-unavailable"
           >
             Payment details are unavailable right now. Refresh the page in a
@@ -215,15 +193,12 @@ export function PaymentSection({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <CreditCard className="h-4 w-4" />
+        <CardTitle className="text-display text-h4 flex items-center gap-2">
+          <CreditCard className="size-4" aria-hidden />
           Payments
           {isFullyPaid && (
-            <Badge
-              variant="secondary"
-              className="bg-status-success-soft text-status-success-fg ml-auto border-0"
-            >
-              <CheckCircle2 className="mr-1 h-3 w-3" />
+            <Badge variant="success" className="ml-auto">
+              <CheckCircle2 aria-hidden />
               Fully Paid
             </Badge>
           )}
@@ -261,42 +236,42 @@ export function PaymentSection({
             data-testid="payment-legacy-tiles"
           >
             <div>
-              <p className="text-muted-foreground text-xs">Deposit</p>
-              <p className="text-sm font-semibold">
+              <p className="text-muted-foreground text-p2">Deposit</p>
+              <p className="text-p1 font-semibold">
                 {depositAmount !== null ? formatPesewas(depositAmount) : "-"}
               </p>
               {depositAmount !== null &&
                 depositOwed > 0 &&
                 depositOwed < depositAmount && (
-                  <p className="text-status-warning-fg text-xs">
+                  <p className="text-status-warning-fg text-p2">
                     Remaining: {formatPesewas(depositOwed)}
                   </p>
                 )}
               {depositStatus && (
                 <Badge
-                  variant="secondary"
-                  className={`mt-1 ${getPaymentStatusConfig(depositStatus).bgColor} ${getPaymentStatusConfig(depositStatus).color} border-0`}
+                  variant={getPaymentStatusConfig(depositStatus).tone}
+                  className="mt-1"
                 >
                   {getPaymentStatusConfig(depositStatus).label}
                 </Badge>
               )}
             </div>
             <div>
-              <p className="text-muted-foreground text-xs">Balance</p>
-              <p className="text-sm font-semibold">
+              <p className="text-muted-foreground text-p2">Balance</p>
+              <p className="text-p1 font-semibold">
                 {balanceAmount !== null ? formatPesewas(balanceAmount) : "-"}
               </p>
               {balanceAmount !== null &&
                 balanceOwed > 0 &&
                 balanceOwed < balanceAmount && (
-                  <p className="text-status-warning-fg text-xs">
+                  <p className="text-status-warning-fg text-p2">
                     Remaining: {formatPesewas(balanceOwed)}
                   </p>
                 )}
               {balanceStatus && (
                 <Badge
-                  variant="secondary"
-                  className={`mt-1 ${getPaymentStatusConfig(balanceStatus).bgColor} ${getPaymentStatusConfig(balanceStatus).color} border-0`}
+                  variant={getPaymentStatusConfig(balanceStatus).tone}
+                  className="mt-1"
                 >
                   {getPaymentStatusConfig(balanceStatus).label}
                 </Badge>
@@ -307,7 +282,7 @@ export function PaymentSection({
 
         {/* Accounting summary */}
         {summary.totalPaid > 0 && (
-          <div className="space-y-1 border-t pt-3 text-sm">
+          <div className="text-p1 space-y-1 border-t pt-3">
             {summary.totalPaidGateway > 0 && (
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Paid via app</span>
@@ -344,7 +319,7 @@ export function PaymentSection({
         {/* Payment history */}
         {payments.length > 0 && (
           <div className="border-t pt-3">
-            <p className="text-muted-foreground mb-2 text-xs font-medium">
+            <p className="text-muted-foreground text-p2 mb-2 font-semibold tracking-[0.16em] uppercase">
               Payment History
             </p>
             <div className="divide-y">
@@ -360,9 +335,9 @@ export function PaymentSection({
             takes over. The Pay-Balance button is gated until the
             deposit lands so the two phases don't race. */}
         {(canPayDeposit || canPayBalance) && (
-          <div className="flex gap-2 pt-2">
+          <div className="flex flex-wrap gap-2 pt-2">
             {canPayDeposit && (
-              <Button asChild className="flex-1">
+              <Button size="lg" asChild className="flex-1">
                 <Link
                   href={`/orders/${orderId}/pay?type=deposit`}
                   aria-label={`Pay deposit ${formatPesewas(depositOwed)}`}
@@ -372,7 +347,7 @@ export function PaymentSection({
               </Button>
             )}
             {canPayBalance && (
-              <Button asChild className="flex-1">
+              <Button size="lg" asChild className="flex-1">
                 <Link
                   href={`/orders/${orderId}/pay?type=balance`}
                   aria-label={`Pay balance ${formatPesewas(balanceOwed)}`}

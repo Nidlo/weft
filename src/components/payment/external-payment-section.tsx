@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -21,7 +21,7 @@ import {
   useConfirmExternalPayment,
   useRejectExternalPayment,
 } from "@/lib/hooks/use-external-payments";
-import { formatPesewas } from "@/lib/utils/order";
+import { formatPesewas, type OrderStatusTone } from "@/lib/utils/order";
 import type {
   GqlExternalPayment,
   ExternalPaymentMethodValue,
@@ -37,10 +37,10 @@ const METHOD_OPTIONS: {
   { value: "other", label: "Other" },
 ];
 
-const STATUS_STYLES: Record<string, { bg: string; text: string }> = {
-  pending: { bg: "bg-status-warning-soft", text: "text-status-warning-fg" },
-  confirmed: { bg: "bg-status-success-soft", text: "text-status-success-fg" },
-  rejected: { bg: "bg-status-error-soft", text: "text-status-error-fg" },
+const STATUS_TONE: Record<string, OrderStatusTone> = {
+  pending: "warning",
+  confirmed: "success",
+  rejected: "error",
 };
 
 interface ExternalPaymentSectionProps {
@@ -116,13 +116,18 @@ export function ExternalPaymentSection({
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Banknote className="h-4 w-4" />
+        <CardTitle className="text-display text-h4 flex items-center gap-2">
+          <Banknote className="size-4" aria-hidden />
           Offline Payments
         </CardTitle>
         {!showForm && (
-          <Button variant="outline" size="sm" onClick={() => setShowForm(true)}>
-            <Plus className="mr-1 h-3 w-3" />
+          <Button
+            variant="outline"
+            size="sm"
+            className="relative after:absolute after:-inset-1.5"
+            onClick={() => setShowForm(true)}
+          >
+            <Plus className="mr-1 size-3" aria-hidden />
             Record
           </Button>
         )}
@@ -130,65 +135,65 @@ export function ExternalPaymentSection({
       <CardContent className="space-y-3">
         {/* Record Form (Client) */}
         {showForm && (
-          <div className="bg-muted/30 space-y-3 rounded-lg border p-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label className="text-xs">Amount (GHS)</Label>
+          <div className="bg-muted/30 space-y-4 rounded-xl border p-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field htmlFor="external-amount" label="Amount (GHS)" required>
                 <Input
+                  className="h-11"
                   type="number"
                   step="0.01"
                   placeholder="0.00"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                 />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Method</Label>
-                <Select
-                  value={method}
-                  onValueChange={(v) =>
-                    setMethod(v as ExternalPaymentMethodValue)
-                  }
-                >
-                  <SelectTrigger>
+              </Field>
+              <Select
+                value={method}
+                onValueChange={(v) =>
+                  setMethod(v as ExternalPaymentMethodValue)
+                }
+              >
+                <Field htmlFor="external-method" label="Method" required>
+                  <SelectTrigger className="h-11 w-full">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
-                    {METHOD_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+                </Field>
+                <SelectContent>
+                  {METHOD_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-            <div className="space-y-1">
-              <Label className="text-xs">Date Paid</Label>
+            <Field htmlFor="external-paid-at" label="Date Paid" required>
               <Input
+                className="focus-within:border-primary focus-within:ring-ring/40 h-11 focus-within:ring-2"
                 type="date"
                 value={paidAt}
                 onChange={(e) => setPaidAt(e.target.value)}
               />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs">Notes (optional)</Label>
+            </Field>
+            <Field htmlFor="external-notes" label="Notes">
               <Textarea
                 placeholder="E.g. Paid cash at the shop"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={2}
               />
-            </div>
-            <div className="flex gap-2">
+            </Field>
+            <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
+                size="lg"
                 className="flex-1"
                 onClick={() => setShowForm(false)}
               >
                 Cancel
               </Button>
               <Button
+                size="lg"
                 className="flex-1"
                 onClick={handleRecord}
                 loading={recording}
@@ -202,21 +207,21 @@ export function ExternalPaymentSection({
 
         {/* Payment List */}
         {externalPayments.length === 0 && !showForm ? (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-p1">
             No offline payments recorded.
           </p>
         ) : (
           externalPayments.map((ep) => {
-            const styles = STATUS_STYLES[ep.status] ?? STATUS_STYLES.pending;
+            const tone = STATUS_TONE[ep.status] ?? STATUS_TONE.pending;
 
             return (
-              <div key={ep.id} className="space-y-2 rounded-lg border p-3">
+              <div key={ep.id} className="space-y-2 rounded-xl border p-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium">
+                    <p className="text-p1 font-medium">
                       {formatPesewas(ep.amount)}
                     </p>
-                    <p className="text-muted-foreground text-xs">
+                    <p className="text-muted-foreground text-p2">
                       {ep.methodLabel} &middot;{" "}
                       {new Date(ep.paidAt).toLocaleDateString("en-GH", {
                         day: "numeric",
@@ -225,26 +230,24 @@ export function ExternalPaymentSection({
                       })}
                     </p>
                   </div>
-                  <Badge className={`${styles.bg} ${styles.text} border-0`}>
-                    {ep.statusLabel}
-                  </Badge>
+                  <Badge variant={tone}>{ep.statusLabel}</Badge>
                 </div>
 
                 {ep.notes && (
-                  <p className="text-muted-foreground text-xs">{ep.notes}</p>
+                  <p className="text-muted-foreground text-p2">{ep.notes}</p>
                 )}
 
                 {ep.proofImages && ep.proofImages.length > 0 && (
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-3">
                     {ep.proofImages.map((img, i) => (
                       <a
                         key={i}
                         href={img.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-status-info-fg hover:bg-status-info-soft flex items-center gap-1 rounded border px-2 py-1 text-xs"
+                        className="text-status-info-fg hover:bg-status-info-soft focus-visible:ring-ring text-p2 relative flex items-center gap-1 rounded-lg border px-2.5 py-1.5 outline-none after:absolute after:-inset-1.5 focus-visible:ring-2"
                       >
-                        <ImageIcon className="h-3 w-3" />
+                        <ImageIcon className="size-3" aria-hidden />
                         Proof {i + 1}
                       </a>
                     ))}
@@ -252,26 +255,31 @@ export function ExternalPaymentSection({
                 )}
 
                 {ep.rejectionReason && (
-                  <p className="text-status-error-fg text-xs">
+                  <p className="text-status-error-fg text-p2">
                     Reason: {ep.rejectionReason}
                   </p>
                 )}
 
                 {/* Designer actions */}
                 {isDesigner && ep.status === "pending" && (
-                  <div className="flex gap-2 pt-1">
+                  <div className="flex gap-3 pt-1">
                     {rejectId === ep.id ? (
                       <div className="w-full space-y-2">
-                        <Input
-                          placeholder="Reason for rejection (optional)"
-                          value={rejectReason}
-                          onChange={(e) => setRejectReason(e.target.value)}
-                        />
-                        <div className="flex gap-2">
+                        <Field
+                          htmlFor={`reject-reason-${ep.id}`}
+                          label="Reason for rejection"
+                        >
+                          <Input
+                            className="h-11"
+                            value={rejectReason}
+                            onChange={(e) => setRejectReason(e.target.value)}
+                          />
+                        </Field>
+                        <div className="flex gap-3">
                           <Button
                             variant="outline"
                             size="sm"
-                            className="flex-1"
+                            className="relative flex-1 after:absolute after:-inset-1.5"
                             onClick={() => setRejectId(null)}
                           >
                             Cancel
@@ -279,7 +287,7 @@ export function ExternalPaymentSection({
                           <Button
                             variant="destructive"
                             size="sm"
-                            className="flex-1"
+                            className="relative flex-1 after:absolute after:-inset-1.5"
                             onClick={handleReject}
                             loading={rejecting}
                             loadingLabel="Rejecting..."
@@ -293,21 +301,21 @@ export function ExternalPaymentSection({
                         <Button
                           size="sm"
                           variant="outline"
-                          className="flex-1"
+                          className="relative flex-1 after:absolute after:-inset-1.5"
                           onClick={() => handleConfirm(ep.id)}
                           loading={confirming}
                           loadingLabel="Confirming..."
                         >
-                          <Check className="mr-1 h-3 w-3" />
+                          <Check className="mr-1 size-3" aria-hidden />
                           Confirm
                         </Button>
                         <Button
                           size="sm"
                           variant="outline"
-                          className="flex-1"
+                          className="relative flex-1 after:absolute after:-inset-1.5"
                           onClick={() => setRejectId(ep.id)}
                         >
-                          <X className="mr-1 h-3 w-3" />
+                          <X className="mr-1 size-3" aria-hidden />
                           Reject
                         </Button>
                       </>

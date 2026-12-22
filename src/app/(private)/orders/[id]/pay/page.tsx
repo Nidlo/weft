@@ -24,17 +24,7 @@ export default function PaymentPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <AppShell>
-          <div className="mx-auto max-w-md space-y-4">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-8 w-64" />
-            <Skeleton className="h-48 w-full" />
-          </div>
-        </AppShell>
-      }
-    >
+    <Suspense fallback={<PaySkeleton />}>
       <PaymentPageContent params={params} />
     </Suspense>
   );
@@ -172,25 +162,17 @@ function PaymentPageContent({ params }: { params: Promise<{ id: string }> }) {
   };
 
   if (!isReady || !user || orderLoading) {
-    return (
-      <AppShell>
-        <div className="space-y-4">
-          <Skeleton className="h-6 w-24" />
-          <Skeleton className="h-8 w-64" />
-          <Skeleton className="h-48 w-full" />
-        </div>
-      </AppShell>
-    );
+    return <PaySkeleton paymentType={paymentType} />;
   }
 
   if (!order || !order.confirmedPrice) {
     return (
       <AppShell>
-        <div className="py-12 text-center">
-          <p className="text-muted-foreground">
+        <div className="mx-auto max-w-md py-12 text-center">
+          <h1 className="text-display text-h3 font-semibold tracking-tight">
             Order not found or price not confirmed.
-          </p>
-          <Button variant="link" asChild className="mt-2">
+          </h1>
+          <Button variant="outline" size="lg" asChild className="mt-6">
             <Link href="/orders">Back to Orders</Link>
           </Button>
         </div>
@@ -200,36 +182,22 @@ function PaymentPageContent({ params }: { params: Promise<{ id: string }> }) {
 
   // Don't render the form until the server has resolved the payment summary.
   if (amount === null) {
-    return (
-      <AppShell>
-        <div className="mx-auto max-w-md space-y-4">
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-8 w-64" />
-          <Skeleton className="h-48 w-full" />
-        </div>
-      </AppShell>
-    );
+    return <PaySkeleton paymentType={paymentType} />;
   }
 
   if (amount <= 0) {
     return (
       <AppShell>
         <div className="mx-auto max-w-md space-y-6">
-          <Link
-            href={`/orders/${orderId}`}
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Order
-          </Link>
+          <BackToOrderLink orderId={orderId} />
           <div className="py-8 text-center">
-            <p className="text-lg font-semibold">
+            <h1 className="text-display text-h3 font-semibold tracking-tight">
               {paymentType === "deposit" ? "Deposit" : "Balance"} Already Paid
-            </p>
-            <p className="text-muted-foreground mt-1 text-sm">
+            </h1>
+            <p className="text-muted-foreground text-p1 mt-1.5">
               This payment phase has been fully covered.
             </p>
-            <Button variant="link" asChild className="mt-4">
+            <Button variant="outline" size="lg" asChild className="mt-6">
               <Link href={`/orders/${orderId}`}>Back to Order</Link>
             </Button>
           </div>
@@ -241,19 +209,13 @@ function PaymentPageContent({ params }: { params: Promise<{ id: string }> }) {
   return (
     <AppShell>
       <div className="mx-auto max-w-md space-y-6">
-        <Link
-          href={`/orders/${orderId}`}
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Order
-        </Link>
+        <BackToOrderLink orderId={orderId} />
 
         <div>
-          <h1 className="text-xl font-bold">
+          <h1 className="text-display text-h1 leading-tight font-semibold tracking-tight">
             Pay {paymentType === "deposit" ? "Deposit" : "Balance"}
           </h1>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="text-muted-foreground text-p1 mt-1.5">
             Amount: <strong>{formatPesewas(amount)}</strong>
             {paymentType === "deposit" && (
               <> (50% of {formatPesewas(confirmedPrice)})</>
@@ -262,7 +224,10 @@ function PaymentPageContent({ params }: { params: Promise<{ id: string }> }) {
         </div>
 
         {error && (
-          <div className="border-destructive/20 bg-destructive/5 text-destructive rounded-lg border p-3 text-sm">
+          <div
+            role="alert"
+            className="border-status-error-soft bg-status-error-soft/40 text-status-error-fg text-p1 rounded-xl border p-4"
+          >
             {error}
           </div>
         )}
@@ -313,6 +278,40 @@ function PaymentPageContent({ params }: { params: Promise<{ id: string }> }) {
             }}
           />
         )}
+      </div>
+    </AppShell>
+  );
+}
+
+function BackToOrderLink({ orderId }: { orderId: string }) {
+  return (
+    <Link
+      href={`/orders/${orderId}`}
+      className="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background text-p1 relative inline-flex items-center gap-1.5 rounded-md transition-colors outline-none after:absolute after:-inset-x-1 after:-inset-y-3 focus-visible:ring-2 focus-visible:ring-offset-2"
+    >
+      <ArrowLeft className="size-4" aria-hidden />
+      Back to Order
+    </Link>
+  );
+}
+
+/** Pay-route placeholder that keeps the real heading so first paint is text. */
+function PaySkeleton({ paymentType }: { paymentType?: "deposit" | "balance" }) {
+  return (
+    <AppShell>
+      <div className="mx-auto max-w-md space-y-6" aria-busy="true">
+        <Skeleton className="h-5 w-28" />
+        <div>
+          <h1 className="text-display text-h1 leading-tight font-semibold tracking-tight">
+            {paymentType === "balance"
+              ? "Pay Balance"
+              : paymentType === "deposit"
+                ? "Pay Deposit"
+                : "Payment"}
+          </h1>
+          <Skeleton className="mt-2 h-5 w-48" />
+        </div>
+        <Skeleton className="h-72 w-full rounded-xl" />
       </div>
     </AppShell>
   );

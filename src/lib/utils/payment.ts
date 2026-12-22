@@ -1,3 +1,4 @@
+import type { OrderStatusTone } from "./order";
 import type {
   PaymentMethodValue,
   PaymentStatusValue,
@@ -47,36 +48,19 @@ export const PAYMENT_METHOD_CONFIG: Record<
 
 export const PAYMENT_STATUS_CONFIG: Record<
   PaymentStatusValue,
-  { label: string; color: string; bgColor: string }
+  { label: string; tone: OrderStatusTone }
 > = {
-  pending: {
-    label: "Pending",
-    color: "text-status-warning-fg",
-    bgColor: "bg-status-warning-soft",
-  },
-  success: {
-    label: "Paid",
-    color: "text-status-success-fg",
-    bgColor: "bg-status-success-soft",
-  },
-  failed: {
-    label: "Failed",
-    color: "text-status-error-fg",
-    bgColor: "bg-status-error-soft",
-  },
-  refunded: {
-    label: "Refunded",
-    color: "text-status-info-fg",
-    bgColor: "bg-status-info-soft",
-  },
+  pending: { label: "Pending", tone: "warning" },
+  success: { label: "Paid", tone: "success" },
+  failed: { label: "Failed", tone: "error" },
+  refunded: { label: "Refunded", tone: "info" },
 };
 
 export function getPaymentStatusConfig(status: string) {
   return (
     PAYMENT_STATUS_CONFIG[status as PaymentStatusValue] ?? {
       label: status,
-      color: "text-muted-foreground",
-      bgColor: "bg-muted",
+      tone: "neutral" as OrderStatusTone,
     }
   );
 }
