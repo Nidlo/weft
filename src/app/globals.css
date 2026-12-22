@@ -63,6 +63,8 @@
   --color-status-info: var(--status-info);
   --color-status-info-fg: var(--status-info-fg);
   --color-status-info-soft: var(--status-info-soft);
+  --color-scrim: var(--scrim);
+  --color-on-scrim: var(--on-scrim);
 }
 
 /* =========================================================================
@@ -171,6 +173,11 @@
   --duration-base: 220ms;
   --duration-slow: 420ms;
   --duration-stitch: 720ms;
+
+  /* Scrim over camera video: the same in both themes, since the video
+   * underneath does not follow the theme. */
+  --scrim: oklch(0.13 0.01 50);
+  --on-scrim: oklch(0.985 0.005 75);
 }
 
 .dark {

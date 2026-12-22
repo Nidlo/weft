@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ArrowRight, Check, Minus, Plus, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import {
@@ -81,26 +82,22 @@ function tierBadge(tier: RescanTier, displayUnit: MeasurementUnit) {
   switch (tier) {
     case "auto":
       return (
-        <span className="bg-status-success/15 text-status-success-fg inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase">
-          <Check className="h-3 w-3" aria-hidden />
+        <Badge variant="success">
+          <Check className="size-3" aria-hidden />
           Auto-applied
-        </span>
+        </Badge>
       );
     case "prompt":
-      return (
-        <span className="bg-copper/15 text-copper-soft inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase">
-          Confirm
-        </span>
-      );
+      return <Badge variant="warning">Confirm</Badge>;
     case "reject":
       return (
-        <span
-          className="bg-status-danger/15 text-status-danger-fg inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase"
+        <Badge
+          variant="error"
           title={`Change is too large to trust automatically - likely an AI error. Re-scan or edit manually. (>= 2 ${unitLabel(displayUnit)})`}
         >
-          <X className="h-3 w-3" aria-hidden />
+          <X className="size-3" aria-hidden />
           Rejected
-        </span>
+        </Badge>
       );
   }
 }
@@ -108,9 +105,9 @@ function tierBadge(tier: RescanTier, displayUnit: MeasurementUnit) {
 function deltaIcon(delta: number | null) {
   if (delta === null) return null;
   if (delta > 0)
-    return <Plus className="text-status-success-fg h-3 w-3" aria-hidden />;
+    return <Plus className="text-status-success-fg size-3" aria-hidden />;
   if (delta < 0)
-    return <Minus className="text-status-danger-fg h-3 w-3" aria-hidden />;
+    return <Minus className="text-status-error-fg size-3" aria-hidden />;
   return null;
 }
 
@@ -151,17 +148,17 @@ export function RescanDiff({
   if (noChanges) {
     return (
       <div className="space-y-4">
-        <div className="border-border bg-card rounded-2xl border p-6 text-center">
-          <p className="text-display text-base font-semibold tracking-tight">
+        <div className="border-border bg-card rounded-xl border p-6 text-center">
+          <p className="text-display text-h4 font-semibold tracking-tight">
             No changes detected.
           </p>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="text-muted-foreground text-p3 mt-1">
             The new scan matches your saved measurements within tolerance.
           </p>
         </div>
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-end gap-3">
           {onCancel && (
-            <Button variant="outline" onClick={onCancel}>
+            <Button variant="outline" size="lg" onClick={onCancel}>
               Done
             </Button>
           )}
@@ -173,13 +170,13 @@ export function RescanDiff({
   return (
     <div className="space-y-5">
       <div className="space-y-1">
-        <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+        <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
           Re-scan diff
         </p>
-        <h2 className="text-display text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
+        <h2 className="text-display text-h2 leading-tight font-semibold tracking-tight">
           Review your changes
         </h2>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-p1">
           {autoRows.length > 0 && `${autoRows.length} auto-applied · `}
           {promptRows.length > 0 && `${promptRows.length} need confirm · `}
           {rejectRows.length > 0 && `${rejectRows.length} rejected · `}
@@ -193,10 +190,10 @@ export function RescanDiff({
           `overflow-x-auto` + `min-w-[640px]` on the table gives a
           horizontal scroll on small screens while still fitting the
           whole table on tablet / desktop. */}
-      <div className="border-border bg-card overflow-x-auto rounded-2xl border">
-        <table className="w-full min-w-[640px] text-sm">
+      <div className="border-border bg-card overflow-x-auto rounded-xl border">
+        <table className="text-p1 w-full min-w-[640px]">
           <thead className="border-border bg-card/80 border-b">
-            <tr className="text-muted-foreground text-[10px] font-semibold tracking-[0.14em] uppercase">
+            <tr className="text-muted-foreground text-p2 font-semibold tracking-[0.14em] uppercase">
               <th className="px-4 py-2.5 text-left">Field</th>
               <th className="px-4 py-2.5 text-right">Baseline</th>
               <th className="px-4 py-2.5"></th>
@@ -226,12 +223,12 @@ export function RescanDiff({
                   key={key}
                   className={cn(
                     "transition-colors",
-                    row.tier === "reject" && "bg-status-danger/5"
+                    row.tier === "reject" && "bg-status-error/5"
                   )}
                 >
                   <td className="px-4 py-2.5">
                     <div className="font-medium">{fieldLabel}</div>
-                    <div className="text-muted-foreground text-[10px] tracking-wider uppercase">
+                    <div className="text-muted-foreground text-p4 tracking-wider uppercase">
                       {sectionLabel}
                     </div>
                   </td>
@@ -239,18 +236,18 @@ export function RescanDiff({
                     {formatMeasurement(row.baselineMm, "mm", displayUnit)}
                   </td>
                   <td className="text-muted-foreground px-4 py-2.5 text-center">
-                    <ArrowRight className="mx-auto h-3 w-3" aria-hidden />
+                    <ArrowRight className="mx-auto size-3" aria-hidden />
                   </td>
                   <td className="px-4 py-2.5 text-right font-semibold tabular-nums">
                     {formatMeasurement(row.proposedMm, "mm", displayUnit)}
                   </td>
-                  <td className="px-4 py-2.5 text-right text-xs tabular-nums">
+                  <td className="text-p2 px-4 py-2.5 text-right tabular-nums">
                     {delta !== null && (
                       <span
                         className={cn(
                           "inline-flex items-center gap-0.5",
                           delta > 0 && "text-status-success-fg",
-                          delta < 0 && "text-status-danger-fg"
+                          delta < 0 && "text-status-error-fg"
                         )}
                       >
                         {deltaIcon(delta)}
@@ -272,6 +269,7 @@ export function RescanDiff({
                           toggleConfirm(row.section, row.field)
                         }
                         aria-label={`Confirm ${fieldLabel} change`}
+                        className="relative after:absolute after:-inset-3.5"
                       />
                     ) : (
                       <span className="text-muted-foreground">-</span>
@@ -285,19 +283,25 @@ export function RescanDiff({
       </div>
 
       {rejectRows.length > 0 && (
-        <p className="text-status-danger-fg text-xs">
+        <p className="text-status-error-fg text-p2">
           Rejected fields will not apply - the change is too large for the AI to
           be trustworthy. Try a clearer photo or edit those fields manually.
         </p>
       )}
 
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-3">
         {onCancel && (
-          <Button variant="outline" onClick={onCancel} disabled={applying}>
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={onCancel}
+            disabled={applying}
+          >
             Cancel
           </Button>
         )}
         <Button
+          size="lg"
           onClick={handleApply}
           loading={applying}
           loadingLabel="Applying..."

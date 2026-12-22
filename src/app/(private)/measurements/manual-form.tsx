@@ -6,7 +6,8 @@ import { Check, Ruler } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { Field } from "@/components/ui/field";
+import { Badge } from "@/components/ui/badge";
 import { GlassCard } from "@/components/ui/glass-card";
 import {
   Select,
@@ -21,6 +22,7 @@ import {
   SECTION_LABELS,
 } from "@/components/shared/measurement-summary";
 import { usePreferencesStore } from "@/lib/stores/preferences";
+import { UnitSegmentedControl } from "@/components/shared/unit-toggle";
 import {
   checkBounds,
   convertMeasurementData,
@@ -317,13 +319,13 @@ export function ManualForm({
   return (
     <div className="space-y-7">
       <header>
-        <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+        <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
           Measurements
         </p>
-        <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+        <h1 className="text-display text-h1 mt-2 leading-tight font-semibold tracking-tight">
           {initialLabel ? "Edit profile" : "New profile"}
         </h1>
-        <p className="text-muted-foreground mt-2 text-sm">
+        <p className="text-muted-foreground text-p3 mt-2">
           Fill in the fields you know. Leave anything blank - designers can ask
           for the rest at fitting.
         </p>
@@ -331,64 +333,63 @@ export function ManualForm({
 
       {/* Profile basics */}
       <GlassCard variant="solid" className="space-y-5 p-5 sm:p-6">
-        <div className="space-y-2">
-          <Label htmlFor="label" className="text-sm">
-            Profile name
-          </Label>
+        <Field htmlFor="label" label="Profile name" required>
           <Input
-            id="label"
             placeholder="My body, formal wear, etc."
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             maxLength={100}
             className="h-11"
           />
-        </div>
+        </Field>
 
-        <div className="border-border bg-card/60 flex items-center justify-between gap-4 rounded-xl border px-4 py-3">
+        <div className="border-border bg-card/60 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3">
           <div>
-            <Label htmlFor="unit-toggle" className="text-sm">
+            <p id="input-unit-label" className="text-p1 font-medium">
               Input unit
-            </Label>
-            <p className="text-muted-foreground text-xs tabular-nums">
+            </p>
+            <p className="text-muted-foreground text-p2 tabular-nums">
               {unitName(unit)} · {unitLabel(unit)}
             </p>
           </div>
-          <Switch
-            id="unit-toggle"
-            checked={unit === "inches"}
-            onCheckedChange={handleUnitToggle}
-            aria-label={`Switch input unit, currently ${unitName(unit)}`}
+          <UnitSegmentedControl
+            label="Input unit"
+            value={unit}
+            onChange={(next) => {
+              if (next !== unit) handleUnitToggle();
+            }}
           />
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="template" className="text-sm">
-            Garment template
-          </Label>
-          <Select
-            value={template}
-            onValueChange={(v) => setTemplate(v as MeasurementTemplate)}
+        <Select
+          value={template}
+          onValueChange={(v) => setTemplate(v as MeasurementTemplate)}
+        >
+          <Field
+            htmlFor="template"
+            label="Garment template"
+            hint={
+              <>
+                Pick a template to focus on the fields that matter for that
+                garment. Switch to &ldquo;All measurements&rdquo; any time to
+                enter the full set.
+              </>
+            }
           >
-            <SelectTrigger id="template" className="h-11">
+            <SelectTrigger className="h-11 w-full">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
-              {(Object.keys(TEMPLATE_LABELS) as MeasurementTemplate[]).map(
-                (key) => (
-                  <SelectItem key={key} value={key}>
-                    {TEMPLATE_LABELS[key]}
-                  </SelectItem>
-                )
-              )}
-            </SelectContent>
-          </Select>
-          <p className="text-muted-foreground text-xs">
-            Pick a template to focus on the fields that matter for that garment.
-            Switch to &ldquo;All measurements&rdquo; any time to enter the full
-            set.
-          </p>
-        </div>
+          </Field>
+          <SelectContent>
+            {(Object.keys(TEMPLATE_LABELS) as MeasurementTemplate[]).map(
+              (key) => (
+                <SelectItem key={key} value={key}>
+                  {TEMPLATE_LABELS[key]}
+                </SelectItem>
+              )
+            )}
+          </SelectContent>
+        </Select>
       </GlassCard>
 
       {/* Measurement sections */}
@@ -406,9 +407,9 @@ export function ManualForm({
           <section key={section}>
             <header className="mb-3 flex items-center gap-2">
               <span className="bg-secondary text-foreground flex size-7 items-center justify-center rounded-lg">
-                <Ruler className="h-3.5 w-3.5" aria-hidden />
+                <Ruler className="size-3.5" aria-hidden />
               </span>
-              <h2 className="text-display text-lg font-semibold tracking-tight">
+              <h2 className="text-display text-h4 font-semibold tracking-tight">
                 {SECTION_LABELS[section]}
               </h2>
             </header>
@@ -429,41 +430,59 @@ export function ManualForm({
                     <div key={field} className="space-y-1.5">
                       <Label
                         htmlFor={`${section}-${field}`}
-                        className="text-muted-foreground flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] uppercase"
+                        className="text-muted-foreground text-p2 flex flex-wrap items-center gap-1.5 font-semibold"
                       >
                         <span>{fieldLabel}</span>
                         {lowConfidence && (
-                          <span
-                            className="bg-status-warning/15 text-status-warning rounded-full px-1.5 py-0.5 text-[9px] tracking-normal normal-case"
+                          <Badge
+                            variant="warning"
                             title="The AI's value for this field was outside the typical adult proportion range. Verify with a tape measure."
                           >
                             Low confidence
-                          </span>
+                          </Badge>
                         )}
                       </Label>
-                      <Input
-                        id={`${section}-${field}`}
-                        type="number"
-                        step="0.1"
-                        min="0"
-                        placeholder={unitLabel(unit)}
-                        value={value}
-                        onChange={(e) =>
-                          handleFieldChange(section, field, e.target.value)
-                        }
-                        className={cn(
-                          "h-10 tabular-nums",
-                          (warning || lowConfidence) &&
-                            "border-status-warning focus-visible:ring-status-warning"
-                        )}
-                      />
+                      <div className="relative">
+                        <Input
+                          id={`${section}-${field}`}
+                          type="number"
+                          step="0.1"
+                          min="0"
+                          value={value}
+                          onChange={(e) =>
+                            handleFieldChange(section, field, e.target.value)
+                          }
+                          aria-describedby={
+                            warning || lowConfidence
+                              ? `${section}-${field}-note`
+                              : undefined
+                          }
+                          className={cn(
+                            "h-11 pr-10 tabular-nums",
+                            (warning || lowConfidence) &&
+                              "border-status-warning focus-visible:ring-status-warning"
+                          )}
+                        />
+                        <span
+                          aria-hidden
+                          className="text-p2 text-muted-foreground pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 font-semibold"
+                        >
+                          {unitLabel(unit)}
+                        </span>
+                      </div>
                       {warning && (
-                        <p className="text-status-warning-fg text-[10px] leading-tight">
+                        <p
+                          id={`${section}-${field}-note`}
+                          className="text-status-warning-fg text-p2"
+                        >
                           {warning}
                         </p>
                       )}
                       {!warning && lowConfidence && (
-                        <p className="text-status-warning-fg text-[10px] leading-tight">
+                        <p
+                          id={`${section}-${field}-note`}
+                          className="text-status-warning-fg text-p2"
+                        >
                           Outside typical adult proportions - please verify with
                           a tape measure.
                         </p>
@@ -479,8 +498,7 @@ export function ManualForm({
 
       <div className="flex flex-col gap-2 pt-2 sm:flex-row-reverse">
         <Button
-          variant="luxe"
-          size="xl"
+          size="lg"
           className="gap-1.5 sm:flex-1"
           onClick={handleSubmit}
           disabled={saving || !label.trim()}
@@ -490,14 +508,14 @@ export function ManualForm({
           ) : (
             <>
               Save measurements
-              <Check className="h-4 w-4" aria-hidden />
+              <Check className="size-4" aria-hidden />
             </>
           )}
         </Button>
         {onCancel && (
           <Button
             variant="ghost"
-            size="xl"
+            size="lg"
             className="text-muted-foreground"
             onClick={onCancel}
           >

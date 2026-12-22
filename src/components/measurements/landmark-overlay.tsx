@@ -157,7 +157,7 @@ export function LandmarkOverlay({
     return (
       <div
         className={cn(
-          "bg-muted aspect-[3/4] w-full animate-pulse rounded-2xl",
+          "bg-muted aspect-[3/4] w-full animate-pulse rounded-xl",
           className
         )}
         aria-hidden
@@ -173,7 +173,7 @@ export function LandmarkOverlay({
       // 0-1 coords against the container box, which matches MediaPipe's
       // normalised output relative to the full image frame.
       className={cn(
-        "border-border bg-card relative aspect-[3/4] overflow-hidden rounded-2xl border",
+        "border-border bg-card relative aspect-[3/4] overflow-hidden rounded-xl border",
         editable && "touch-none select-none",
         className
       )}
@@ -238,7 +238,7 @@ export function LandmarkOverlay({
       )}
 
       {(editable || dots.some((d) => d.occluded)) && (
-        <div className="bg-background/85 text-muted-foreground absolute right-2 bottom-2 left-2 rounded-lg px-3 py-1.5 text-[10px] tracking-[0.14em] uppercase backdrop-blur">
+        <div className="bg-background/85 text-muted-foreground text-p4 absolute right-2 bottom-2 left-2 rounded-lg px-3 py-1.5 tracking-[0.14em] uppercase backdrop-blur">
           {editable
             ? "Drag any dot to reposition it. Measurements stay editable below - recompute coming in a follow-up."
             : "Hollow rings = AI saw the landmark at low confidence."}

@@ -120,8 +120,8 @@ describe("<PoseCheckedPhotoField />", () => {
     expect(screen.queryByText(/doesn't look like/i)).not.toBeInTheDocument();
   });
 
-  it("renders the required asterisk when required", () => {
-    render(
+  it("marks the field Mandatory when required", () => {
+    const { container } = render(
       <PoseCheckedPhotoField
         id="front"
         label="Front photo"
@@ -131,6 +131,10 @@ describe("<PoseCheckedPhotoField />", () => {
         onChange={vi.fn()}
       />
     );
-    expect(screen.getByLabelText("required")).toBeInTheDocument();
+    expect(screen.getByText("Mandatory")).toBeInTheDocument();
+    expect(container.querySelector("#front")).toHaveAttribute(
+      "aria-required",
+      "true"
+    );
   });
 });

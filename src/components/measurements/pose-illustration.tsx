@@ -69,10 +69,10 @@ export function PoseIllustration({
           className="text-foreground/80 h-16 w-12 shrink-0"
         />
         <div className="min-w-0 flex-1">
-          <p className="text-display text-sm font-semibold tracking-tight">
+          <p className="text-display text-p1 font-semibold tracking-tight">
             {POSE_TITLES[variant]}
           </p>
-          <p className="text-muted-foreground mt-0.5 text-xs leading-snug">
+          <p className="text-muted-foreground text-p2 mt-0.5 leading-snug">
             {POSE_HINTS[variant]}
           </p>
         </div>
@@ -85,7 +85,7 @@ export function PoseIllustration({
       role="img"
       aria-label={label}
       className={cn(
-        "border-border bg-card/40 flex flex-col items-center gap-3 rounded-2xl border p-4 sm:p-5",
+        "border-border bg-card/40 flex flex-col items-center gap-3 rounded-xl border p-4 sm:p-5",
         className
       )}
       {...rest}
@@ -95,10 +95,10 @@ export function PoseIllustration({
         className="text-foreground/80 h-36 w-24 sm:h-44 sm:w-28"
       />
       <div className="space-y-1 text-center">
-        <p className="text-display text-sm font-semibold tracking-tight">
+        <p className="text-display text-p1 font-semibold tracking-tight">
           {POSE_TITLES[variant]}
         </p>
-        <p className="text-muted-foreground text-xs leading-snug">
+        <p className="text-muted-foreground text-p2 leading-snug">
           {POSE_HINTS[variant]}
         </p>
       </div>

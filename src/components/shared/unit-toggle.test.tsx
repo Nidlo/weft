@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
-import { UnitToggle } from "./unit-toggle";
+import { UnitSegmentedControl, UnitToggle } from "./unit-toggle";
 import { usePreferencesStore } from "@/lib/stores/preferences";
 
 beforeEach(() => {
@@ -12,20 +12,45 @@ beforeEach(() => {
 });
 
 describe("UnitToggle", () => {
-  it("renders with an accessible label reflecting the current unit", () => {
+  it("renders a measurement-unit radiogroup with the saved unit checked", () => {
     render(<UnitToggle />);
-    const sw = screen.getByRole("switch", {
-      name: /switch measurement unit, currently inches/i,
-    });
-    expect(sw).toBeInTheDocument();
+    expect(
+      screen.getByRole("radiogroup", { name: /measurement unit/i })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /inches/i })).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+    expect(screen.getByRole("radio", { name: /centimeters/i })).toHaveAttribute(
+      "aria-checked",
+      "false"
+    );
   });
 
-  it("toggles the persisted store on click", () => {
+  it("saves the picked unit to the persisted store", () => {
     render(<UnitToggle />);
-    const sw = screen.getByRole("switch");
-    fireEvent.click(sw);
+    fireEvent.click(screen.getByRole("radio", { name: /centimeters/i }));
     expect(usePreferencesStore.getState().measurementUnit).toBe("cm");
-    fireEvent.click(sw);
+    fireEvent.click(screen.getByRole("radio", { name: /inches/i }));
     expect(usePreferencesStore.getState().measurementUnit).toBe("inches");
+  });
+});
+
+describe("UnitSegmentedControl", () => {
+  it("moves the choice with the arrow keys and keeps only the checked segment tabbable", () => {
+    const onChange = vi.fn();
+    render(<UnitSegmentedControl value="cm" onChange={onChange} />);
+    const cm = screen.getByRole("radio", { name: /centimeters/i });
+    expect(cm).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("radio", { name: /inches/i })).toHaveAttribute(
+      "tabindex",
+      "-1"
+    );
+    fireEvent.keyDown(cm, { key: "ArrowRight" });
+    expect(onChange).toHaveBeenLastCalledWith("inches");
+    fireEvent.keyDown(cm, { key: "End" });
+    expect(onChange).toHaveBeenLastCalledWith("inches");
+    fireEvent.keyDown(cm, { key: "ArrowLeft" });
+    expect(onChange).toHaveBeenLastCalledWith("inches");
   });
 });

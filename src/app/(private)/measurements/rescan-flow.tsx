@@ -11,12 +11,11 @@ import { ME_QUERY } from "@/lib/graphql/queries/auth";
 import { useAuthStore } from "@/lib/stores/auth";
 import { useScanJob } from "@/lib/hooks/use-scan-job";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { GlassCard } from "@/components/ui/glass-card";
 import { StitchLoader } from "@/components/ui/stitch-loader";
 import { PoseIllustration } from "@/components/measurements/pose-illustration";
 import { PoseCheckedPhotoField } from "@/components/measurements/pose-checked-photo-field";
+import { HeightField } from "@/components/measurements/height-field";
 import type { MeasurementUnit } from "@/lib/utils/measurement";
 import {
   cmToInches,
@@ -229,21 +228,21 @@ export function RescanFlow({
         <button
           type="button"
           onClick={onCancel}
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background text-p1 inline-flex min-h-11 items-center gap-1.5 rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden />
+          <ArrowLeft className="size-4" aria-hidden />
           Back
         </button>
 
         <header>
-          <p className="text-copper inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.18em] uppercase">
-            <Sparkles className="text-copper h-3 w-3" aria-hidden />
+          <p className="text-copper text-p2 inline-flex items-center gap-1.5 font-semibold tracking-[0.18em] uppercase">
+            <Sparkles className="text-copper size-3" aria-hidden />
             Re-scan
           </p>
-          <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+          <h1 className="text-display text-h1 mt-2 leading-tight font-semibold tracking-tight">
             Update {measurement.label}
           </h1>
-          <p className="text-muted-foreground mt-2 text-sm">
+          <p className="text-muted-foreground text-p3 mt-2">
             Upload a fresh photo. We&apos;ll diff it against your saved
             measurements and ask you to confirm meaningful changes.
           </p>
@@ -271,79 +270,34 @@ export function RescanFlow({
               onChange={setSideImage}
             />
           </div>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <Label htmlFor="rescan-height">
-                Your height (optional)
-                {heightIsFromSaved && (
-                  <span className="bg-copper/15 text-copper ml-2 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase">
-                    Saved · tap to update
-                  </span>
-                )}
-              </Label>
-              <div
-                role="group"
-                aria-label="Height unit"
-                className="border-border bg-muted/40 inline-flex overflow-hidden rounded-md border text-xs"
-              >
-                {(["cm", "inches"] as const).map((u) => {
-                  const active = heightInputUnit === u;
-                  return (
-                    <button
-                      key={u}
-                      type="button"
-                      aria-pressed={active ? "true" : "false"}
-                      onClick={() => handleHeightUnitChange(u)}
-                      className={
-                        "px-2.5 py-1 font-medium tracking-wide uppercase transition-colors " +
-                        (active
-                          ? "bg-foreground text-background"
-                          : "text-muted-foreground hover:text-foreground")
-                      }
-                    >
-                      {u === "cm" ? "cm" : "in"}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <Input
-              id="rescan-height"
-              type="number"
-              step={heightInputUnit === "inches" ? "0.25" : "0.1"}
-              min={heightInputUnit === "inches" ? "39" : "100"}
-              max={heightInputUnit === "inches" ? "98" : "250"}
-              value={heightInput}
-              placeholder={
-                heightInputUnit === "inches" ? "e.g. 67" : "e.g. 170"
-              }
-              onChange={(e) => {
-                setHeightInput(e.target.value);
-                setHeightWasEdited(true);
-              }}
-            />
-            <p className="text-muted-foreground text-xs">
-              Providing your height improves accuracy. We&apos;ll remember it
-              for next time.
-            </p>
-          </div>
+          <HeightField
+            id="rescan-height"
+            value={heightInput}
+            unit={heightInputUnit}
+            onValueChange={(v) => {
+              setHeightInput(v);
+              setHeightWasEdited(true);
+            }}
+            onUnitChange={handleHeightUnitChange}
+            fromSaved={heightIsFromSaved}
+            hint="Providing your height improves accuracy. We'll remember it for next time."
+          />
         </GlassCard>
 
         <div className="flex flex-col gap-2 sm:flex-row-reverse">
           <Button
-            variant="luxe"
-            size="xl"
+            size="lg"
             className="gap-1.5 sm:flex-1"
             onClick={handleExtract}
             disabled={!frontImage || extracting}
           >
-            <Camera className="h-4 w-4" aria-hidden />
+            <Camera className="size-4" aria-hidden />
             Analyse photo
-            <ArrowRight className="h-4 w-4" aria-hidden />
+            <ArrowRight className="size-4" aria-hidden />
           </Button>
           <Button
             variant="ghost"
-            size="xl"
+            size="lg"
             onClick={onCancel}
             className="text-muted-foreground"
           >
@@ -368,14 +322,15 @@ export function RescanFlow({
     return (
       <div className="flex flex-col items-center justify-center py-16">
         <StitchLoader size={32} tone="copper" label="Analysing photo" />
-        <p className="mt-4 text-sm font-medium">{stage}</p>
-        <p className="text-muted-foreground mt-1 text-xs tabular-nums">
+        <p className="text-p1 mt-4 font-medium" aria-live="polite">
+          {stage}
+        </p>
+        <p className="text-muted-foreground text-p2 mt-1 tabular-nums">
           {elapsed}s elapsed · typically 60-120s
         </p>
         <Button
           variant="ghost"
-          size="sm"
-          className="mt-6"
+          className="relative mt-6 after:absolute after:-inset-0.5"
           onClick={() => {
             cancelledRef.current = true;
             setStep("upload");

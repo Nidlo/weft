@@ -55,7 +55,10 @@ describe("RescanDiff", () => {
         onCancel={vi.fn()}
       />
     );
-    expect(screen.getByText(/^Rejected$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Rejected$/)).toHaveAttribute(
+      "data-variant",
+      "error"
+    );
     expect(
       screen.getByText(/too large for the AI to be trustworthy/i)
     ).toBeInTheDocument();
