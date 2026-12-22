@@ -65,7 +65,9 @@ describe("ConversationListItem", () => {
   it("renders the unread count when > 0", () => {
     const conv = makeConversation({ unreadCount: 5 });
     render(<ConversationListItem conversation={conv} />);
-    expect(screen.getByText("5")).toBeInTheDocument();
+    expect(document.querySelector('[data-slot="badge"]')).toHaveTextContent(
+      "5 unread"
+    );
   });
 
   it("renders a 'Sent a photo' preview when latest message has media without body", () => {

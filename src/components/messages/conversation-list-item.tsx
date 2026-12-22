@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ImageIcon, Package } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { useAuthStore } from "@/lib/stores/auth";
 import { getImageKitThumbnail } from "@/lib/utils/imagekit";
 import { cn } from "@/lib/utils";
@@ -71,8 +72,10 @@ export function ConversationListItem({
     <Link
       href={`/messages/${conversation.id}`}
       className={cn(
-        "group flex items-center gap-3 px-4 py-3.5 transition-colors duration-200",
-        "hover:bg-card focus-visible:bg-card focus-visible:outline-none"
+        "group flex min-h-11 items-center gap-3 rounded-lg border border-transparent px-3 py-3 outline-none",
+        "transition-[box-shadow,border-color,background-color] duration-200",
+        "hover:bg-card hover:shadow-[var(--shadow-1)] active:shadow-[var(--shadow-2)]",
+        "focus-visible:bg-card focus-visible:ring-ring focus-visible:ring-offset-background focus-visible:ring-2 focus-visible:ring-offset-2"
       )}
     >
       <Avatar className="ring-border size-12 shrink-0 ring-1">
@@ -91,7 +94,7 @@ export function ConversationListItem({
         <div className="flex items-center justify-between gap-2">
           <span
             className={cn(
-              "truncate text-sm tracking-tight",
+              "text-p3 truncate tracking-tight",
               isUnread
                 ? "text-foreground font-semibold"
                 : "text-foreground/90 font-medium"
@@ -101,7 +104,7 @@ export function ConversationListItem({
           </span>
           <span
             className={cn(
-              "shrink-0 text-[11px] font-medium tabular-nums",
+              "text-p2 shrink-0 font-medium tabular-nums",
               isUnread ? "text-copper" : "text-muted-foreground"
             )}
           >
@@ -112,25 +115,26 @@ export function ConversationListItem({
         <div className="mt-0.5 flex items-center justify-between gap-2">
           <span
             className={cn(
-              "flex min-w-0 items-center gap-1 truncate text-sm",
+              "text-p1 flex min-w-0 items-center gap-1 truncate",
               isUnread ? "text-foreground/85" : "text-muted-foreground"
             )}
           >
             {latest?.mediaUrl && !latest.body && (
-              <ImageIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <ImageIcon className="size-3.5 shrink-0" aria-hidden />
             )}
             <span className="truncate">{preview || "No messages yet"}</span>
           </span>
           {isUnread && (
-            <span className="bg-copper text-foreground ring-card inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold tabular-nums ring-2">
+            <Badge className="min-w-6 font-semibold tabular-nums">
               {conversation.unreadCount}
-            </span>
+              <span className="sr-only"> unread</span>
+            </Badge>
           )}
         </div>
 
         {garmentType && (
-          <span className="text-muted-foreground/80 mt-1 inline-flex items-center gap-1 text-[11px] tracking-[0.14em] uppercase">
-            <Package className="text-copper h-3 w-3" aria-hidden />
+          <span className="text-muted-foreground/80 text-p4 mt-1 inline-flex items-center gap-1 tracking-[0.14em] uppercase">
+            <Package className="text-copper size-3" aria-hidden />
             <span className="capitalize">{garmentType.replace(/_/g, " ")}</span>
           </span>
         )}
