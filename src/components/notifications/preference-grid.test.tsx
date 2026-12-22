@@ -91,6 +91,7 @@ describe("<PreferenceGrid />", () => {
     );
     expect(sms).toBeChecked();
     expect(sms).toBeDisabled();
+    expect(sms).toHaveAttribute("aria-busy", "true");
     expect(screen.getByLabelText("Saving")).toBeInTheDocument();
 
     await act(async () => finish());

@@ -83,7 +83,7 @@ export function PreferenceGrid({ rows }: Props) {
     <div className="divide-border/60 divide-y">
       <div
         aria-hidden
-        className="text-muted-foreground hidden grid-cols-[minmax(7rem,1fr)_repeat(6,4.5rem)] items-center pb-3 text-[10px] font-semibold tracking-[0.16em] uppercase sm:grid"
+        className="text-muted-foreground text-p4 hidden grid-cols-[minmax(7rem,1fr)_repeat(6,4.5rem)] items-center pb-3 font-semibold tracking-[0.08em] uppercase sm:grid"
       >
         <span />
         {channels.map((channel) => (
@@ -98,7 +98,7 @@ export function PreferenceGrid({ rows }: Props) {
           key={row.category}
           className="py-4 sm:grid sm:grid-cols-[minmax(7rem,1fr)_repeat(6,4.5rem)] sm:items-center"
         >
-          <p className="text-display mb-3 text-sm font-semibold tracking-tight sm:mb-0">
+          <p className="text-display text-p3 mb-3 font-semibold tracking-tight sm:mb-0">
             {row.label}
           </p>
           <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:contents">
@@ -111,21 +111,24 @@ export function PreferenceGrid({ rows }: Props) {
               return (
                 <div
                   key={cell.channel}
-                  className="flex items-center justify-between gap-2 sm:flex-col sm:justify-center sm:gap-1"
+                  className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 sm:flex-col sm:flex-nowrap sm:justify-center sm:gap-1"
                 >
-                  <span className="text-muted-foreground text-xs sm:sr-only">
+                  <span className="text-muted-foreground text-p2 sm:sr-only">
                     {CHANNEL_LABEL[cell.channel]}
                   </span>
                   <span className="flex items-center gap-1.5">
                     {busy && (
                       <Loader2
-                        className="text-muted-foreground h-3.5 w-3.5 animate-spin"
+                        role="img"
+                        className="text-muted-foreground size-3.5 animate-spin"
                         aria-label="Saving"
                       />
                     )}
                     <Switch
                       checked={checked}
                       disabled={locked || busy}
+                      aria-busy={busy}
+                      className="relative after:absolute after:-inset-2.5"
                       onCheckedChange={() => toggle(row, cell)}
                       aria-label={`${row.label} by ${CHANNEL_LABEL[cell.channel]}`}
                     />
@@ -133,7 +136,7 @@ export function PreferenceGrid({ rows }: Props) {
                   {!cell.available && CONNECTABLE.includes(cell.channel) && (
                     <Link
                       href="/settings/messaging"
-                      className="text-copper text-[11px] underline-offset-4 hover:underline"
+                      className="text-copper text-p2 focus-visible:ring-ring focus-visible:ring-offset-background relative rounded-sm underline-offset-4 outline-none after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
                     >
                       Connect
                     </Link>

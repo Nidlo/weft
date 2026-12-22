@@ -9,8 +9,8 @@ import { toast } from "sonner";
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GlassCard } from "@/components/ui/glass-card";
 import { PreferenceGrid } from "@/components/notifications/preference-grid";
@@ -64,8 +64,8 @@ export default function NotificationPreferencesPage() {
         <div className="space-y-6">
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-10 w-72" />
-          <Skeleton className="h-96 w-full rounded-2xl" />
-          <Skeleton className="h-48 w-full rounded-2xl" />
+          <Skeleton className="h-96 w-full rounded-xl" />
+          <Skeleton className="h-48 w-full rounded-xl" />
         </div>
       </AppShell>
     );
@@ -77,19 +77,19 @@ export default function NotificationPreferencesPage() {
         <div>
           <Link
             href="/notifications"
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
+            className="text-muted-foreground hover:text-foreground text-p1 focus-visible:ring-ring focus-visible:ring-offset-background relative inline-flex items-center gap-1.5 rounded-sm transition-colors outline-none after:absolute after:-inset-x-1 after:-inset-y-3 focus-visible:ring-2 focus-visible:ring-offset-2"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden />
+            <ArrowLeft className="size-4" aria-hidden />
             Back to notifications
           </Link>
           <header className="mt-4">
-            <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
               Inbox
             </p>
-            <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+            <h1 className="text-display text-h1 mt-2 leading-tight font-semibold tracking-tight">
               Notification settings
             </h1>
-            <p className="text-muted-foreground mt-2 text-sm sm:text-base">
+            <p className="text-muted-foreground text-p3 mt-2">
               Choose where each kind of message reaches you.
             </p>
           </header>
@@ -97,13 +97,13 @@ export default function NotificationPreferencesPage() {
 
         <section>
           <header className="mb-4">
-            <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
               Channels
             </p>
-            <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
+            <h2 className="text-display text-h3 mt-1.5 font-semibold tracking-tight">
               Messages by app
             </h2>
-            <p className="text-muted-foreground mt-1 text-sm">
+            <p className="text-muted-foreground text-p1 mt-1">
               Changes save as you go. In-app notifications are always on.
             </p>
           </header>
@@ -123,10 +123,10 @@ export default function NotificationPreferencesPage() {
 
         <section>
           <header className="mb-4">
-            <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
               Connected apps
             </p>
-            <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
+            <h2 className="text-display text-h3 mt-1.5 font-semibold tracking-tight">
               Where Nidlo can reach you
             </h2>
           </header>
@@ -138,14 +138,14 @@ export default function NotificationPreferencesPage() {
         {/* Quiet hours */}
         <section>
           <header className="mb-4">
-            <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
               Do not disturb
             </p>
-            <h2 className="text-display mt-1.5 flex items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
-              <Moon className="text-foreground/80 h-5 w-5" aria-hidden />
+            <h2 className="text-display text-h3 mt-1.5 flex items-center gap-2 font-semibold tracking-tight">
+              <Moon className="text-foreground/80 size-5" aria-hidden />
               Quiet hours
             </h2>
-            <p className="text-muted-foreground mt-1 text-sm">
+            <p className="text-muted-foreground text-p1 mt-1">
               Pause push and SMS during specific hours. In-app notifications are
               still saved.
             </p>
@@ -153,47 +153,40 @@ export default function NotificationPreferencesPage() {
 
           <GlassCard variant="solid" className="space-y-4 p-5 sm:p-6">
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="quiet-start" className="text-sm">
-                  Start
-                </Label>
+              <Field htmlFor="quiet-start" label="Start">
                 <Input
                   id="quiet-start"
                   type="time"
                   value={quietStart}
                   onChange={(e) => setQuietStart(e.target.value)}
                   placeholder="22:00"
-                  className="h-11 tabular-nums"
+                  className="tabular-nums"
                 />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="quiet-end" className="text-sm">
-                  End
-                </Label>
+              </Field>
+              <Field htmlFor="quiet-end" label="End">
                 <Input
                   id="quiet-end"
                   type="time"
                   value={quietEnd}
                   onChange={(e) => setQuietEnd(e.target.value)}
                   placeholder="07:00"
-                  className="h-11 tabular-nums"
+                  className="tabular-nums"
                 />
-              </div>
+              </Field>
             </div>
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-p2">
               Leave both empty to disable. Supports overnight windows (e.g.
               22:00 → 07:00).
             </p>
             <div className="flex flex-col gap-2 sm:flex-row-reverse">
               <Button
-                variant="luxe"
                 size="lg"
                 onClick={handleSaveQuietHours}
                 loading={savingQuiet}
                 loadingLabel="Saving..."
                 className="gap-1.5 sm:flex-1"
               >
-                <Check className="h-4 w-4" aria-hidden />
+                <Check className="size-4" aria-hidden />
                 Save quiet hours
               </Button>
               {(quietStart || quietEnd) && (

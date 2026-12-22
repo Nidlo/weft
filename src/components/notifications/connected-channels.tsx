@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { toast } from "sonner";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DISCONNECT_CONTACT_CHANNEL,
@@ -75,7 +76,7 @@ export function ConnectedChannels({ available }: Props) {
   return (
     <div className="space-y-4">
       {chats.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-p1">
           No chat apps connected yet.
         </p>
       ) : (
@@ -86,21 +87,18 @@ export function ConnectedChannels({ available }: Props) {
               className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center"
             >
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">
+                <p className="text-p3 flex items-center gap-2 font-semibold">
                   {CHANNEL_LABEL[chat.app]}
-                  {chat.isPrimary && (
-                    <span className="text-copper ml-2 text-xs font-normal">
-                      Primary
-                    </span>
-                  )}
+                  {chat.isPrimary && <Badge>Primary</Badge>}
                 </p>
-                <p className="text-muted-foreground truncate text-xs">
+                <p className="text-muted-foreground text-p2 truncate">
                   {chat.displayHandle}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button
                   size="sm"
+                  className="after:absolute after:-inset-1.5"
                   variant="outline"
                   onClick={() => test(chat.app)}
                 >
@@ -109,6 +107,7 @@ export function ConnectedChannels({ available }: Props) {
                 {!chat.isPrimary && (
                   <Button
                     size="sm"
+                    className="after:absolute after:-inset-1.5"
                     variant="outline"
                     onClick={() =>
                       run(
@@ -122,6 +121,7 @@ export function ConnectedChannels({ available }: Props) {
                 )}
                 <Button
                   size="sm"
+                  className="after:absolute after:-inset-1.5"
                   variant="ghost"
                   onClick={() =>
                     run(
@@ -144,6 +144,7 @@ export function ConnectedChannels({ available }: Props) {
             <Button
               key={channel}
               size="sm"
+              className="after:absolute after:-inset-1.5"
               variant="outline"
               onClick={() => test(channel)}
             >
@@ -155,7 +156,7 @@ export function ConnectedChannels({ available }: Props) {
 
       <Link
         href="/settings/messaging"
-        className="text-copper inline-block text-sm underline-offset-4 hover:underline"
+        className="text-copper text-p1 focus-visible:ring-ring focus-visible:ring-offset-background relative inline-block rounded-sm underline-offset-4 outline-none after:absolute after:-inset-x-1 after:-inset-y-3 hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
       >
         Connect another app
       </Link>
