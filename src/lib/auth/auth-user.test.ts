@@ -79,4 +79,14 @@ describe("meToAuthUser", () => {
     expect(user.impersonatorEmail).toBeNull();
     expect(user.designerProfile).toBeNull();
   });
+
+  it("copies the feature switches and keeps them when a payload did not select them", () => {
+    const previous = meToAuthUser({ ...me, features: ["account_switcher"] });
+    expect(previous.features).toEqual(["account_switcher"]);
+
+    expect(meToAuthUser(me, previous).features).toEqual(["account_switcher"]);
+    expect(meToAuthUser({ ...me, features: [] }, previous).features).toEqual(
+      []
+    );
+  });
 });
