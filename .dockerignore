@@ -1,0 +1,13 @@
+.git
+.github
+.husky
+.env
+.env.*
+node_modules
+.next
+test-results
+playwright-report
+coverage
+e2e
+tsconfig.tsbuildinfo
+Dockerfile
