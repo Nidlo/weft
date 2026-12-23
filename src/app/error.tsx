@@ -32,20 +32,19 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
         <div className="bg-status-error-soft text-status-error ring-status-error/20 mx-auto flex size-16 items-center justify-center rounded-2xl ring-1">
           <AlertTriangle className="h-7 w-7" aria-hidden />
         </div>
-        <p className="text-status-error mt-6 text-[11px] font-semibold tracking-[0.18em] uppercase">
+        <p className="text-status-error text-p2 mt-6 font-semibold tracking-[0.18em] uppercase">
           Unexpected error
         </p>
-        <h1 className="text-display mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+        <h1 className="text-display text-h2 mt-2 font-semibold tracking-tight">
           Something went sideways.
         </h1>
-        <p className="text-muted-foreground mt-3 text-sm">
+        <p className="text-muted-foreground text-p3 mt-3">
           We hit a snag rendering this page. Try again, or head home and
           we&apos;ll pick up where you left off.
         </p>
         <div className="mt-8 flex flex-col gap-2 sm:flex-row">
           <Button
             type="button"
-            variant="luxe"
             size="lg"
             onClick={reset}
             className="flex-1 gap-2"
@@ -53,12 +52,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
             <RotateCw className="h-4 w-4" aria-hidden />
             Try again
           </Button>
-          <Button
-            asChild
-            variant="luxe-outline"
-            size="lg"
-            className="flex-1 gap-2"
-          >
+          <Button asChild variant="outline" size="lg" className="flex-1 gap-2">
             <Link href="/">
               <Home className="h-4 w-4" aria-hidden />
               Home
