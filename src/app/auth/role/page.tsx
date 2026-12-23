@@ -1,23 +1,16 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useMutation } from "@apollo/client/react";
 import { Check, Scissors, Shirt, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
-import { BECOME_DESIGNER } from "@/lib/graphql/mutations/auth";
-import type { BecomeDesignerData } from "@/types/graphql";
-import { useAuthStore } from "@/lib/stores/auth";
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
-import { serverErrorMessage } from "@/lib/graphql/error-code";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { DesignerInviteForm } from "@/components/profile/designer-invite-form";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { refreshAuthUser } from "@/lib/auth/auth-user";
 
 type Role = "CLIENT" | "DESIGNER";
 
@@ -43,25 +36,17 @@ const ROLES: RoleOption[] = [
   },
 ];
 
-const INVITE_FAILED = "Couldn't check your invite code. Try again.";
-
 export default function RoleSelectionPage() {
   const router = useRouter();
-  const user = useAuthStore((s) => s.user);
-  const setUser = useAuthStore((s) => s.setUser);
   // The role chooser is the authed-but-not-onboarded interstitial. Anyone
   // already onboarded gets bounced to /dashboard by the guard itself -
   // this page no longer rolls its own redirect / loading state.
   // (FE-NIDLO-AUTH-18 / audit H6)
   const { isReady } = useAuthGuard({ redirectOnboardedTo: "/dashboard" });
-  const [becomeDesigner, { loading }] = useMutation(BECOME_DESIGNER);
   const [role, setRole] = useState<Role | null>(null);
   // Designer signup is invite-only: picking "Designer" asks for the code
   // an admin sent before the account becomes a designer.
   const [askingInvite, setAskingInvite] = useState(false);
-  const [inviteCode, setInviteCode] = useState("");
-  const [inviteError, setInviteError] = useState<string | null>(null);
-  const inviteRef = useRef<HTMLInputElement>(null);
 
   if (!isReady) {
     return (
@@ -93,89 +78,8 @@ export default function RoleSelectionPage() {
     }
   };
 
-  const handleInviteSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    try {
-      const { data } = await becomeDesigner({
-        variables: { inviteCode: inviteCode.trim() },
-      });
-      const result = data as BecomeDesignerData | undefined;
-
-      if (result?.becomeDesigner) {
-        setUser({
-          ...user!,
-          isDesigner: true,
-        });
-        // Pull the new designer profile (slug) into the store now.
-        void refreshAuthUser().catch(() => undefined);
-        toast.success("Welcome to Nidlo!");
-        router.push("/onboarding");
-      }
-    } catch (error) {
-      setInviteError(serverErrorMessage(error, INVITE_FAILED));
-      inviteRef.current?.focus();
-    }
-  };
-
   if (askingInvite) {
-    return (
-      <GlassCard variant="solid" className="p-6 sm:p-8">
-        <header className="mb-7">
-          <h1 className="text-display text-h2 leading-tight font-semibold tracking-tight">
-            Enter your designer invite
-          </h1>
-          <p className="text-muted-foreground text-p1 mt-1.5">
-            Nidlo designers join by invitation. Enter the code we sent you.
-          </p>
-        </header>
-        <form onSubmit={handleInviteSubmit} noValidate className="space-y-6">
-          <Field
-            htmlFor="invite-code"
-            label="Invite code"
-            required
-            error={inviteError}
-          >
-            <Input
-              ref={inviteRef}
-              value={inviteCode}
-              onChange={(e) => {
-                setInviteCode(e.target.value);
-                setInviteError(null);
-              }}
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              autoFocus
-              className="text-p3 md:text-p3 h-11"
-            />
-          </Field>
-          <div className="flex gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              onClick={() => {
-                setAskingInvite(false);
-                setInviteError(null);
-              }}
-              disabled={loading}
-            >
-              Back
-            </Button>
-            <Button
-              type="submit"
-              size="lg"
-              className="flex-1"
-              disabled={inviteCode.trim() === ""}
-              loading={loading}
-              loadingLabel="Checking..."
-            >
-              Continue as designer
-            </Button>
-          </div>
-        </form>
-      </GlassCard>
-    );
+    return <DesignerInviteForm onBack={() => setAskingInvite(false)} />;
   }
 
   return (

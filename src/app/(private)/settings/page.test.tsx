@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { usePreferencesStore } from "@/lib/stores/preferences";
+import { useAuthStore } from "@/lib/stores/auth";
 
 const useAuthGuardSpy = vi.fn();
 
@@ -30,9 +31,50 @@ const DESIGNER_USER = {
 
 beforeEach(() => {
   useAuthGuardSpy.mockReset();
+  useAuthStore.setState({ user: null });
 });
 
+function switchOn() {
+  useAuthStore.setState({
+    user: {
+      ...CLIENT_USER,
+      firstName: null,
+      lastName: null,
+      fullName: null,
+      phone: "",
+      email: null,
+      avatarUrl: null,
+      city: null,
+      features: ["account_switcher"],
+    },
+  });
+}
+
 describe("SettingsPage", () => {
+  it("offers Become a designer to a client once the account switcher is on", () => {
+    useAuthGuardSpy.mockReturnValue({ user: CLIENT_USER, isReady: true });
+    const { unmount } = render(<SettingsPage />);
+    expect(
+      screen.queryByRole("link", { name: /become a designer/i })
+    ).not.toBeInTheDocument();
+    unmount();
+
+    switchOn();
+    render(<SettingsPage />);
+    expect(
+      screen.getByRole("link", { name: /become a designer/i })
+    ).toHaveAttribute("href", "/settings/become-designer");
+  });
+
+  it("never offers Become a designer to a designer", () => {
+    switchOn();
+    useAuthGuardSpy.mockReturnValue({ user: DESIGNER_USER, isReady: true });
+    render(<SettingsPage />);
+    expect(
+      screen.queryByRole("link", { name: /become a designer/i })
+    ).not.toBeInTheDocument();
+  });
+
   it("renders the loading skeleton while the auth guard isn't ready", () => {
     useAuthGuardSpy.mockReturnValue({ user: null, isReady: false });
     const { container } = render(<SettingsPage />);
