@@ -312,7 +312,7 @@ export function SearchClient({
                 <SlidersHorizontal aria-hidden />
                 Filters
                 {activeFilterCount > 0 && (
-                  <span className="bg-copper text-ink text-p4 ml-0.5 inline-flex size-5 items-center justify-center rounded-full font-bold tabular-nums">
+                  <span className="bg-copper text-background text-p4 ml-0.5 inline-flex size-5 items-center justify-center rounded-full font-bold tabular-nums">
                     {activeFilterCount}
                   </span>
                 )}

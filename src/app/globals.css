@@ -102,7 +102,7 @@
   --ring: oklch(0.74 0.11 60);
 
   /* Brand semantic aliases (use these for needle/thread motifs) */
-  --copper: oklch(0.74 0.11 60);
+  --copper: oklch(0.55 0.12 55);
   /* `--copper-soft` is used as a TEXT colour (badges, eyebrow labels,
    * icon glyphs sitting on `bg-copper/15` chips). The previous value
    * `oklch(0.92 0.05 70)` was a surface tone and rendered "pale on pale"

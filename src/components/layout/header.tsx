@@ -43,8 +43,8 @@ export function Header() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
   const _hasHydrated = useAuthStore((s) => s._hasHydrated);
-  // FE-NIDLO-AUTH-21 / audit H13 - disable + spin during logout to
-  // prevent double-click on slow networks.
+  // Disable + spin during logout to prevent a double-click on slow
+  // networks.
   const { logout: handleLogout, loading: loggingOut } = useLogout();
   const unreadCount = useMessagesStore((s) => s.unreadCount);
   const notifUnread = useNotificationsStore((s) => s.unreadCount);
@@ -284,7 +284,7 @@ export function Header() {
 
 function Pip({ count }: { count: number }) {
   return (
-    <span className="bg-copper text-foreground ring-background absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold ring-2">
+    <span className="bg-copper text-background ring-background absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold ring-2">
       {count > 99 ? "99+" : count}
     </span>
   );
@@ -330,7 +330,7 @@ function DesktopPrimaryNav({ items }: { items: PrimaryNavItem[] }) {
                     aria-hidden
                   />
                   {showBadge && (
-                    <span className="bg-copper text-foreground ring-background absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold ring-2">
+                    <span className="bg-copper text-background ring-background absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold ring-2">
                       {unreadCount > 99 ? "99+" : unreadCount}
                     </span>
                   )}

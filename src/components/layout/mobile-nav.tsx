@@ -54,7 +54,7 @@ export function MobileNav() {
                   strokeWidth={isActive ? 2 : 1.5}
                 />
                 {showBadge && (
-                  <span className="bg-copper text-foreground ring-background absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold ring-2">
+                  <span className="bg-copper text-background ring-background absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold ring-2">
                     {unreadCount > 99 ? "99+" : unreadCount}
                   </span>
                 )}
