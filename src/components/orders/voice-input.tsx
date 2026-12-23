@@ -76,12 +76,14 @@ export function VoiceInput({ onTranscript, disabled }: VoiceInputProps) {
       type="button"
       variant={listening ? "destructive" : "outline"}
       size="icon"
+      className="size-11"
+      aria-pressed={listening}
       onClick={toggleListening}
       disabled={disabled}
       title={listening ? "Stop recording" : "Start voice input"}
       aria-label={listening ? "Stop recording" : "Start voice input"}
     >
-      {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+      {listening ? <MicOff aria-hidden /> : <Mic aria-hidden />}
     </Button>
   );
 }

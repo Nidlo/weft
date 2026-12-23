@@ -3,16 +3,19 @@ import { renderHook } from "@testing-library/react";
 
 const replaceSpy = vi.fn();
 let mockPathname: string = "/orders/abc-123";
-let mockSearchParams = new URLSearchParams();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: replaceSpy, push: vi.fn(), back: vi.fn() }),
   usePathname: () => mockPathname,
-  useSearchParams: () => mockSearchParams,
 }));
 
 let mockAuthState = {
-  user: null as null | { isOnboarded: boolean; isDesigner: boolean },
+  user: null as null | {
+    isOnboarded: boolean;
+    isDesigner: boolean;
+    phone?: string;
+    emailVerifiedAt?: string | null;
+  },
   isAuthenticated: false,
   isLoading: false,
   _hasHydrated: true,
@@ -34,35 +37,35 @@ beforeEach(() => {
     _hasHydrated: true,
   };
   mockPathname = "/orders/abc-123";
-  mockSearchParams = new URLSearchParams();
 });
 
 describe("useAuthGuard", () => {
-  it("redirects unauth users to /auth/phone with ?next= preserving the current path", () => {
+  it("redirects unauth users to /auth with ?next= preserving the current path", () => {
     renderHook(() => useAuthGuard());
 
     expect(replaceSpy).toHaveBeenCalledWith(
-      "/auth/phone?next=" + encodeURIComponent("/orders/abc-123")
+      "/auth?next=" + encodeURIComponent("/orders/abc-123")
     );
   });
 
   it("includes the query string in the captured next", () => {
     mockPathname = "/orders/abc-123";
-    mockSearchParams = new URLSearchParams({ tab: "history" });
+    window.history.replaceState(null, "", "/orders/abc-123?tab=history");
 
     renderHook(() => useAuthGuard());
+    window.history.replaceState(null, "", "/");
 
     expect(replaceSpy).toHaveBeenCalledWith(
-      "/auth/phone?next=" + encodeURIComponent("/orders/abc-123?tab=history")
+      "/auth?next=" + encodeURIComponent("/orders/abc-123?tab=history")
     );
   });
 
   it("does NOT preserve next when the user is already on an auth page (would loop)", () => {
-    mockPathname = "/auth/phone";
+    mockPathname = "/auth";
 
     renderHook(() => useAuthGuard());
 
-    expect(replaceSpy).toHaveBeenCalledWith("/auth/phone");
+    expect(replaceSpy).toHaveBeenCalledWith("/auth");
   });
 
   it("does NOT preserve next when caller passes a non-default redirectTo", () => {
@@ -89,5 +92,62 @@ describe("useAuthGuard", () => {
     renderHook(() => useAuthGuard());
 
     expect(replaceSpy).not.toHaveBeenCalled();
+  });
+
+  it("sends a phone-only account to add an email first", () => {
+    mockAuthState = {
+      ...mockAuthState,
+      isAuthenticated: true,
+      user: {
+        isOnboarded: true,
+        isDesigner: false,
+        phone: "+233241234567",
+        emailVerifiedAt: null,
+      },
+    };
+
+    const { result } = renderHook(() => useAuthGuard());
+
+    expect(replaceSpy).toHaveBeenCalledWith("/auth/add-email");
+    expect(result.current.isReady).toBe(false);
+  });
+
+  it("lets the add-email page itself render for a phone-only account", () => {
+    mockPathname = "/auth/add-email";
+    mockAuthState = {
+      ...mockAuthState,
+      isAuthenticated: true,
+      user: {
+        isOnboarded: true,
+        isDesigner: false,
+        phone: "+233241234567",
+        emailVerifiedAt: null,
+      },
+    };
+
+    const { result } = renderHook(() => useAuthGuard());
+
+    expect(replaceSpy).not.toHaveBeenCalled();
+    expect(result.current.isReady).toBe(true);
+  });
+
+  it("does not redirect before the email status has loaded, or once it is verified", () => {
+    for (const emailVerifiedAt of [undefined, "2026-12-12T10:00:00Z"]) {
+      replaceSpy.mockReset();
+      mockAuthState = {
+        ...mockAuthState,
+        isAuthenticated: true,
+        user: {
+          isOnboarded: true,
+          isDesigner: false,
+          phone: "+233241234567",
+          emailVerifiedAt,
+        },
+      };
+
+      renderHook(() => useAuthGuard());
+
+      expect(replaceSpy).not.toHaveBeenCalled();
+    }
   });
 });

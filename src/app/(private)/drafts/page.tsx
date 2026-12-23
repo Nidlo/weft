@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
-
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
 import { useBlueprintDrafts } from "@/lib/hooks/use-blueprint-drafts";
 import { useSearchClients } from "@/lib/hooks/use-orders";
 import { AppShell } from "@/components/layout/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { DraftCard } from "@/components/draft/draft-card";
 import type { DraftParty } from "@/types/graphql";
@@ -27,8 +26,8 @@ export default function DraftsPage() {
       <AppShell>
         <div className="space-y-6">
           <Skeleton className="h-10 w-56" />
-          <Skeleton className="h-24 w-full rounded-2xl" />
-          <Skeleton className="h-24 w-full rounded-2xl" />
+          <Skeleton className="h-24 w-full rounded-xl" />
+          <Skeleton className="h-24 w-full rounded-xl" />
         </div>
       </AppShell>
     );
@@ -41,53 +40,60 @@ export default function DraftsPage() {
       <div className="space-y-7">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-muted-foreground text-xs tracking-wide uppercase">
+            <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
               Collaborate before you commit
             </p>
-            <h1 className="mt-1 text-3xl font-semibold">Blueprint drafts</h1>
-            <p className="text-muted-foreground mt-2 text-sm">
+            <h1 className="text-display text-h1 mt-2">Blueprint drafts</h1>
+            <p className="text-p1 text-muted-foreground mt-2">
               Brainstorm a design back and forth. Nothing becomes an order until
               both sides agree and you convert it.
             </p>
           </div>
           {viewAs === "designer" && (
-            <Button onClick={() => setPitchOpen((v) => !v)}>
+            <Button
+              size="lg"
+              aria-expanded={pitchOpen}
+              aria-controls="pitch-panel"
+              onClick={() => setPitchOpen((v) => !v)}
+            >
               Pitch a design
             </Button>
           )}
         </header>
 
         {pitchOpen && viewAs === "designer" && (
-          <div className="space-y-3 rounded-2xl border p-4">
-            <p className="text-sm font-medium">Pitch a design to a client</p>
-            <div className="flex gap-2">
+          <div
+            id="pitch-panel"
+            className="bg-card border-border space-y-3 rounded-xl border p-4"
+          >
+            <p className="text-p1 font-medium">Pitch a design to a client</p>
+            <Field htmlFor="pitch-client-search" label="Search a client">
               <Input
-                placeholder="Search a client by name or phone"
+                type="search"
+                placeholder="Name or phone"
                 value={q}
                 onChange={(e) => {
                   setQ(e.target.value);
                   searchClients(e.target.value);
                 }}
+                className="h-11"
               />
-              <Button variant="outline" disabled>
-                <Search className="size-4" />
-              </Button>
-            </div>
-            {searching && (
-              <p className="text-muted-foreground text-xs">Searching...</p>
-            )}
-            <ul className="divide-y">
+            </Field>
+            <p className="text-p2 text-muted-foreground" aria-live="polite">
+              {searching ? "Searching..." : ""}
+            </p>
+            <ul className="divide-border divide-y">
               {results.map((c) => (
                 <li key={c.id}>
                   <button
                     type="button"
-                    className="hover:bg-muted/50 flex w-full items-center justify-between rounded-md px-2 py-2 text-left text-sm"
+                    className="text-p1 hover:bg-muted/50 focus-visible:ring-ring flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left outline-none focus-visible:ring-2"
                     onClick={() =>
                       router.push(`/blueprint?pitchClient=${c.id}`)
                     }
                   >
                     <span>{c.fullName ?? c.phone ?? "Client"}</span>
-                    <span className="text-muted-foreground text-xs">
+                    <span className="text-p2 text-muted-foreground shrink-0">
                       Start a pitch
                     </span>
                   </button>
@@ -99,11 +105,11 @@ export default function DraftsPage() {
 
         {loading && drafts.length === 0 ? (
           <div className="space-y-3">
-            <Skeleton className="h-24 w-full rounded-2xl" />
-            <Skeleton className="h-24 w-full rounded-2xl" />
+            <Skeleton className="h-24 w-full rounded-xl" />
+            <Skeleton className="h-24 w-full rounded-xl" />
           </div>
         ) : drafts.length === 0 ? (
-          <p className="text-muted-foreground py-12 text-center text-sm">
+          <p className="text-p1 text-muted-foreground border-border rounded-xl border border-dashed px-6 py-12 text-center">
             No drafts yet.{" "}
             {viewAs === "client"
               ? "Start a blueprint and choose Save as draft to brainstorm with a designer."

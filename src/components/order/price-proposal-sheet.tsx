@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import { useProposeOrderPrice } from "@/lib/hooks/use-orders";
 import { formatPesewas } from "@/lib/utils/order";
 import type { GqlOrderDetail } from "@/types/graphql";
@@ -71,7 +71,7 @@ export function PriceProposalSheet({
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="luxe-outline" size="lg" className="gap-1.5">
+        <Button variant="outline" size="lg" className="gap-1.5">
           {triggerLabel}
         </Button>
       </SheetTrigger>
@@ -88,10 +88,9 @@ export function PriceProposalSheet({
         </SheetHeader>
 
         <div className="mt-6 space-y-4">
-          <div>
-            <Label htmlFor="propose-amount">New price (GHS)</Label>
+          <Field htmlFor="propose-amount" label="New price (GHS)" required>
             <Input
-              id="propose-amount"
+              className="h-11"
               type="number"
               step="0.01"
               min="0"
@@ -99,27 +98,26 @@ export function PriceProposalSheet({
               value={amountGhs}
               onChange={(e) => setAmountGhs(e.target.value)}
             />
-          </div>
-          <div>
-            <Label htmlFor="propose-message">Message (optional)</Label>
+          </Field>
+          <Field htmlFor="propose-message" label="Message">
             <Textarea
-              id="propose-message"
               placeholder="Why are you proposing this price?"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
             />
-          </div>
+          </Field>
           <div className="flex gap-2">
             <Button
               onClick={handleSubmit}
               disabled={!amountGhs || parseFloat(amountGhs) <= 0}
               loading={loading}
               loadingLabel="Sending..."
+              size="lg"
               className="flex-1"
             >
               Send proposal
             </Button>
-            <Button variant="outline" onClick={() => setOpen(false)}>
+            <Button variant="outline" size="lg" onClick={() => setOpen(false)}>
               Cancel
             </Button>
           </div>

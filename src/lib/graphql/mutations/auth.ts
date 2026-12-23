@@ -13,6 +13,7 @@ export const VERIFY_OTP = gql`
   mutation VerifyOtp($phone: String!, $code: String!) {
     verifyOtp(phone: $phone, code: $code) {
       isNew
+      requiresEmail
       claimedOrdersCount
       claimedMeasurementsCount
       user {
@@ -101,8 +102,8 @@ export const SOCIAL_LOGIN = gql`
 `;
 
 export const BECOME_DESIGNER = gql`
-  mutation BecomeDesigner {
-    becomeDesigner {
+  mutation BecomeDesigner($inviteCode: String) {
+    becomeDesigner(inviteCode: $inviteCode) {
       id
       isDesigner
       designerProfile {

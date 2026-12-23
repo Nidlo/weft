@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useMutation } from "@apollo/client/react";
 import { UPLOAD_REFERENCE_IMAGE } from "@/lib/graphql/mutations/order";
 import type { UploadReferenceImageData } from "@/types/graphql";
@@ -36,6 +36,7 @@ export function ReferenceImageUpload({
   onPublicIdsChange,
 }: ReferenceImageUploadProps) {
   const [uploading, setUploading] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [uploadMutation] = useMutation<UploadReferenceImageData>(
     UPLOAD_REFERENCE_IMAGE
   );
@@ -129,7 +130,7 @@ export function ReferenceImageUpload({
           {images.map((url, i) => (
             <div
               key={i}
-              className="group relative aspect-square overflow-hidden rounded-lg"
+              className="ring-border relative aspect-square overflow-hidden rounded-xl shadow-(--shadow-1) ring-1"
             >
               <Image
                 src={url}
@@ -140,13 +141,13 @@ export function ReferenceImageUpload({
               />
               <Button
                 type="button"
-                variant="destructive"
-                size="icon"
+                variant="secondary"
+                size="icon-sm"
                 aria-label={`Remove image ${i + 1}`}
-                className="absolute top-1 right-1 h-5 w-5 opacity-0 transition-opacity group-hover:opacity-100"
+                className="bg-background/80 absolute top-1.5 right-1.5 size-8 rounded-full shadow-(--shadow-2) backdrop-blur after:absolute after:-inset-1.5"
                 onClick={() => handleRemove(i)}
               >
-                <X className="h-3 w-3" />
+                <X className="size-3.5" aria-hidden />
               </Button>
             </div>
           ))}
@@ -158,29 +159,37 @@ export function ReferenceImageUpload({
         <div
           onDragOver={(e) => e.preventDefault()}
           onDrop={handleDrop}
-          className="border-border hover:border-primary/50 flex min-h-[80px] flex-col items-center justify-center rounded-lg border-2 border-dashed p-4 text-center transition-colors"
+          className="border-border hover:border-foreground/30 flex min-h-32 flex-col items-center justify-center rounded-xl border-2 border-dashed p-4 text-center transition-colors"
         >
           {uploading ? (
-            <div className="text-muted-foreground flex items-center gap-2 text-sm">
-              <Loader2 className="h-4 w-4 animate-spin" />
+            <div className="text-p1 text-muted-foreground flex items-center gap-2">
+              <Loader2 className="size-4 animate-spin" aria-hidden />
               Uploading...
             </div>
           ) : (
             <>
-              <ImagePlus className="text-muted-foreground mb-1 h-5 w-5" />
-              <label className="cursor-pointer">
-                <span className="text-primary text-sm font-medium underline">
-                  Upload reference images
-                </span>
-                <input
-                  type="file"
-                  accept={ACCEPTED_TYPES.join(",")}
-                  multiple
-                  className="hidden"
-                  onChange={(e) => handleFiles(e.target.files)}
-                />
-              </label>
-              <p className="text-muted-foreground mt-1 text-xs">
+              <ImagePlus
+                className="text-muted-foreground mb-2 size-5"
+                aria-hidden
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                onClick={() => inputRef.current?.click()}
+              >
+                Upload reference images
+              </Button>
+              <input
+                ref={inputRef}
+                type="file"
+                accept={ACCEPTED_TYPES.join(",")}
+                multiple
+                aria-label="Reference image files"
+                className="hidden"
+                onChange={(e) => handleFiles(e.target.files)}
+              />
+              <p className="text-p2 text-muted-foreground mt-2">
                 {images.length}/{MAX_IMAGES} - JPEG, PNG, WebP up to{" "}
                 {MAX_SIZE_MB}MB
               </p>

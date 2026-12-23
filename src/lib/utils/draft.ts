@@ -7,23 +7,23 @@ import type { BlueprintDraftStatus, DraftParty } from "@/types/graphql";
  */
 export function getDraftStatusConfig(status: BlueprintDraftStatus): {
   label: string;
-  tone: "default" | "secondary" | "outline" | "destructive";
+  tone: "neutral" | "info" | "success" | "error";
 } {
   switch (status) {
     case "draft":
-      return { label: "Draft", tone: "secondary" };
+      return { label: "Draft", tone: "neutral" };
     case "shared":
-      return { label: "Awaiting reply", tone: "default" };
+      return { label: "Awaiting reply", tone: "info" };
     case "revised":
-      return { label: "Revised", tone: "default" };
+      return { label: "Revised", tone: "info" };
     case "accepted":
-      return { label: "Accepted", tone: "outline" };
+      return { label: "Accepted", tone: "success" };
     case "converted":
-      return { label: "Converted to order", tone: "outline" };
+      return { label: "Converted to order", tone: "success" };
     case "withdrawn":
-      return { label: "Withdrawn", tone: "destructive" };
+      return { label: "Withdrawn", tone: "neutral" };
     case "declined":
-      return { label: "Declined", tone: "destructive" };
+      return { label: "Declined", tone: "error" };
   }
 }
 

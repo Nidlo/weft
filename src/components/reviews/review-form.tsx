@@ -58,7 +58,7 @@ export function ReviewForm({
     <div className="space-y-5">
       {/* Star Rating */}
       <div className="space-y-2 text-center">
-        <p className="text-sm font-medium">How was your experience?</p>
+        <p className="text-p1 font-medium">How was your experience?</p>
         <StarRating value={rating} onChange={setRating} size="lg" showLabel />
       </div>
 
@@ -70,7 +70,7 @@ export function ReviewForm({
           onChange={(e) => setComment(e.target.value.slice(0, MAX_COMMENT))}
           rows={3}
         />
-        <p className="text-muted-foreground text-right text-xs">
+        <p className="text-muted-foreground text-p2 text-right">
           {comment.length}/{MAX_COMMENT}
         </p>
       </div>

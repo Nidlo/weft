@@ -32,24 +32,36 @@ export function OrderProgressBar({ currentStatus }: OrderProgressBarProps) {
               {/* Dot */}
               <div className="flex flex-col items-center">
                 <div
+                  data-state={
+                    isCompleted
+                      ? "complete"
+                      : isCurrent
+                        ? "current"
+                        : "upcoming"
+                  }
+                  aria-current={isCurrent ? "step" : undefined}
                   className={cn(
-                    "flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs font-medium transition-all",
+                    "text-p2 flex size-8 items-center justify-center rounded-full border-2 font-medium transition-colors",
                     isCompleted &&
                       "border-primary bg-primary text-primary-foreground",
                     isCurrent &&
-                      "border-primary bg-primary/10 text-primary animate-pulse",
+                      "border-primary bg-background text-foreground ring-copper ring-offset-background ring-2 ring-offset-2",
                     !isCompleted &&
                       !isCurrent &&
-                      "border-muted-foreground/30 text-muted-foreground/50"
+                      "border-border text-muted-foreground"
                   )}
                 >
-                  {isCompleted ? <Check className="h-4 w-4" /> : index + 1}
+                  {isCompleted ? (
+                    <Check className="size-4" aria-hidden />
+                  ) : (
+                    index + 1
+                  )}
                 </div>
                 <span
                   className={cn(
-                    "mt-1.5 text-center text-[10px] leading-tight",
+                    "text-p2 mt-2 text-center leading-tight",
                     isCurrent
-                      ? "text-primary font-semibold"
+                      ? "text-foreground font-semibold"
                       : "text-muted-foreground"
                   )}
                 >
@@ -62,9 +74,7 @@ export function OrderProgressBar({ currentStatus }: OrderProgressBarProps) {
                 <div
                   className={cn(
                     "mx-1 h-0.5 flex-1",
-                    index < currentIndex
-                      ? "bg-primary"
-                      : "bg-muted-foreground/20"
+                    index < currentIndex ? "bg-primary" : "bg-border"
                   )}
                 />
               )}

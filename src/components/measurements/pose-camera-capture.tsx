@@ -200,21 +200,21 @@ export function PoseCameraCapture({ variant, onCapture, onCancel }: Props) {
 
   if (phase === "unsupported" || phase === "denied") {
     return (
-      <div className="border-border bg-card/40 space-y-3 rounded-2xl border p-5 text-center">
-        <p className="text-sm font-medium">
+      <div className="border-border bg-card/40 space-y-3 rounded-xl border p-5 text-center">
+        <p className="text-p1 font-medium">
           {phase === "denied"
             ? "Camera access was blocked"
             : "Live camera isn't available here"}
         </p>
-        <p className="text-muted-foreground text-xs leading-relaxed">
+        <p className="text-muted-foreground text-p2 leading-relaxed">
           No problem - you can still pick a photo from your device and
           we&apos;ll check the pose the same way.
         </p>
         <Button
           type="button"
-          variant="luxe-outline"
-          size="sm"
+          variant="outline"
           onClick={handleCancel}
+          className="relative after:absolute after:-inset-0.5"
         >
           Choose a photo instead
         </Button>
@@ -223,7 +223,7 @@ export function PoseCameraCapture({ variant, onCapture, onCancel }: Props) {
   }
 
   return (
-    <div className="border-border bg-foreground/95 relative overflow-hidden rounded-2xl border">
+    <div className="border-border bg-scrim relative overflow-hidden rounded-xl border">
       <div className="relative aspect-3/4 w-full">
         <video
           ref={videoRef}
@@ -239,9 +239,9 @@ export function PoseCameraCapture({ variant, onCapture, onCancel }: Props) {
         />
 
         {phase === "loading" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 text-white">
-            <Loader2 className="h-6 w-6 animate-spin" aria-hidden />
-            <p className="text-sm">Getting the camera ready...</p>
+          <div className="bg-scrim/70 text-on-scrim absolute inset-0 flex flex-col items-center justify-center gap-3">
+            <Loader2 className="size-6 animate-spin" aria-hidden />
+            <p className="text-p1">Getting the camera ready...</p>
           </div>
         )}
 
@@ -250,10 +250,8 @@ export function PoseCameraCapture({ variant, onCapture, onCancel }: Props) {
             <div
               role="status"
               aria-live="polite"
-              className={`absolute inset-x-3 top-3 rounded-xl px-3 py-2 text-center text-sm font-medium backdrop-blur-sm ${
-                matched
-                  ? "bg-status-success/80 text-white"
-                  : "bg-black/55 text-white"
+              className={`text-on-scrim text-p1 absolute inset-x-3 top-3 rounded-xl px-3 py-2 text-center font-medium backdrop-blur-sm ${
+                matched ? "bg-status-success/80" : "bg-scrim/55"
               }`}
             >
               {hint}
@@ -262,15 +260,15 @@ export function PoseCameraCapture({ variant, onCapture, onCancel }: Props) {
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
-                className="bg-black/40 text-white hover:bg-black/60"
+                size="lg"
+                className="bg-scrim/40 text-on-scrim hover:bg-scrim/60 hover:text-on-scrim"
                 onClick={handleCancel}
               >
-                <X className="mr-1 h-4 w-4" aria-hidden />
+                <X className="size-4" aria-hidden />
                 Cancel
               </Button>
-              <Button type="button" variant="luxe" size="sm" onClick={capture}>
-                <Camera className="mr-1 h-4 w-4" aria-hidden />
+              <Button type="button" size="lg" onClick={capture}>
+                <Camera className="size-4" aria-hidden />
                 Capture now
               </Button>
             </div>
@@ -293,8 +291,10 @@ function drawSkeleton(
 ) {
   const px = (n: number, dim: number) => n * dim;
   ctx.lineWidth = Math.max(2, canvas.width * 0.006);
-  ctx.strokeStyle = "rgba(214, 137, 78, 0.9)"; // copper
-  ctx.fillStyle = "rgba(214, 137, 78, 0.95)";
+  const copper = getComputedStyle(canvas).getPropertyValue("--copper").trim();
+  ctx.strokeStyle = copper;
+  ctx.fillStyle = copper;
+  ctx.globalAlpha = 0.9;
 
   for (const [a, b] of BONES) {
     const pa = landmarks[a];

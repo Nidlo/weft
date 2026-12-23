@@ -39,6 +39,15 @@ describe("OnboardingShell", () => {
     expect(screen.getByRole("button", { name: /continue/i })).toBeDisabled();
   });
 
+  it("keeps Outline Back and Primary Continue in a sticky footer", () => {
+    renderShell({ step: 1 });
+    const back = screen.getByRole("button", { name: /back/i });
+    const next = screen.getByRole("button", { name: /continue/i });
+    expect(back).toHaveAttribute("data-variant", "outline");
+    expect(next).toHaveAttribute("data-variant", "default");
+    expect(back.parentElement).toHaveClass("sticky");
+  });
+
   it("calls onNext when Continue is clicked and canProceed is true", () => {
     const { props } = renderShell({ step: 1, canProceed: true });
     fireEvent.click(screen.getByRole("button", { name: /continue/i }));
@@ -48,6 +57,13 @@ describe("OnboardingShell", () => {
   it("renders Skip when onSkip is provided and the step isn't the last", () => {
     renderShell({ step: 1, onSkip: vi.fn() });
     expect(screen.getByRole("button", { name: /skip/i })).toBeInTheDocument();
+  });
+
+  it("uses a custom Skip label when given", () => {
+    renderShell({ step: 1, onSkip: vi.fn(), skipLabel: "Skip for now" });
+    expect(
+      screen.getByRole("button", { name: "Skip for now" })
+    ).toBeInTheDocument();
   });
 
   it("swaps Continue for the complete button on the last step", () => {
@@ -127,5 +143,26 @@ describe("OnboardingShell", () => {
     // 7 list items, header caption reflects the 7-step flow.
     expect(screen.getAllByRole("listitem")).toHaveLength(7);
     expect(screen.getByText(/step 4 of 7/i)).toBeInTheDocument();
+  });
+
+  it("shows done steps in ink, the current step in copper and later steps as upcoming", () => {
+    const { container } = renderShell({ step: 2 });
+    const nodes = [...container.querySelectorAll("[data-state]")];
+
+    expect(nodes.map((n) => n.getAttribute("data-state"))).toEqual([
+      "done",
+      "done",
+      "active",
+      "upcoming",
+    ]);
+    expect(nodes[0]).toHaveClass("bg-foreground");
+    expect(nodes[2]).toHaveClass("bg-copper");
+  });
+
+  it("moves Skip to its own full-width row on small screens so the footer fits", () => {
+    renderShell({ step: 1, onSkip: vi.fn(), skipLabel: "Skip for now" });
+    const skip = screen.getByRole("button", { name: "Skip for now" });
+    expect(skip).toHaveClass("order-last", "w-full", "sm:w-auto");
+    expect(skip.parentElement).toHaveClass("flex-wrap");
   });
 });

@@ -86,6 +86,10 @@ describe("PayDonePage (Slice 6 hosted-link redirect target)", () => {
     expect(await screen.findByTestId("done-success")).toBeInTheDocument();
     expect(screen.getByText(/payment received/i)).toBeInTheDocument();
     expect(screen.getByText(/GHS 500/)).toBeInTheDocument();
+    expect(screen.getByText("Paid")).toHaveAttribute("data-variant", "success");
+    expect(
+      screen.getByRole("heading", { level: 1, name: /payment received/i })
+    ).toBeInTheDocument();
   });
 
   it("renders the awaiting-confirmation card when the link is still active", async () => {
@@ -97,6 +101,10 @@ describe("PayDonePage (Slice 6 hosted-link redirect target)", () => {
     render(<PayDonePage params={paramsPromise("abc")} />);
     expect(await screen.findByTestId("done-awaiting")).toBeInTheDocument();
     expect(screen.getByText(/awaiting confirmation/i)).toBeInTheDocument();
+    expect(screen.getByText("Pending")).toHaveAttribute(
+      "data-variant",
+      "warning"
+    );
   });
 
   it("renders a revoked notice when the designer revoked the link", async () => {
@@ -121,6 +129,16 @@ describe("PayDonePage (Slice 6 hosted-link redirect target)", () => {
     });
     render(<PayDonePage params={paramsPromise("abc")} />);
     expect(await screen.findByText(/closing up/i)).toBeInTheDocument();
+  });
+
+  it("shows the closing-up card, not bare bars, while the route params resolve", async () => {
+    render(<PayDonePage params={new Promise(() => {})} />);
+    expect(await screen.findByText(/closing up/i)).toBeInTheDocument();
+    expect(screen.getByText("Checking")).toHaveAttribute(
+      "data-variant",
+      "info"
+    );
+    expect(usePaymentLinkByTokenSpy).not.toHaveBeenCalled();
   });
 
   it("success CTA routes authenticated viewers straight to the order", async () => {
@@ -175,8 +193,20 @@ describe("PayDonePage (Slice 6 hosted-link redirect target)", () => {
     render(<PayDonePage params={paramsPromise("abc")} />);
     const cta = await screen.findByTestId("done-cta");
     expect(cta).toHaveTextContent(/sign in to track your order/i);
-    expect(cta.getAttribute("href")).toBe(
-      "/auth/phone?next=%2Forders%2Forder-42"
-    );
+    expect(cta.getAttribute("href")).toBe("/auth?next=%2Forders%2Forder-42");
+  });
+});
+
+describe("PayDonePage - invalid link", () => {
+  it("says the link is not valid instead of spinning forever", async () => {
+    usePaymentLinkByTokenSpy.mockReturnValue({
+      link: null,
+      loading: false,
+      refetch: vi.fn(),
+    });
+
+    render(<PayDonePage params={paramsPromise("nope")} />);
+
+    expect(await screen.findByTestId("pay-link-invalid")).toBeInTheDocument();
   });
 });

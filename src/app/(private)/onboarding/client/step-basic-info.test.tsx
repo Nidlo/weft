@@ -1,12 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 const authUser = vi.fn();
 const onboardingStore = vi.fn();
 
 vi.mock("@/lib/stores/auth", () => ({
   useAuthStore: (selector: (s: unknown) => unknown) =>
-    selector({ user: authUser() }),
+    selector({ user: authUser(), setUser: vi.fn() }),
+}));
+
+vi.mock("@apollo/client/react", () => ({
+  useMutation: () => [vi.fn(), { loading: false }],
 }));
 
 vi.mock("@/lib/stores/client-onboarding", () => ({
@@ -45,17 +49,38 @@ describe("<StepBasicInfo />", () => {
     expect(screen.queryByTestId("country-phone-input")).not.toBeInTheDocument();
   });
 
-  it("shows the phone field when the user signed in with email (no duplicate ask)", () => {
-    // Email-OTP signup leaves user.email set + user.phone null. The
-    // form should ask for phone (optional) instead of re-asking for
-    // the email the user just used to sign in.
+  it("asks for nothing more when the user signed in with email", () => {
+    // The phone is added on its own onboarding step, and the email the
+    // user signed in with is never asked for again.
     authUser.mockReturnValue({ phone: null, email: "ama@example.com" });
     render(<StepBasicInfo />);
-    expect(screen.getByTestId("country-phone-input")).toBeInTheDocument();
-    // The email-optional copy ("For receipts and notifications.") must
-    // NOT appear in this branch; the phone hint replaces it.
+    expect(screen.queryByTestId("country-phone-input")).not.toBeInTheDocument();
     expect(
       screen.queryByText(/for receipts and notifications/i)
     ).not.toBeInTheDocument();
+  });
+
+  it("asks for at least 2 letters once a name field is left short", () => {
+    authUser.mockReturnValue({ phone: null, email: "ama@example.com" });
+    render(<StepBasicInfo />);
+    const firstName = screen.getByLabelText("First name");
+    expect(firstName).not.toHaveAttribute("aria-invalid");
+    fireEvent.blur(firstName);
+    expect(firstName).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText("Enter at least 2 letters")).toBeInTheDocument();
+    expect(screen.getAllByText("Mandatory")).toHaveLength(2);
+  });
+
+  it("shows no error for a name that is long enough", () => {
+    authUser.mockReturnValue({ phone: null, email: "ama@example.com" });
+    onboardingStore.mockReturnValue({
+      firstName: "Ko",
+      lastName: "",
+      setField: vi.fn(),
+    });
+    render(<StepBasicInfo />);
+    const firstName = screen.getByLabelText("First name");
+    fireEvent.blur(firstName);
+    expect(firstName).not.toHaveAttribute("aria-invalid");
   });
 });

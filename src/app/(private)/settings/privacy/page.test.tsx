@@ -52,6 +52,21 @@ describe("PrivacySettingsPage", () => {
     );
   });
 
+  it("labels each cookie category with a visible state tag", () => {
+    render(<PrivacySettingsPage />);
+    const on = screen.getAllByText(/^on$/i);
+    expect(on).toHaveLength(2);
+    on.forEach((tag) => expect(tag).toHaveAttribute("data-variant", "success"));
+    expect(screen.getByText(/^pending$/i)).toHaveAttribute(
+      "data-variant",
+      "warning"
+    );
+    expect(screen.getByText(/^off$/i)).toHaveAttribute(
+      "data-variant",
+      "neutral"
+    );
+  });
+
   it("shows the accepted-on copy when analytics was opted in", () => {
     window.localStorage.setItem(
       STORAGE_KEY,

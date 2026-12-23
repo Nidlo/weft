@@ -75,14 +75,14 @@ describe("<PaymentScheduleEditor />", () => {
   it("flags 'short' when total < confirmed price", () => {
     render(<PaymentScheduleEditor order={makeOrder()} />);
     // Lower the first row from 50 to 30 -> total = 80% -> short by 20% = GHS 200
-    const percentInputs = screen.getAllByLabelText(/percentage of order/i);
+    const percentInputs = screen.getAllByLabelText(/^percent$/i);
     fireEvent.change(percentInputs[0], { target: { value: "30" } });
     expect(screen.getByText(/GHS 200(\.00)? short/i)).toBeInTheDocument();
   });
 
   it("flags 'over' when total > confirmed price", () => {
     render(<PaymentScheduleEditor order={makeOrder()} />);
-    const percentInputs = screen.getAllByLabelText(/percentage of order/i);
+    const percentInputs = screen.getAllByLabelText(/^percent$/i);
     fireEvent.change(percentInputs[0], { target: { value: "80" } });
     expect(screen.getByText(/GHS 300(\.00)? over/i)).toBeInTheDocument();
   });
@@ -98,7 +98,7 @@ describe("<PaymentScheduleEditor />", () => {
 
   it("disables Save when the total doesn't match the price", () => {
     render(<PaymentScheduleEditor order={makeOrder()} />);
-    const percentInputs = screen.getAllByLabelText(/percentage of order/i);
+    const percentInputs = screen.getAllByLabelText(/^percent$/i);
     fireEvent.change(percentInputs[0], { target: { value: "10" } });
     const saveButton = screen.getByRole("button", { name: /save schedule/i });
     expect(saveButton).toBeDisabled();

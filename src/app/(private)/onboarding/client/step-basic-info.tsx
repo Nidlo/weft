@@ -1,34 +1,35 @@
 "use client";
 
-import { Mail, User } from "lucide-react";
+import { useState } from "react";
+import { User } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { CountryPhoneInput } from "@/components/shared/country-phone-input";
+import { Field } from "@/components/ui/field";
+import { VerifiedContactField } from "@/components/shared/verified-contact-field";
 import { useClientOnboardingStore } from "@/lib/stores/client-onboarding";
 import { useAuthStore } from "@/lib/stores/auth";
+import { nameError } from "../step-basic-info";
 
 export function StepBasicInfo() {
-  const { firstName, lastName, email, phone, setField } =
-    useClientOnboardingStore();
-  // Which handle did the user sign in with? If they came in via email
-  // OTP their auth-store user has an email but no phone, and vice
-  // versa. We render the OTHER handle as optional so the form never
-  // asks them to re-type what they just used to sign in.
+  const { firstName, lastName, setField } = useClientOnboardingStore();
+  const [touched, setTouched] = useState({ firstName: false, lastName: false });
+  // Users who signed in with a phone are asked for an optional email
+  // here; the phone has its own onboarding step.
   const user = useAuthStore((s) => s.user);
+  const setUser = useAuthStore((s) => s.setUser);
   const signedInWithEmail = !!user?.email && !user?.phone;
 
   return (
     <div className="space-y-7">
       <div className="flex items-start gap-3">
-        <span className="bg-secondary text-foreground flex size-9 shrink-0 items-center justify-center rounded-xl">
-          <User className="h-4 w-4" aria-hidden />
+        <span className="bg-secondary text-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
+          <User className="size-4" aria-hidden />
         </span>
         <div>
-          <h2 className="text-display text-lg font-semibold tracking-tight">
+          <h2 className="text-display text-h4 font-semibold tracking-tight">
             Tell us about yourself.
           </h2>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="text-muted-foreground text-p1 mt-1">
             Your name personalizes communication with designers - both of you
             see real names on the order.
           </p>
@@ -36,79 +37,52 @@ export function StepBasicInfo() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label
-            htmlFor="firstName"
-            className="flex items-center gap-1 text-sm"
-          >
-            First name{" "}
-            <span className="text-copper" aria-label="required">
-              *
-            </span>
-          </Label>
+        <Field
+          htmlFor="firstName"
+          label="First name"
+          required
+          error={nameError(touched.firstName, firstName)}
+        >
           <Input
-            id="firstName"
             value={firstName}
             onChange={(e) => setField("firstName", e.target.value)}
+            onBlur={() => setTouched((t) => ({ ...t, firstName: true }))}
             placeholder="Ama"
+            autoComplete="given-name"
             className="h-11"
           />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="lastName" className="flex items-center gap-1 text-sm">
-            Last name{" "}
-            <span className="text-copper" aria-label="required">
-              *
-            </span>
-          </Label>
+        </Field>
+        <Field
+          htmlFor="lastName"
+          label="Last name"
+          required
+          error={nameError(touched.lastName, lastName)}
+        >
           <Input
-            id="lastName"
             value={lastName}
             onChange={(e) => setField("lastName", e.target.value)}
+            onBlur={() => setTouched((t) => ({ ...t, lastName: true }))}
             placeholder="Mensah"
+            autoComplete="family-name"
             className="h-11"
           />
-        </div>
+        </Field>
       </div>
 
-      {signedInWithEmail ? (
-        <div className="space-y-2">
-          <Label htmlFor="phone" className="text-sm">
-            Phone <span className="text-muted-foreground">(optional)</span>
-          </Label>
-          <CountryPhoneInput
-            id="phone"
-            value={phone}
-            onChange={(next) => setField("phone", next)}
-          />
-          <p className="text-muted-foreground text-xs">
-            Used for SMS order updates. You can add this later.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          <Label htmlFor="email" className="text-sm">
-            Email <span className="text-muted-foreground">(optional)</span>
-          </Label>
-          <div className="relative">
-            <Mail
-              className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
-              aria-hidden
-            />
-            <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setField("email", e.target.value)}
-              placeholder="you@example.com"
-              className="h-11 pl-9"
-              autoComplete="email"
-            />
-          </div>
-          <p className="text-muted-foreground text-xs">
-            For receipts and notifications. You can add this later.
-          </p>
-        </div>
+      {!signedInWithEmail && (
+        <VerifiedContactField
+          channel="EMAIL"
+          current={user?.email ?? null}
+          label={
+            <>
+              Email <span className="text-muted-foreground">(optional)</span>
+            </>
+          }
+          hint="For receipts and notifications. We'll email you a code to confirm it. You can add this later."
+          onVerified={(contact) =>
+            user && setUser({ ...user, email: contact.email })
+          }
+        />
       )}
     </div>
   );

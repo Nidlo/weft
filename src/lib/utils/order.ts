@@ -27,63 +27,63 @@ export function isPausableStatus(status: string | null | undefined): boolean {
   );
 }
 
+export type OrderStatusTone =
+  | "neutral"
+  | "info"
+  | "success"
+  | "warning"
+  | "error";
+
 export const ORDER_STATUS_CONFIG: Record<
   OrderStatusKey,
-  { label: string; color: string; bgColor: string }
+  { label: string; tone: OrderStatusTone }
 > = {
-  // Semantic statuses - mapped to brand status tokens.
+  // Semantic statuses - mapped to the design system tag tones.
   pending: {
     label: "Pending",
-    color: "text-status-warning-fg",
-    bgColor: "bg-status-warning-soft",
+    tone: "neutral",
   },
   confirmed: {
     label: "Confirmed",
-    color: "text-status-info-fg",
-    bgColor: "bg-status-info-soft",
+    tone: "info",
   },
   ready: {
     label: "Ready",
-    color: "text-status-success-fg",
-    bgColor: "bg-status-success-soft",
+    tone: "success",
   },
   delivered: {
     label: "Delivered",
-    color: "text-status-success-fg",
-    bgColor: "bg-status-success-soft",
+    tone: "success",
   },
   cancelled: {
     label: "Cancelled",
-    color: "text-status-error-fg",
-    bgColor: "bg-status-error-soft",
+    tone: "error",
   },
   declined: {
     label: "Declined",
-    color: "text-muted-foreground",
-    bgColor: "bg-muted",
+    tone: "error",
   },
   paused: {
     label: "Paused",
-    color: "text-muted-foreground",
-    bgColor: "bg-muted",
+    tone: "warning",
   },
-  // Production-stage hues - intentionally distinct so the order timeline
-  // shows visual progression (indigo → purple → pink → orange).
+  // Production stages share the info tone; the progress bar and the order
+  // timeline carry the sense of progression instead of per-stage hues.
   fabric_ready: {
     label: "Fabric Ready",
-    color: "text-indigo-700",
-    bgColor: "bg-indigo-100",
+    tone: "info",
   },
   cutting: {
     label: "Cutting",
-    color: "text-purple-700",
-    bgColor: "bg-purple-100",
+    tone: "info",
   },
-  sewing: { label: "Sewing", color: "text-pink-700", bgColor: "bg-pink-100" },
+  sewing: {
+    label: "Sewing",
+    tone: "info",
+  },
   finishing: {
     label: "Finishing",
-    color: "text-orange-700",
-    bgColor: "bg-orange-100",
+    tone: "info",
   },
 };
 
@@ -145,12 +145,19 @@ export function isDesignerComplete(status: string | null | undefined): boolean {
   );
 }
 
+/**
+ * The order reference both sides see, e.g. NID-3F9A2C1B. Taken from the
+ * random end of the id so two orders created together don't share it.
+ */
+export function orderReference(id: string): string {
+  return `NID-${id.slice(-8).toUpperCase()}`;
+}
+
 export function getStatusConfig(status: string) {
   return (
     ORDER_STATUS_CONFIG[status as OrderStatusKey] ?? {
       label: status,
-      color: "text-muted-foreground",
-      bgColor: "bg-muted",
+      tone: "neutral" as OrderStatusTone,
     }
   );
 }

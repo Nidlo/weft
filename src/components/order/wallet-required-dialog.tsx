@@ -30,8 +30,8 @@ export function WalletRequiredDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <div className="bg-status-warning-soft text-status-warning-fg mb-3 flex size-10 items-center justify-center rounded-2xl">
-            <AlertTriangle className="h-5 w-5" aria-hidden />
+          <div className="bg-status-warning-soft text-status-warning-fg mb-3 flex size-10 items-center justify-center rounded-xl">
+            <AlertTriangle className="size-5" aria-hidden />
           </div>
           <DialogTitle>Add a payout wallet first</DialogTitle>
           <DialogDescription>
@@ -44,15 +44,16 @@ export function WalletRequiredDialog({
           <Button
             type="button"
             variant="ghost"
+            size="lg"
             onClick={() => onOpenChange(false)}
           >
             Not now
           </Button>
-          <Button asChild>
+          <Button size="lg" asChild>
             <Link href="/earnings">
-              <Wallet className="h-4 w-4" aria-hidden />
+              <Wallet className="size-4" aria-hidden />
               Add wallet
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              <ArrowRight className="size-3.5" aria-hidden />
             </Link>
           </Button>
         </DialogFooter>

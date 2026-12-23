@@ -69,7 +69,7 @@ export function TransitionPhotoPicker({
         {files.map((file, i) => (
           <div
             key={i}
-            className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-lg"
+            className="group relative size-20 shrink-0 overflow-hidden rounded-lg"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -84,7 +84,7 @@ export function TransitionPhotoPicker({
               aria-label={`Remove progress photo ${i + 1}`}
               className="absolute top-0.5 right-0.5 rounded-full bg-black/60 p-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100 disabled:cursor-not-allowed"
             >
-              <X className="h-3 w-3" />
+              <X className="size-3" />
             </button>
           </div>
         ))}
@@ -93,12 +93,12 @@ export function TransitionPhotoPicker({
           <Button
             type="button"
             variant="outline"
-            className="h-20 w-20 shrink-0"
+            className="size-20 shrink-0"
             onClick={() => inputRef.current?.click()}
             disabled={disabled}
             aria-label="Add progress photo"
           >
-            <ImagePlus className="text-muted-foreground h-5 w-5" />
+            <ImagePlus className="text-muted-foreground size-5" />
           </Button>
         )}
       </div>
@@ -115,7 +115,7 @@ export function TransitionPhotoPicker({
         }}
       />
 
-      <p className="text-muted-foreground text-xs">
+      <p className="text-muted-foreground text-p2">
         {files.length}/{MAX_PHOTOS} progress photos (optional). The client sees
         these on the order timeline.
       </p>

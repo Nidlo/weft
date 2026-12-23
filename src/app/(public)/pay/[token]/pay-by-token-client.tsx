@@ -3,6 +3,7 @@
 import { Suspense, use, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowLeft, CheckCircle2, XCircle } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 import { useAuthStore } from "@/lib/stores/auth";
 import { usePaymentLinkByToken } from "@/lib/hooks/use-orders";
@@ -12,8 +13,10 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PaymentMethodSelector } from "@/components/payment/payment-method-selector";
+import { LinkStatusCard } from "./link-status-card";
 import { formatPesewasShort } from "@/lib/utils/order";
 import type { PaymentMethodValue } from "@/types/graphql";
+import { extractErrorMessage } from "@/lib/graphql/error-code";
 
 /**
  * Anonymous pay-by-link landing page (the URL a designer shares over
@@ -55,11 +58,11 @@ export function PayByTokenClient({
 function PayLoading() {
   return (
     <>
-      <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+      <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
         Pay your designer
       </p>
       <Skeleton className="mt-2 h-9 w-48" />
-      <Skeleton className="mt-5 h-40 w-full rounded-2xl" />
+      <Skeleton className="mt-5 h-40 w-full rounded-xl" />
     </>
   );
 }
@@ -154,32 +157,37 @@ function PayByTokenContent({ params }: { params: Promise<{ token: string }> }) {
       }
       window.location.href = result.authorizationUrl;
     } catch (err) {
-      setErrorMessage(extractErrorMessage(err));
+      setErrorMessage(
+        extractErrorMessage(err, "Couldn't start the payment. Try again.")
+      );
     }
   };
 
   return (
     <AppShell>
       <PayShellInner>
-        <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+        <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
           Pay your designer
         </p>
-        <h1 className="text-display mt-2 text-3xl font-semibold tracking-tight">
+        <h1 className="text-display text-h1 mt-2 font-semibold tracking-tight">
           {link.label}
         </h1>
 
-        <GlassCard variant="solid" className="bg-thread-mesh mt-5 p-5 sm:p-6">
-          <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.16em] uppercase">
+        <GlassCard
+          variant="solid"
+          className="bg-thread-mesh mt-5 rounded-xl p-5 sm:p-6"
+        >
+          <p className="text-muted-foreground text-p2 font-semibold tracking-[0.16em] uppercase">
             Amount due
           </p>
           <p
-            className="text-display mt-2 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl"
+            className="text-display text-h3 mt-1 font-semibold tracking-tight tabular-nums"
             data-testid="pay-total"
           >
             {formatPesewasShort(link.totalChargedPesewas)}
           </p>
 
-          <p className="text-muted-foreground mt-3 text-sm">
+          <p className="text-muted-foreground text-p1 mt-3">
             Pick how you want to pay and enter your number. We&apos;ll hand off
             to a secure checkout to finish - the money routes straight to the
             designer&apos;s wallet, Nidlo never holds it.
@@ -187,7 +195,10 @@ function PayByTokenContent({ params }: { params: Promise<{ token: string }> }) {
         </GlassCard>
 
         {errorMessage !== null && (
-          <p className="text-status-error-fg mt-3 text-sm" role="alert">
+          <p
+            className="border-status-error-soft bg-status-error-soft/40 text-status-error-fg text-p1 mt-4 rounded-xl border p-4"
+            role="alert"
+          >
             {errorMessage}
           </p>
         )}
@@ -200,9 +211,14 @@ function PayByTokenContent({ params }: { params: Promise<{ token: string }> }) {
         </div>
 
         <div className="mt-3 text-center">
-          <Button variant="ghost" size="sm" asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            asChild
+            className="relative after:absolute after:-inset-1.5"
+          >
             <Link href="/">
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Not now
+              <ArrowLeft className="size-3.5" aria-hidden /> Not now
             </Link>
           </Button>
         </div>
@@ -215,75 +231,40 @@ function PayShellInner({ children }: { children: React.ReactNode }) {
   return <div className="mx-auto max-w-md">{children}</div>;
 }
 
+const ERROR_CARD: Record<
+  "missing" | "revoked" | "used",
+  {
+    tone: "warning" | "neutral" | "success";
+    tag: string;
+    icon: LucideIcon;
+  }
+> = {
+  missing: { tone: "warning", tag: "Invalid", icon: AlertTriangle },
+  revoked: { tone: "neutral", tag: "Revoked", icon: XCircle },
+  used: { tone: "success", tag: "Paid", icon: CheckCircle2 },
+};
+
 function ErrorCard({
   tone,
   title,
   body,
 }: {
-  tone: "missing" | "revoked" | "used";
+  tone: keyof typeof ERROR_CARD;
   title: string;
   body: string;
 }) {
-  const Icon =
-    tone === "used"
-      ? CheckCircle2
-      : tone === "revoked"
-        ? XCircle
-        : AlertTriangle;
-
   return (
-    <GlassCard
-      variant="solid"
-      className="flex flex-col items-center py-10 text-center"
-    >
-      <span
-        className={
-          tone === "used"
-            ? "bg-status-success-soft text-status-success-fg flex size-12 items-center justify-center rounded-2xl"
-            : tone === "revoked"
-              ? "bg-secondary text-muted-foreground flex size-12 items-center justify-center rounded-2xl"
-              : "bg-status-warning-soft text-status-warning-fg flex size-12 items-center justify-center rounded-2xl"
-        }
-      >
-        <Icon className="h-5 w-5" aria-hidden />
-      </span>
-      <h2 className="text-display mt-4 text-xl font-semibold tracking-tight">
-        {title}
-      </h2>
-      <p className="text-muted-foreground mx-auto mt-2 max-w-xs text-sm">
-        {body}
-      </p>
-      <Button variant="ghost" asChild className="mt-5">
-        <Link href="/">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Go home
-        </Link>
-      </Button>
-    </GlassCard>
-  );
-}
-
-function extractErrorMessage(err: unknown): string {
-  if (
-    err !== null &&
-    typeof err === "object" &&
-    "graphQLErrors" in err &&
-    Array.isArray((err as { graphQLErrors?: unknown[] }).graphQLErrors)
-  ) {
-    const gqlErrors = (
-      err as {
-        graphQLErrors: Array<{
-          message?: string;
-          extensions?: { validation?: Record<string, string[]> };
-        }>;
+    <LinkStatusCard
+      {...ERROR_CARD[tone]}
+      title={title}
+      body={body}
+      actions={
+        <Button variant="outline" size="lg" asChild>
+          <Link href="/">
+            <ArrowLeft className="size-4" aria-hidden /> Go home
+          </Link>
+        </Button>
       }
-    ).graphQLErrors;
-    const validation = gqlErrors[0]?.extensions?.validation;
-    if (validation) {
-      const flat = Object.values(validation).flat();
-      if (flat.length > 0) return flat[0];
-    }
-    if (gqlErrors[0]?.message) return gqlErrors[0].message;
-  }
-  if (err instanceof Error) return err.message;
-  return "Couldn't start the payment. Try again.";
+    />
+  );
 }

@@ -23,6 +23,7 @@ export const ME_QUERY = gql`
       isVerified
       isDesigner
       isOnboarded
+      emailVerifiedAt
       isImpersonated
       impersonatorEmail
       termsAcceptedVersion
@@ -45,6 +46,14 @@ export const LEGAL_VERSIONS = gql`
     legalVersions {
       termsVersion
       privacyVersion
+    }
+  }
+`;
+
+export const AUTH_OPTIONS = gql`
+  query AuthOptions {
+    authOptions {
+      legacyPhoneLogin
     }
   }
 `;

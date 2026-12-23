@@ -15,8 +15,9 @@ import { StepBasicInfo } from "./step-basic-info";
 import { StepInterests } from "./step-interests";
 import { StepLocation } from "./step-location";
 import { StepFinish } from "./step-finish";
+import { PhoneStep } from "@/components/messaging/phone-step";
 
-const STEPS = ["Name", "Style", "Location", "Finish"] as const;
+const STEPS = ["Name", "Style", "Location", "Phone", "Finish"] as const;
 
 export default function ClientOnboardingPage() {
   const router = useRouter();
@@ -40,7 +41,7 @@ export default function ClientOnboardingPage() {
   useEffect(() => {
     if (!_hasHydrated || isLoading) return;
     if (!isAuthenticated) {
-      router.replace("/auth/phone");
+      router.replace("/auth");
       return;
     }
     if (user?.isOnboarded) {
@@ -51,10 +52,11 @@ export default function ClientOnboardingPage() {
   if (isLoading || !_hasHydrated || !isAuthenticated || user?.isOnboarded) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-8">
-        <Skeleton className="mx-auto mb-3 h-3 w-48" />
-        <Skeleton className="mx-auto mb-6 h-10 w-72" />
-        <Skeleton className="mx-auto mb-8 h-2 w-full" />
-        <Skeleton className="h-125 w-full rounded-2xl" />
+        <Skeleton className="mx-auto h-4 w-40" />
+        <Skeleton className="mx-auto mt-2 h-10 w-72 max-w-full" />
+        <Skeleton className="mx-auto mt-2 h-5 w-48" />
+        <Skeleton className="mt-8 h-8 w-full rounded-full" />
+        <Skeleton className="mt-8 h-125 w-full rounded-xl" />
       </div>
     );
   }
@@ -76,15 +78,16 @@ export default function ClientOnboardingPage() {
         );
       case 1:
       case 2:
-        return true; // optional
       case 3:
+        return true; // optional
+      case 4:
         return store.termsAccepted;
       default:
         return false;
     }
   };
 
-  const isSkippable = step === 1 || step === 2;
+  const isSkippable = step >= 1 && step <= 3;
 
   const handleComplete = async () => {
     if (submitting.current) return;
@@ -96,8 +99,6 @@ export default function ClientOnboardingPage() {
         termsAccepted: store.termsAccepted,
       };
 
-      if (store.email) input.email = store.email.trim();
-      if (store.phone) input.phone = store.phone.trim();
       if (store.genderPreference)
         input.genderPreference = store.genderPreference;
       if (store.fashionInterests.length > 0)
@@ -149,6 +150,7 @@ export default function ClientOnboardingPage() {
       onNext={handleNext}
       onComplete={handleComplete}
       onSkip={isSkippable ? handleNext : undefined}
+      skipLabel={step === 3 ? "Skip for now" : undefined}
       canProceed={canProceed()}
       saving={saving}
       completeLabel="Get started"
@@ -156,7 +158,8 @@ export default function ClientOnboardingPage() {
       {step === 0 && <StepBasicInfo />}
       {step === 1 && <StepInterests />}
       {step === 2 && <StepLocation />}
-      {step === 3 && <StepFinish />}
+      {step === 3 && <PhoneStep />}
+      {step === 4 && <StepFinish />}
     </OnboardingShell>
   );
 }

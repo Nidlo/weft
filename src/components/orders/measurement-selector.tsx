@@ -3,7 +3,7 @@
 import { useClientMeasurements } from "@/lib/hooks/use-orders";
 import { useMeasurements } from "@/lib/hooks/use-measurements";
 import type { GqlMeasurement } from "@/types/graphql";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -80,7 +80,7 @@ export function MeasurementSelector({
     "No client linked. Pick from your own body vault, or take a new measurement just for this order.";
 
   if (clientId && clientLoading) {
-    return <Skeleton className="h-10 w-full" />;
+    return <Skeleton className="h-11 w-full rounded-xl" />;
   }
 
   const formatSummary = (m: GqlMeasurement) => {
@@ -110,16 +110,16 @@ export function MeasurementSelector({
 
   return (
     <div className="space-y-2">
-      <Label>{headerLabel}</Label>
-
-      {hasMeasurements && (
+      {hasMeasurements ? (
         <Select
           value={value ?? "none"}
           onValueChange={(v) => onChange(v === "none" ? undefined : v)}
         >
-          <SelectTrigger>
-            <SelectValue placeholder="Select measurement profile..." />
-          </SelectTrigger>
+          <Field htmlFor="measurement-profile" label={headerLabel}>
+            <SelectTrigger className="text-p1 w-full">
+              <SelectValue placeholder="Select measurement profile..." />
+            </SelectTrigger>
+          </Field>
           <SelectContent>
             <SelectItem value="none">No measurement</SelectItem>
             {measurements.map((m) => (
@@ -129,7 +129,7 @@ export function MeasurementSelector({
                     {m.label}
                     {m.isDefault && " (Default)"}
                   </span>
-                  <span className="text-muted-foreground text-xs">
+                  <span className="text-p2 text-muted-foreground">
                     {formatSummary(m)}
                   </span>
                 </div>
@@ -137,21 +137,22 @@ export function MeasurementSelector({
             ))}
           </SelectContent>
         </Select>
-      )}
-
-      {!hasMeasurements && (
-        <div className="text-muted-foreground rounded-lg border border-dashed p-3 text-center text-sm">
-          <Ruler className="mx-auto mb-1 h-4 w-4" />
-          {loading ? "Loading measurements..." : emptyCopy}
-        </div>
+      ) : (
+        <>
+          <p className="text-p1 font-medium">{headerLabel}</p>
+          <div className="text-p1 text-muted-foreground rounded-xl border border-dashed p-4 text-center">
+            <Ruler className="mx-auto mb-1 size-4" aria-hidden />
+            {loading ? "Loading measurements..." : emptyCopy}
+          </div>
+        </>
       )}
 
       {isSelfMode && hasMeasurements && (
-        <p className="text-muted-foreground text-xs">{selfModeHint}</p>
+        <p className="text-p2 text-muted-foreground">{selfModeHint}</p>
       )}
 
       {hasPhone && !clientId && (
-        <p className="text-muted-foreground text-xs">
+        <p className="text-p2 text-muted-foreground">
           Take measurements now. They&apos;ll attach to the client when they
           sign up.
         </p>

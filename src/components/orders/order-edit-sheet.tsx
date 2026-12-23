@@ -7,6 +7,7 @@ import { pesewasToGhs } from "@/lib/utils/order";
 import type { GqlOrderDetail } from "@/types/graphql";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -163,11 +164,11 @@ export function OrderEditSheet({
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        {/* Size matches the "Advance to <next stage>" luxe button it sits
+        {/* Size matches the "Advance to <next stage>" Primary button it sits
             next to on the order detail page - used to be `size="sm"` which
             looked like a secondary chip. */}
         <Button variant="outline" size="lg" className="gap-1.5">
-          <Pencil className="h-4 w-4" aria-hidden />
+          <Pencil className="size-4" aria-hidden />
           Edit Order
         </Button>
       </SheetTrigger>
@@ -184,42 +185,43 @@ export function OrderEditSheet({
           {isDesigner && (
             <>
               {/* Garment Type */}
-              <div className="space-y-2">
-                <Label>Garment Type</Label>
+              <Field htmlFor="edit-garment-type" label="Garment Type" required>
                 <GarmentTypeCombobox
                   options={options?.garmentTypes ?? []}
                   value={garmentType}
                   onChange={setGarmentType}
                 />
-              </div>
+              </Field>
 
               {/* Fabric Types */}
-              <div className="space-y-2">
-                <Label>Fabric Types</Label>
+              <Field htmlFor="edit-fabric-types" label="Fabric Types">
                 <FabricTypeCombobox
                   options={options?.fabricTypes ?? []}
                   selected={fabricTypes}
                   onChange={setFabricTypes}
                 />
-              </div>
+              </Field>
 
               {/* Additional details (ruffles, pleats, embroidery...) */}
-              <div className="space-y-2">
-                <Label>Additional details</Label>
+              <Field
+                htmlFor="edit-additional-details"
+                label="Additional details"
+              >
                 <AdditionalDetailsCombobox
                   options={options?.designFields?.additional_detail ?? []}
                   selected={additionalDetails}
                   onChange={setAdditionalDetails}
                 />
-              </div>
+              </Field>
 
               {/* Description + voice */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label>Description</Label>
+                  <Label htmlFor="edit-description">Description</Label>
                   <VoiceInput onTranscript={handleVoiceTranscript} />
                 </div>
                 <Textarea
+                  id="edit-description"
                   placeholder="Describe the garment..."
                   rows={3}
                   value={description}
@@ -229,7 +231,7 @@ export function OrderEditSheet({
 
               {/* Reference Images */}
               <div className="space-y-2">
-                <Label>Reference Images</Label>
+                <p className="text-p1 font-medium">Reference Images</p>
                 <ReferenceImageUpload
                   images={referenceImages}
                   onChange={setReferenceImages}
@@ -245,10 +247,15 @@ export function OrderEditSheet({
                 onMaxChange={setBudgetMaxGhs}
               />
 
-              <div className="space-y-2" data-testid="confirmed-price-field">
-                <Label htmlFor="confirmed-price">Agreed price (GHS)</Label>
+              <Field
+                htmlFor="confirmed-price"
+                label="Agreed price (GHS)"
+                hint="Saved as the new agreed total. The client gets a notification; they can pay or propose a counter, but the amount you set is what the schedule and offline-payment totals reconcile against."
+                className="space-y-2"
+              >
                 <Input
-                  id="confirmed-price"
+                  data-testid="confirmed-price-field"
+                  className="h-11"
                   type="number"
                   step="0.01"
                   min="0"
@@ -260,13 +267,7 @@ export function OrderEditSheet({
                   value={confirmedPriceGhs}
                   onChange={(e) => setConfirmedPriceGhs(e.target.value)}
                 />
-                <p className="text-muted-foreground text-xs">
-                  Saved as the new agreed total. The client gets a notification;
-                  they can pay or propose a counter, but the amount you set is
-                  what the schedule and offline-payment totals reconcile
-                  against.
-                </p>
-              </div>
+              </Field>
 
               {/* Measurement - picks from the linked client's vault when
                   client_id is set, the walk-in's pending rows when only
@@ -284,21 +285,21 @@ export function OrderEditSheet({
           )}
 
           {/* Notes (both designer and client) */}
-          <div className="space-y-2">
-            <Label>Notes</Label>
+          <Field htmlFor="edit-notes" label="Notes">
             <Textarea
               placeholder="Order instructions, special requirements..."
               rows={3}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
-          </div>
+          </Field>
 
           {/* Save */}
           <Button
             onClick={handleSave}
             loading={saving}
             loadingLabel="Saving..."
+            size="lg"
             className="w-full"
           >
             Save Changes

@@ -230,49 +230,26 @@ describe("getResponseTimeLeft / getResponseTimeColor", () => {
 });
 
 describe("getStatusConfig", () => {
-  it("uses warning tokens for pending", () => {
-    const cfg = getStatusConfig("pending");
-    expect(cfg.label).toBe("Pending");
-    expect(cfg.color).toBe("text-status-warning-fg");
-    expect(cfg.bgColor).toBe("bg-status-warning-soft");
-  });
-
-  it("uses info tokens for confirmed", () => {
-    const cfg = getStatusConfig("confirmed");
-    expect(cfg.color).toBe("text-status-info-fg");
-    expect(cfg.bgColor).toBe("bg-status-info-soft");
-  });
-
-  it("uses success tokens for ready + delivered", () => {
-    expect(getStatusConfig("ready").color).toBe("text-status-success-fg");
-    expect(getStatusConfig("delivered").color).toBe("text-status-success-fg");
-  });
-
-  it("uses error tokens for cancelled", () => {
-    expect(getStatusConfig("cancelled").color).toBe("text-status-error-fg");
-    expect(getStatusConfig("cancelled").bgColor).toBe("bg-status-error-soft");
-  });
-
-  it("uses muted tokens for declined", () => {
-    expect(getStatusConfig("declined").color).toBe("text-muted-foreground");
-    expect(getStatusConfig("declined").bgColor).toBe("bg-muted");
-  });
-
-  it("preserves distinct production-stage hues", () => {
-    // The cutting / sewing / finishing / fabric_ready stages intentionally
-    // use different hues for visual progression - locked in here so a future
-    // sweep doesn't accidentally merge them all to the same token.
-    expect(getStatusConfig("fabric_ready").bgColor).toBe("bg-indigo-100");
-    expect(getStatusConfig("cutting").bgColor).toBe("bg-purple-100");
-    expect(getStatusConfig("sewing").bgColor).toBe("bg-pink-100");
-    expect(getStatusConfig("finishing").bgColor).toBe("bg-orange-100");
-  });
-
-  it("falls back to muted tokens for unknown statuses", () => {
+  it("falls back to the raw status and a neutral tone for unknown statuses", () => {
     const cfg = getStatusConfig("teleporting");
     expect(cfg.label).toBe("teleporting");
-    expect(cfg.color).toBe("text-muted-foreground");
-    expect(cfg.bgColor).toBe("bg-muted");
+    expect(cfg.tone).toBe("neutral");
+  });
+
+  it.each([
+    ["pending", "neutral"],
+    ["confirmed", "info"],
+    ["fabric_ready", "info"],
+    ["cutting", "info"],
+    ["sewing", "info"],
+    ["finishing", "info"],
+    ["ready", "success"],
+    ["delivered", "success"],
+    ["cancelled", "error"],
+    ["declined", "error"],
+    ["paused", "warning"],
+  ])("tags %s orders with the %s tone", (status, tone) => {
+    expect(getStatusConfig(status).tone).toBe(tone);
   });
 });
 

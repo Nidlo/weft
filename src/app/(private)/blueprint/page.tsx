@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { useMutation } from "@apollo/client/react";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { toast } from "sonner";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
@@ -15,7 +15,20 @@ import {
 } from "@/lib/hooks/use-blueprint-drafts";
 import { useSearchClients } from "@/lib/hooks/use-orders";
 import { draftToStoreFields } from "@/lib/utils/draft-to-store";
-import type { CreateOrderData, BlueprintData } from "@/types/graphql";
+import type {
+  CreateOrderData,
+  BlueprintData,
+  DesignerData,
+} from "@/types/graphql";
+import { GET_DESIGNER } from "@/lib/graphql/queries/designer";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { AppShell } from "@/components/layout/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -43,11 +56,12 @@ const STEPS = [
 function BlueprintLoading() {
   return (
     <AppShell>
-      <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
-        <Skeleton className="mx-auto mb-3 h-3 w-48" />
-        <Skeleton className="mx-auto mb-6 h-10 w-72" />
-        <Skeleton className="mx-auto mb-8 h-2 w-full" />
-        <Skeleton className="h-125 w-full rounded-2xl" />
+      <div className="mx-auto max-w-3xl px-4 py-8 sm:py-12">
+        <Skeleton className="mx-auto h-4 w-40" />
+        <Skeleton className="mx-auto mt-2 h-10 w-72 max-w-full" />
+        <Skeleton className="mx-auto mt-2 h-5 w-48" />
+        <Skeleton className="mt-8 h-8 w-full rounded-full" />
+        <Skeleton className="mt-8 h-125 w-full rounded-xl" />
       </div>
     </AppShell>
   );
@@ -95,13 +109,39 @@ function BlueprintWizard() {
     setStep(0);
   }, [reviseDraftId, reviseDraft, setField, setStep]);
 
-  // Set designer from URL param on first load
+  // The URL names the designer by slug; orders and drafts need their user
+  // id, so resolve it once here.
+  const { data: designerData, error: designerError } = useQuery<DesignerData>(
+    GET_DESIGNER,
+    { variables: { slug: designerSlug ?? "" }, skip: !designerSlug }
+  );
+  const resolvedDesignerId = designerData?.designer?.id ?? null;
+  // A blueprint saved on this device for another designer must not be sent
+  // to the one in the URL. Older saved blueprints kept the slug in
+  // designerId, so fall back to it.
+  const savedSlug = store.designerSlug || store.designerId;
+  const designerChanged =
+    !!designerSlug &&
+    savedSlug !== "" &&
+    savedSlug !== designerSlug &&
+    savedSlug !== resolvedDesignerId;
+
   useEffect(() => {
-    if (designerSlug && !store.designerId) {
-      // We'll resolve the slug to an ID when submitting
-      setField("designerId", designerSlug);
+    if (!designerSlug || !resolvedDesignerId || designerChanged) return;
+    if (store.designerId !== resolvedDesignerId) {
+      setField("designerId", resolvedDesignerId);
     }
-  }, [designerSlug, store.designerId, setField]);
+    if (store.designerSlug !== designerSlug) {
+      setField("designerSlug", designerSlug);
+    }
+  }, [
+    designerSlug,
+    resolvedDesignerId,
+    designerChanged,
+    store.designerId,
+    store.designerSlug,
+    setField,
+  ]);
 
   // Fresh entry to the wizard with no context = clear any stale state
   // a previous session persisted to localStorage. Without this, a
@@ -252,7 +292,13 @@ function BlueprintWizard() {
     }
   };
 
+  const designerNotReady = !pitchClientId && !store.designerId;
+
   const handleSaveAsDraft = async () => {
+    if (designerNotReady) {
+      toast.error("Still loading the designer. Try again in a moment.");
+      return;
+    }
     try {
       const blueprint = buildBlueprint();
       const budgetMin = store.budgetMin
@@ -285,6 +331,10 @@ function BlueprintWizard() {
   };
 
   const handleSubmit = async () => {
+    if (designerNotReady) {
+      toast.error("Still loading the designer. Try again in a moment.");
+      return;
+    }
     try {
       const blueprint = buildBlueprint();
 
@@ -337,48 +387,95 @@ function BlueprintWizard() {
     }
   };
 
+  if (designerSlug && designerError) {
+    return (
+      <AppShell>
+        <GlassCard variant="solid" className="mx-auto max-w-md p-8 text-center">
+          <h1 className="text-display text-h3 font-semibold tracking-tight">
+            We couldn&apos;t load this designer
+          </h1>
+          <p className="text-muted-foreground text-p1 mt-2">
+            Check the link, or find the designer again from search.
+          </p>
+          <Button className="mt-5" onClick={() => router.push("/search")}>
+            Find a designer
+          </Button>
+        </GlassCard>
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell>
-      <OnboardingShell
-        eyebrow={reviseDraftId ? "Revise draft" : "Custom order"}
-        title={
-          reviseDraftId ? "Revise this blueprint." : "Build your blueprint."
-        }
-        steps={STEPS}
-        step={step}
-        onBack={handleBack}
-        onNext={handleNext}
-        onComplete={reviseDraftId ? handleReviseDraft : handleSubmit}
-        // Tapping a completed node jumps back to it (review-and-revise
-        // is common when building a blueprint). Guarded to earlier steps
-        // only - forward skipping stays blocked by canProceed/Next.
-        onStepSelect={(i) => {
-          if (i < step) setStep(i);
-        }}
-        canProceed={canProceed()}
-        saving={reviseDraftId ? revising : submitting}
-        completeLabel={reviseDraftId ? "Send revision" : "Confirm & submit"}
-        tourPrefix="newOrder"
-      >
-        {step === 0 && <StepGarment />}
-        {step === 1 && <StepDesign />}
-        {step === 2 && <StepReferenceImages />}
-        {step === 3 && <StepFabric />}
-        {step === 4 && <StepMeasurements clientId={pitchClientId} />}
-        {step === 5 && <StepBudget />}
-        {step === 6 && (
-          <StepReview
-            onEditStep={setStep}
-            // No "Save as draft" secondary action in revise mode - the
-            // primary CTA already submits the edit as a revision.
-            onSaveAsDraft={reviseDraftId ? undefined : handleSaveAsDraft}
-            savingDraft={savingDraft}
-            draftCtaLabel={
-              pitchClientId ? "Send as a pitch draft" : "Save as draft instead"
-            }
-          />
-        )}
-      </OnboardingShell>
+      <Dialog open={designerChanged}>
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>Start a new blueprint?</DialogTitle>
+            <DialogDescription>
+              You have an unfinished blueprint for a different designer.
+              Starting one for{" "}
+              {designerData?.designer?.fullName ?? "this designer"} clears it.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() =>
+                router.replace(
+                  `/blueprint?designer=${encodeURIComponent(store.designerSlug || store.designerId)}`
+                )
+              }
+            >
+              Keep my blueprint
+            </Button>
+            <Button onClick={() => reset()}>Start a new one</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <div className="[--wizard-bar-bottom:calc(4rem+env(safe-area-inset-bottom))] md:[--wizard-bar-bottom:0px]">
+        <OnboardingShell
+          eyebrow={reviseDraftId ? "Revise draft" : "Custom order"}
+          title={
+            reviseDraftId ? "Revise this blueprint." : "Build your blueprint."
+          }
+          steps={STEPS}
+          step={step}
+          onBack={handleBack}
+          onNext={handleNext}
+          onComplete={reviseDraftId ? handleReviseDraft : handleSubmit}
+          // Tapping a completed node jumps back to it (review-and-revise
+          // is common when building a blueprint). Guarded to earlier steps
+          // only - forward skipping stays blocked by canProceed/Next.
+          onStepSelect={(i) => {
+            if (i < step) setStep(i);
+          }}
+          canProceed={canProceed()}
+          saving={reviseDraftId ? revising : submitting}
+          completeLabel={reviseDraftId ? "Send revision" : "Confirm & submit"}
+          tourPrefix="newOrder"
+        >
+          {step === 0 && <StepGarment />}
+          {step === 1 && <StepDesign />}
+          {step === 2 && <StepReferenceImages />}
+          {step === 3 && <StepFabric />}
+          {step === 4 && <StepMeasurements clientId={pitchClientId} />}
+          {step === 5 && <StepBudget />}
+          {step === 6 && (
+            <StepReview
+              onEditStep={setStep}
+              // No "Save as draft" secondary action in revise mode - the
+              // primary CTA already submits the edit as a revision.
+              onSaveAsDraft={reviseDraftId ? undefined : handleSaveAsDraft}
+              savingDraft={savingDraft}
+              draftCtaLabel={
+                pitchClientId
+                  ? "Send as a pitch draft"
+                  : "Save as draft instead"
+              }
+            />
+          )}
+        </OnboardingShell>
+      </div>
     </AppShell>
   );
 }
@@ -392,13 +489,13 @@ function DesignerClientPicker() {
     <AppShell>
       <div className="mx-auto max-w-2xl space-y-6 px-4 py-8">
         <header>
-          <p className="text-muted-foreground text-xs tracking-wide uppercase">
+          <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
             Pitch a design
           </p>
-          <h1 className="mt-1 text-2xl font-semibold">
+          <h1 className="text-display text-h1 mt-2 leading-tight font-semibold tracking-tight">
             Who are you designing this for?
           </h1>
-          <p className="text-muted-foreground mt-2 text-sm">
+          <p className="text-muted-foreground text-p1 mt-2">
             Pick the client you want to pitch to. The blueprint you build will
             be shared with them as a draft they can revise or accept.
           </p>
@@ -406,6 +503,7 @@ function DesignerClientPicker() {
 
         <GlassCard className="space-y-3 p-5">
           <Input
+            aria-label="Search clients"
             placeholder="Search a client by name or phone"
             value={q}
             onChange={(e) => {
@@ -414,24 +512,26 @@ function DesignerClientPicker() {
             }}
             autoFocus
           />
-          {loading && q.length >= 2 && (
-            <p className="text-muted-foreground text-xs">Searching...</p>
-          )}
-          {!loading && q.length >= 2 && results.length === 0 && (
-            <p className="text-muted-foreground text-xs">
-              No matches. Try a different name or phone.
-            </p>
-          )}
+          <div aria-live="polite">
+            {loading && q.length >= 2 && (
+              <p className="text-muted-foreground text-p2">Searching...</p>
+            )}
+            {!loading && q.length >= 2 && results.length === 0 && (
+              <p className="text-muted-foreground text-p2">
+                No matches. Try a different name or phone.
+              </p>
+            )}
+          </div>
           <ul className="divide-y">
             {results.map((c) => (
               <li key={c.id}>
                 <button
                   type="button"
-                  className="hover:bg-muted/50 flex w-full items-center justify-between rounded-md px-2 py-3 text-left text-sm"
+                  className="hover:bg-muted/50 focus-visible:ring-ring focus-visible:ring-offset-background text-p1 flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                   onClick={() => router.push(`/blueprint?pitchClient=${c.id}`)}
                 >
                   <span>{c.fullName ?? c.phone ?? "Client"}</span>
-                  <span className="text-muted-foreground text-xs">
+                  <span className="text-muted-foreground text-p2 shrink-0">
                     Start a pitch
                   </span>
                 </button>

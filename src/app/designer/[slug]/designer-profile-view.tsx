@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { TRACK_PROFILE_VIEW } from "@/lib/graphql/mutations/profile";
+import { useAuthStore } from "@/lib/stores/auth";
 import { AppShell } from "@/components/layout/app-shell";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +35,8 @@ import type { GqlUserWithProfile, PortfolioImage } from "@/types/graphql";
 
 interface Props {
   designer: GqlUserWithProfile;
+  /** `public_id` of a portfolio piece to open on load, from a shared link. */
+  initialItem?: string | null;
 }
 
 function getInitials(name: string | null): string {
@@ -69,11 +72,27 @@ function parseImages(raw: unknown): PortfolioImage[] {
   return [];
 }
 
-export function DesignerProfileView({ designer }: Props) {
+function portfolioItemUrl(
+  slug: string | undefined,
+  image: PortfolioImage | undefined
+): string {
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const base = `${origin}/designer/${slug ?? ""}`;
+  return image?.public_id
+    ? `${base}?item=${encodeURIComponent(image.public_id)}`
+    : base;
+}
+
+export function DesignerProfileView({ designer, initialItem = null }: Props) {
   const router = useRouter();
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const profile = designer.designerProfile;
   const images = parseImages(profile?.portfolioImages);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(() => {
+    const index = initialItem
+      ? images.findIndex((img) => img.public_id === initialItem)
+      : -1;
+    return index >= 0 ? index : null;
+  });
   const specs = parseStringList(profile?.specializations);
   const displayName = profile?.displayName ?? designer.fullName ?? "Designer";
   const designerAvatar = useImageThumbnail(designer.avatarUrl, 224);
@@ -85,10 +104,13 @@ export function DesignerProfileView({ designer }: Props) {
   const vis = profile?.publicVisibility;
   const showStats = vis?.stats !== false;
   const hasWorkshop = !!(profile?.workshopName || profile?.workshopAddress);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const hasHydrated = useAuthStore((s) => s._hasHydrated);
+  const mobileNavShown = hasHydrated && isAuthenticated;
 
   // Fire-and-forget profile view tracking. Silent-swallow is intentional:
   // a failed view-count increment is cosmetic and must not surface to the
-  // viewer (the page renders fine without it). (Q-02)
+  // viewer (the page renders fine without it).
   const [trackView] = useMutation(TRACK_PROFILE_VIEW);
   const tracked = useRef(false);
   useEffect(() => {
@@ -107,7 +129,7 @@ export function DesignerProfileView({ designer }: Props) {
           aria-hidden
         />
         <div className="mx-auto max-w-5xl px-4 pt-12 pb-8 sm:px-6 sm:pt-16 sm:pb-12">
-          <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+          <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
             Nidlo · Designer
           </p>
 
@@ -127,41 +149,34 @@ export function DesignerProfileView({ designer }: Props) {
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-3">
-                {/* App-wide scale (matches the /profile H1) - was one
-                    Tailwind step larger and out-shouted everything. */}
-                <h1 className="text-display text-3xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-4xl">
+                <h1 className="text-display text-h1 leading-[1.1] font-semibold tracking-tight text-balance sm:text-[2.5rem]">
                   {displayName}
                 </h1>
                 {designer.isVerified && (
-                  <span className="bg-foreground text-background inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold tracking-wider uppercase">
-                    <CheckCircle2 className="h-3 w-3" aria-hidden />
+                  <Badge variant="success" bordered>
+                    <CheckCircle2 aria-hidden />
                     Verified
-                  </span>
+                  </Badge>
                 )}
                 {profile?.isAcceptingOrders === false && (
-                  <Badge
-                    variant="outline"
-                    className="border-border bg-background/60 rounded-full text-[11px] tracking-wider uppercase"
-                  >
-                    Not accepting orders
-                  </Badge>
+                  <Badge variant="neutral">Not accepting orders</Badge>
                 )}
               </div>
 
               {designer.city && (
-                <p className="text-muted-foreground mt-2 flex items-center gap-1.5 text-sm">
-                  <MapPin className="h-3.5 w-3.5" aria-hidden />
+                <p className="text-muted-foreground text-p1 mt-2 flex items-center gap-1.5">
+                  <MapPin className="size-4" aria-hidden />
                   <span>{designer.city}</span>
                 </p>
               )}
 
-              <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+              <div className="text-p1 mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
                 <span className="flex items-center gap-1.5">
                   <Star
                     className="fill-copper text-copper h-4 w-4"
                     aria-hidden
                   />
-                  <span className="text-display text-base font-semibold tabular-nums">
+                  <span className="text-display text-p3 font-semibold tabular-nums">
                     {(profile?.ratingAvg ?? 0).toFixed(1)}
                   </span>
                   <span className="text-muted-foreground">
@@ -181,14 +196,21 @@ export function DesignerProfileView({ designer }: Props) {
           </div>
 
           {/* Action panel - glass surface, sits below the hero */}
+          {/* No backdrop filter below sm: it would trap the fixed CTA inside the card. */}
           <GlassCard
             variant="solid"
-            className="mt-8 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4"
+            className="mt-8 flex flex-col gap-3 p-4 max-sm:backdrop-filter-none sm:flex-row sm:items-center sm:gap-4"
           >
             <Button
-              variant="luxe"
               size="lg"
-              className="flex-1 gap-1.5"
+              shape="rounded"
+              className={cn(
+                "fixed inset-x-3 z-40 gap-1.5 shadow-[var(--shadow-3)]",
+                mobileNavShown
+                  ? "bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)]"
+                  : "bottom-[calc(env(safe-area-inset-bottom)+0.75rem)]",
+                "sm:static sm:inset-x-auto sm:z-auto sm:flex-1 sm:shadow-none"
+              )}
               disabled={!profile?.isAcceptingOrders}
               onClick={() =>
                 router.push(`/blueprint?designer=${profile?.slug ?? ""}`)
@@ -203,11 +225,12 @@ export function DesignerProfileView({ designer }: Props) {
             </Button>
             <Button
               type="button"
-              variant="luxe-outline"
+              variant="outline"
               size="lg"
+              shape="rounded"
               className="gap-1.5 sm:w-44"
             >
-              <MessageSquare className="h-4 w-4" aria-hidden />
+              <MessageSquare className="size-4" aria-hidden />
               Message
             </Button>
             <ShareButtons
@@ -220,10 +243,10 @@ export function DesignerProfileView({ designer }: Props) {
       </section>
 
       {/* Body - editorial-spaced sections */}
-      <div className="mx-auto max-w-5xl space-y-12 px-4 pt-12 pb-16 sm:px-6">
+      <div className="mx-auto max-w-5xl space-y-12 px-4 pt-12 pb-28 sm:px-6 sm:pb-16">
         {profile?.bio && (
           <SectionBlock eyebrow="About" title={`Meet ${displayName}.`}>
-            <p className="text-foreground/85 text-base leading-relaxed text-pretty whitespace-pre-line">
+            <p className="text-foreground/85 text-p3 leading-relaxed text-pretty whitespace-pre-line">
               {profile.bio}
             </p>
           </SectionBlock>
@@ -235,7 +258,7 @@ export function DesignerProfileView({ designer }: Props) {
               {specs.map((s) => (
                 <span
                   key={s}
-                  className="border-border bg-card inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium capitalize"
+                  className="border-border bg-card text-p1 inline-flex min-h-9 items-center gap-2 rounded-full border px-4 font-medium capitalize"
                 >
                   <span className="bg-copper size-1 rounded-full" aria-hidden />
                   {s.replace(/-/g, " ")}
@@ -248,15 +271,12 @@ export function DesignerProfileView({ designer }: Props) {
         {profile?.pricingMin != null && profile?.pricingMax != null && (
           <SectionBlock eyebrow="Pricing" title="Typical price range">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-baseline sm:gap-6">
-              {/* One step under the section titles, equal to the
-                  Track-record stat figure: a single uniform headline-
-                  number treatment that doesn't dwarf its caption. */}
-              <span className="text-display text-2xl font-semibold tabular-nums sm:text-3xl">
+              <span className="text-display text-h1 font-semibold tabular-nums">
                 {formatPesewasShort(profile.pricingMin)}
                 <span className="text-muted-foreground/50 mx-3">-</span>
                 {formatPesewasShort(profile.pricingMax)}
               </span>
-              <p className="text-muted-foreground text-sm">
+              <p className="text-muted-foreground text-p1">
                 Final price varies by design complexity and materials.
               </p>
             </div>
@@ -265,14 +285,14 @@ export function DesignerProfileView({ designer }: Props) {
 
         {hasWorkshop && (
           <SectionBlock eyebrow="Studio" title="Where they work">
-            <div className="border-border bg-card flex flex-col gap-2 rounded-2xl border p-5">
+            <div className="border-border bg-card flex flex-col gap-2 rounded-xl border p-5 shadow-[var(--shadow-2)]">
               {profile?.workshopName && (
-                <p className="text-display text-lg font-semibold tracking-tight">
+                <p className="text-display text-h4 font-semibold tracking-tight">
                   {profile.workshopName}
                 </p>
               )}
               {profile?.workshopAddress && (
-                <p className="text-muted-foreground flex items-start gap-2 text-sm">
+                <p className="text-muted-foreground text-p1 flex items-start gap-2">
                   <MapPin
                     className="text-copper mt-0.5 size-4 shrink-0"
                     aria-hidden
@@ -321,8 +341,9 @@ export function DesignerProfileView({ designer }: Props) {
                   onClick={() => setLightboxIndex(i)}
                   aria-label={img.caption || `View portfolio image ${i + 1}`}
                   className={cn(
-                    "group bg-muted ring-border relative aspect-square overflow-hidden rounded-2xl ring-1",
-                    "hover:ring-copper/40 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-(--shadow-glow)"
+                    "group bg-muted ring-border relative aspect-square overflow-hidden rounded-xl ring-1",
+                    "hover:ring-copper/40 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-(--shadow-glow)",
+                    "focus-visible:ring-ring focus-visible:ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                   )}
                 >
                   <Image
@@ -333,8 +354,8 @@ export function DesignerProfileView({ designer }: Props) {
                     className="object-cover transition-transform duration-500 group-hover:scale-110"
                   />
                   {img.caption && (
-                    <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 via-black/40 to-transparent p-3">
-                      <p className="truncate text-xs font-medium text-white">
+                    <div className="from-ink/70 via-ink/40 absolute inset-x-0 bottom-0 bg-linear-to-t to-transparent p-3">
+                      <p className="text-bone text-p2 truncate font-medium">
                         {img.caption}
                       </p>
                     </div>
@@ -368,6 +389,16 @@ export function DesignerProfileView({ designer }: Props) {
         index={lightboxIndex}
         onIndexChange={setLightboxIndex}
         onClose={() => setLightboxIndex(null)}
+        actions={(i) => {
+          const url = portfolioItemUrl(profile?.slug ?? undefined, images[i]);
+          return (
+            <ShareButtons
+              url={url}
+              title={displayName}
+              message={`Look at this piece by ${displayName} on Nidlo: ${url}`}
+            />
+          );
+        }}
       />
     </AppShell>
   );
@@ -383,10 +414,10 @@ function SectionBlock({ eyebrow, title, children }: SectionBlockProps) {
   return (
     <section>
       <header className="mb-5">
-        <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+        <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
           {eyebrow}
         </p>
-        <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
+        <h2 className="text-display text-h2 mt-1.5 font-semibold tracking-tight">
           {title}
         </h2>
       </header>
@@ -405,10 +436,10 @@ function PerformanceStat({ icon: Icon, value, label }: PerformanceStatProps) {
   return (
     <GlassCard variant="solid" className="p-5 text-center sm:p-6">
       <Icon className="text-copper mx-auto h-5 w-5" aria-hidden />
-      <p className="text-display mt-3 text-2xl font-semibold tabular-nums sm:text-3xl">
+      <p className="text-display text-h1 mt-3 font-semibold tabular-nums">
         {value}
       </p>
-      <p className="text-muted-foreground mt-1 text-[11px] font-semibold tracking-[0.16em] uppercase">
+      <p className="text-muted-foreground text-p2 mt-1 font-semibold tracking-[0.16em] uppercase">
         {label}
       </p>
     </GlassCard>

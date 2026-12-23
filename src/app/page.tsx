@@ -95,10 +95,8 @@ function AboutSection() {
             <span className="bg-secondary text-foreground ring-border flex size-10 items-center justify-center rounded-xl ring-1">
               <Scissors className="h-4 w-4" aria-hidden />
             </span>
-            <h3 className="text-display mt-4 text-xl font-semibold tracking-tight">
-              For designers
-            </h3>
-            <p className="text-muted-foreground mt-2 text-sm">
+            <h3 className="text-display text-h3 mt-4">For designers</h3>
+            <p className="text-p1 text-muted-foreground mt-2 leading-relaxed">
               A portfolio, an order pipeline, and instant payouts straight to
               your MoMo. Grow beyond word-of-mouth and walk-in traffic without
               giving up control of your craft.
@@ -109,10 +107,8 @@ function AboutSection() {
             <span className="bg-secondary text-foreground ring-border flex size-10 items-center justify-center rounded-xl ring-1">
               <ShoppingBag className="h-4 w-4" aria-hidden />
             </span>
-            <h3 className="text-display mt-4 text-xl font-semibold tracking-tight">
-              For clients
-            </h3>
-            <p className="text-muted-foreground mt-2 text-sm">
+            <h3 className="text-display text-h3 mt-4">For clients</h3>
+            <p className="text-p1 text-muted-foreground mt-2 leading-relaxed">
               Find a designer near you or anywhere in the world. Send a brief,
               share measurements, see progress as it happens, and pay at each
               stage instead of all upfront.
@@ -142,14 +138,14 @@ function ContactSection() {
         <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-center">
           <a
             href="mailto:snad.dev@gmail.com"
-            className="group border-border bg-card hover:border-foreground/30 flex items-center gap-4 rounded-xl border p-5 transition-colors"
+            className="group border-border bg-card hover:border-foreground/30 focus-visible:ring-ring focus-visible:ring-offset-background flex items-center gap-4 rounded-xl border p-5 shadow-[var(--shadow-1)] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
           >
             <span className="bg-secondary text-foreground ring-border flex size-10 items-center justify-center rounded-xl ring-1">
               <LifeBuoy className="h-4 w-4" aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold">Support</p>
-              <p className="text-muted-foreground truncate text-xs">
+              <p className="text-p1 font-semibold">Support</p>
+              <p className="text-p2 text-muted-foreground truncate">
                 snad.dev@gmail.com
               </p>
             </div>
@@ -170,7 +166,7 @@ function ContactSection() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={social.label}
-                    className="border-border bg-card text-foreground hover:border-foreground/30 hover:bg-foreground hover:text-background flex size-11 items-center justify-center rounded-xl border transition-colors"
+                    className="border-border bg-card text-foreground hover:border-foreground/30 hover:bg-foreground hover:text-background focus-visible:ring-ring focus-visible:ring-offset-background flex size-11 items-center justify-center rounded-xl border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                   >
                     <Icon className="h-4 w-4" aria-hidden />
                   </a>
@@ -187,29 +183,29 @@ function ContactSection() {
 function LegalFooter() {
   return (
     <footer className="border-border/60 mt-12 border-t">
-      <div className="text-muted-foreground mx-auto flex max-w-7xl flex-col items-start gap-4 px-4 py-8 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div className="text-muted-foreground text-p1 mx-auto flex max-w-7xl flex-col items-start gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p>&copy; {new Date().getFullYear()} Nidlo</p>
         <nav className="flex flex-wrap gap-x-6 gap-y-1">
           <Link
             href="/terms"
-            className="hover:text-foreground inline-flex min-h-11 items-center"
+            className="hover:text-foreground focus-visible:ring-ring inline-flex min-h-11 items-center rounded-md outline-none focus-visible:ring-2"
           >
             Terms
           </Link>
           <Link
             href="/privacy"
-            className="hover:text-foreground inline-flex min-h-11 items-center"
+            className="hover:text-foreground focus-visible:ring-ring inline-flex min-h-11 items-center rounded-md outline-none focus-visible:ring-2"
           >
             Privacy
           </Link>
           <a
             href="#contact"
-            className="hover:text-foreground inline-flex min-h-11 items-center"
+            className="hover:text-foreground focus-visible:ring-ring inline-flex min-h-11 items-center rounded-md outline-none focus-visible:ring-2"
           >
             Contact
           </a>
         </nav>
-        <p className="text-[11px] tracking-[0.16em] uppercase">
+        <p className="text-p4 tracking-[0.16em] uppercase">
           Where every stitch begins
         </p>
       </div>

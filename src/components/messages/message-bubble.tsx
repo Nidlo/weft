@@ -52,14 +52,14 @@ export function MessageBubble({
             // Rounded corners with subtle tail on the last message of a group
             isGroupTail
               ? isOwn
-                ? "rounded-2xl rounded-br-md"
-                : "rounded-2xl rounded-bl-md"
-              : "rounded-2xl",
+                ? "rounded-xl rounded-br-[4px]"
+                : "rounded-xl rounded-bl-[4px]"
+              : "rounded-xl",
             // Padding varies for media-only vs text
             isMediaOnly ? "p-1" : "px-3.5 py-2",
-            // Surfaces: own bubble = ink, theirs = soft secondary chip
+            // Surfaces: own bubble = primary, theirs = soft secondary chip
             isOwn
-              ? "bg-foreground text-background shadow-(--shadow-1)"
+              ? "bg-primary text-primary-foreground shadow-[var(--shadow-1)]"
               : "bg-secondary text-foreground ring-border/50 ring-1"
           )}
         >
@@ -68,7 +68,10 @@ export function MessageBubble({
               type="button"
               aria-label="View photo full size"
               className={cn(
-                "block overflow-hidden rounded-xl",
+                "focus-visible:ring-ring block overflow-hidden rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+                isOwn
+                  ? "focus-visible:ring-offset-primary"
+                  : "focus-visible:ring-offset-secondary",
                 hasBody && "mb-1.5"
               )}
               onClick={() => setLightboxOpen(true)}
@@ -79,19 +82,19 @@ export function MessageBubble({
                 width={220}
                 height={220}
                 sizes="220px"
-                className="h-auto max-w-[220px] rounded-xl"
+                className="h-auto max-w-[220px] rounded-lg"
               />
             </button>
           )}
 
           {hasBody && (
-            <p className="text-sm leading-relaxed whitespace-pre-wrap">
+            <p className="text-p1 leading-relaxed whitespace-pre-wrap">
               {linkify(
                 message.body!,
                 cn(
                   "break-all underline underline-offset-2",
                   isOwn
-                    ? "text-background/80 hover:text-background"
+                    ? "text-primary-foreground/80 hover:text-primary-foreground"
                     : "text-foreground/80 hover:text-foreground decoration-copper"
                 )
               )}
@@ -108,23 +111,24 @@ export function MessageBubble({
           >
             <span
               className={cn(
-                "text-[10px] leading-none font-medium tabular-nums",
-                isOwn ? "text-background/55" : "text-muted-foreground"
+                "text-p4 leading-none font-medium tabular-nums",
+                isOwn ? "text-primary-foreground/60" : "text-muted-foreground"
               )}
             >
               {formatTime(message.createdAt)}
             </span>
             {isOwn && showReadReceipt && (
               <span
+                role="img"
                 className={cn(
-                  message.readAt ? "text-copper" : "text-background/50"
+                  message.readAt ? "text-copper" : "text-primary-foreground/60"
                 )}
                 aria-label={message.readAt ? "Read" : "Sent"}
               >
                 {message.readAt ? (
-                  <CheckCheck className="h-3.5 w-3.5" />
+                  <CheckCheck className="size-3.5" aria-hidden />
                 ) : (
-                  <Check className="h-3.5 w-3.5" />
+                  <Check className="size-3.5" aria-hidden />
                 )}
               </span>
             )}

@@ -15,6 +15,7 @@ export const EXTRACT_AI_MEASUREMENTS = gql`
     $heightCm: Float
     $referenceObjectCm: Float
     $useEstimatedHeight: Boolean
+    $consentId: ID
   ) {
     extractAiMeasurements(
       frontImage: $frontImage
@@ -22,9 +23,20 @@ export const EXTRACT_AI_MEASUREMENTS = gql`
       heightCm: $heightCm
       referenceObjectCm: $referenceObjectCm
       useEstimatedHeight: $useEstimatedHeight
+      consentId: $consentId
     ) {
       id
       status
+    }
+  }
+`;
+
+// Records the user's consent, given right before a scan, to send that
+// scan's photo to the AI measurer. The returned id goes into `consentId`.
+export const GRANT_AI_PHOTO_CONSENT = gql`
+  mutation GrantAiPhotoConsent {
+    grantAiPhotoConsent {
+      id
     }
   }
 `;
@@ -40,8 +52,6 @@ export const MEASUREMENT_SCAN_JOB = gql`
         data
         landmarks
         photoUrl
-        photoPublicId
-        photoDisk
         degradedModes
       }
     }

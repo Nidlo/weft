@@ -52,9 +52,10 @@ test.describe("Public static pages render cleanly", () => {
       ).toBeVisible();
       // Lang attribute is set on <html> for screen-reader friendliness.
       await expect(page.locator("html")).toHaveAttribute("lang", /\w+/);
-      expect(errors, `Console errors on ${route.path}:\n${errors.join("\n")}`).toEqual(
-        []
-      );
+      expect(
+        errors,
+        `Console errors on ${route.path}:\n${errors.join("\n")}`
+      ).toEqual([]);
     });
   }
 });
@@ -66,7 +67,9 @@ test.describe("Unsubscribe page handles both branches", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: /manage email preferences/i })
     ).toBeVisible();
-    await expect(page.getByText(/didn't find an unsubscribe token/i)).toBeVisible();
+    await expect(
+      page.getByText(/didn't find an unsubscribe token/i)
+    ).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -92,7 +95,7 @@ test.describe("Not-found page", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: /can't find that page/i })
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: /^home$/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^go home$/i })).toBeVisible();
     await expect(
       page.getByRole("link", { name: /browse designers/i })
     ).toBeVisible();
@@ -112,7 +115,9 @@ test.describe("Static-page table-of-contents links jump to anchors", () => {
 
   test("Terms page TOC link scrolls to its section", async ({ page }) => {
     await page.goto("/terms", { waitUntil: "domcontentloaded" });
-    const link = page.getByRole("link", { name: /prohibited conduct/i }).first();
+    const link = page
+      .getByRole("link", { name: /prohibited conduct/i })
+      .first();
     await expect(link).toBeVisible();
     await link.click();
     await expect(page).toHaveURL(/#prohibited$/);

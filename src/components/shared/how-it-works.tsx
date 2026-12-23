@@ -47,16 +47,14 @@ export function HowItWorks() {
             >
               <div className="flex items-center justify-between">
                 <span className="bg-secondary text-foreground flex size-11 items-center justify-center rounded-xl">
-                  <Icon className="h-5 w-5" />
+                  <Icon aria-hidden="true" className="size-5" />
                 </span>
-                <span className="text-display text-muted-foreground/70 text-2xl font-semibold tabular-nums">
+                <span className="text-display text-h2 text-copper tabular-nums">
                   {step.eyebrow}
                 </span>
               </div>
-              <h3 className="text-display text-2xl font-semibold tracking-tight">
-                {step.title}
-              </h3>
-              <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+              <h3 className="text-display text-h3">{step.title}</h3>
+              <p className="text-p1 text-muted-foreground leading-relaxed text-pretty">
                 {step.body}
               </p>
             </GlassCard>

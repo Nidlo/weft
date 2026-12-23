@@ -26,13 +26,13 @@ import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GlassCard } from "@/components/ui/glass-card";
+import { Badge } from "@/components/ui/badge";
 import { MeasurementSummary } from "@/components/shared/measurement-summary";
 import { LandmarkOverlay } from "@/components/measurements/landmark-overlay";
 import { UnitToggle } from "@/components/shared/unit-toggle";
 import { ManualForm } from "./manual-form";
 import { AiFlow } from "./ai-flow";
 import { RescanFlow } from "./rescan-flow";
-import { cn } from "@/lib/utils";
 import { usePreferencesStore } from "@/lib/stores/preferences";
 import { convertMeasurementData } from "@/lib/utils/measurement";
 import type {
@@ -71,11 +71,17 @@ export default function MeasurementsPage() {
     return (
       <AppShell>
         <div className="mx-auto max-w-3xl space-y-6">
-          <Skeleton className="h-3 w-32" />
-          <Skeleton className="h-10 w-56" />
-          <Skeleton className="h-5 w-72" />
-          <Skeleton className="h-32 w-full rounded-2xl" />
-          <Skeleton className="h-32 w-full rounded-2xl" />
+          <div>
+            <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
+              Fit
+            </p>
+            <h1 className="text-display text-h1 mt-2 leading-tight font-semibold tracking-tight">
+              Body Vault
+            </h1>
+          </div>
+          <Skeleton className="h-5 w-72 max-w-full" />
+          <Skeleton className="h-32 w-full rounded-xl" />
+          <Skeleton className="h-32 w-full rounded-xl" />
         </div>
       </AppShell>
     );
@@ -101,20 +107,15 @@ export default function MeasurementsPage() {
     unit: string,
     data: MeasurementData,
     landmarks: Landmarks | null,
-    photoUrl: string | null,
-    photoPublicId: string | null,
-    photoDisk: string | null
+    scanJobId: string | null
   ) => {
     try {
       await createMeasurement({
         label,
         unit,
         data,
-        source: "ai_photo",
         landmarks: landmarks ?? undefined,
-        photoUrl: photoUrl ?? undefined,
-        photoPublicId: photoPublicId ?? undefined,
-        photoDisk: photoDisk ?? undefined,
+        scanJobId: scanJobId ?? undefined,
       });
       toast.success("AI measurement profile saved!");
       setViewMode("list");
@@ -200,9 +201,9 @@ export default function MeasurementsPage() {
               setEditingId(null);
               setViewMode("list");
             }}
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background text-p1 relative inline-flex min-h-11 items-center gap-1.5 rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden />
+            <ArrowLeft className="size-4" aria-hidden />
             Back to Body Vault
           </button>
         ) : null}
@@ -213,23 +214,23 @@ export default function MeasurementsPage() {
             className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
           >
             <div>
-              <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+              <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
                 Fit
               </p>
-              <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+              <h1 className="text-display text-h1 mt-2 leading-tight font-semibold tracking-tight">
                 Body Vault
               </h1>
-              <p className="text-muted-foreground mt-2 text-sm sm:text-base">
+              <p className="text-muted-foreground text-p3 mt-2">
                 Save measurement profiles so designers can fit you faster on
                 every order.
               </p>
-              <p className="border-border bg-card text-muted-foreground mt-3 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-[0.16em] uppercase">
-                <Ruler className="text-copper h-3 w-3" aria-hidden />
+              <Badge variant="neutral" bordered className="mt-3">
+                <Ruler className="text-copper size-3" aria-hidden />
                 <span className="text-foreground tabular-nums">
                   {measurements.length}
                 </span>
                 <span>/ 10 profiles</span>
-              </p>
+              </Badge>
             </div>
             <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
               <UnitToggle showLabel={false} />
@@ -237,22 +238,21 @@ export default function MeasurementsPage() {
                 <>
                   <Button
                     data-tour-id="measurements.scan"
-                    variant="luxe-outline"
+                    variant="outline"
                     size="lg"
                     className="gap-1.5"
                     onClick={() => setViewMode("ai")}
                   >
-                    <Camera className="h-4 w-4" aria-hidden />
+                    <Camera className="size-4" aria-hidden />
                     Fitscan AI
                   </Button>
                   <Button
                     data-tour-id="measurements.add"
-                    variant="luxe"
                     size="lg"
                     className="gap-1.5"
                     onClick={() => setViewMode("manual")}
                   >
-                    <Plus className="h-4 w-4" aria-hidden />
+                    <Plus className="size-4" aria-hidden />
                     Add manual
                   </Button>
                 </>
@@ -344,8 +344,8 @@ export default function MeasurementsPage() {
           <div className="space-y-4">
             {loading && (
               <>
-                <Skeleton className="h-32 w-full rounded-2xl" />
-                <Skeleton className="h-32 w-full rounded-2xl" />
+                <Skeleton className="h-32 w-full rounded-xl" />
+                <Skeleton className="h-32 w-full rounded-xl" />
               </>
             )}
 
@@ -354,33 +354,32 @@ export default function MeasurementsPage() {
                 variant="solid"
                 className="flex flex-col items-center py-16 text-center"
               >
-                <span className="bg-secondary text-foreground flex size-16 items-center justify-center rounded-2xl">
-                  <Sparkles className="text-copper h-7 w-7" aria-hidden />
+                <span className="bg-secondary text-foreground flex size-16 items-center justify-center rounded-xl">
+                  <Sparkles className="text-copper size-7" aria-hidden />
                 </span>
-                <h2 className="text-display mt-5 text-2xl font-semibold tracking-tight">
+                <h2 className="text-display text-h3 mt-5 font-semibold tracking-tight">
                   No measurement profiles yet.
                 </h2>
-                <p className="text-muted-foreground mx-auto mt-2 max-w-sm text-sm">
+                <p className="text-muted-foreground text-p3 mx-auto mt-2 max-w-sm">
                   Add your first profile so designers know exactly how to cut
                   your garments.
                 </p>
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                   <Button
-                    variant="luxe-outline"
+                    variant="outline"
                     size="lg"
                     className="gap-1.5"
                     onClick={() => setViewMode("ai")}
                   >
-                    <Camera className="h-4 w-4" aria-hidden />
+                    <Camera className="size-4" aria-hidden />
                     Try Fitscan AI
                   </Button>
                   <Button
-                    variant="luxe"
                     size="lg"
                     className="gap-1.5"
                     onClick={() => setViewMode("manual")}
                   >
-                    <Plus className="h-4 w-4" aria-hidden />
+                    <Plus className="size-4" aria-hidden />
                     Add manual
                   </Button>
                 </div>
@@ -396,33 +395,26 @@ export default function MeasurementsPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-display text-lg font-semibold tracking-tight">
+                      <h2 className="text-display text-h4 font-semibold tracking-tight">
                         {m.label}
-                      </h3>
+                      </h2>
                       {m.isDefault && (
-                        <span className="bg-copper/15 text-copper-soft ring-copper/30 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase ring-1">
-                          <Star className="fill-copper h-3 w-3" aria-hidden />
+                        <Badge variant="info">
+                          <Star className="size-3 fill-current" aria-hidden />
                           Default
-                        </span>
+                        </Badge>
                       )}
-                      <span
-                        className={cn(
-                          "border-border bg-card/60 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium tracking-wider uppercase",
-                          m.source === "ai_photo"
-                            ? "text-foreground"
-                            : "text-muted-foreground"
-                        )}
-                      >
+                      <Badge variant="neutral" bordered>
                         {m.source === "ai_photo" && (
                           <Sparkles
-                            className="text-copper h-3 w-3"
+                            className="text-copper size-3"
                             aria-hidden
                           />
                         )}
                         {SOURCE_LABEL[m.source] ?? m.source}
-                      </span>
+                      </Badge>
                     </div>
-                    <p className="text-muted-foreground mt-1 text-xs tabular-nums">
+                    <p className="text-muted-foreground text-p2 mt-1 tabular-nums">
                       Saved{" "}
                       {new Date(m.createdAt).toLocaleDateString("en-GH", {
                         day: "numeric",
@@ -454,51 +446,51 @@ export default function MeasurementsPage() {
                   />
                 )}
 
-                <div className="border-border/60 flex flex-wrap gap-2 border-t pt-3">
+                <div className="border-border/60 flex flex-wrap gap-3 border-t pt-3">
                   {!m.isDefault && (
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-muted-foreground hover:text-foreground gap-1.5"
+                      className="text-muted-foreground hover:text-foreground relative gap-1.5 after:absolute after:-inset-1.5"
                       onClick={() => handleSetDefault(m.id)}
                     >
-                      <Star className="h-3.5 w-3.5" aria-hidden />
+                      <Star className="size-3.5" aria-hidden />
                       Set default
                     </Button>
                   )}
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-muted-foreground hover:text-foreground gap-1.5"
+                    className="text-muted-foreground hover:text-foreground relative gap-1.5 after:absolute after:-inset-1.5"
                     onClick={() => {
                       setEditingId(m.id);
                       setViewMode("edit");
                     }}
                   >
-                    <Pencil className="h-3.5 w-3.5" aria-hidden />
+                    <Pencil className="size-3.5" aria-hidden />
                     Edit
                   </Button>
                   {m.source === "ai_photo" && (
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-muted-foreground hover:text-foreground gap-1.5"
+                      className="text-muted-foreground hover:text-foreground relative gap-1.5 after:absolute after:-inset-1.5"
                       onClick={() => {
                         setEditingId(m.id);
                         setViewMode("rescan");
                       }}
                     >
-                      <Camera className="h-3.5 w-3.5" aria-hidden />
+                      <Camera className="size-3.5" aria-hidden />
                       Re-scan
                     </Button>
                   )}
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-muted-foreground hover:bg-status-error-soft hover:text-status-error-fg gap-1.5"
+                    className="text-muted-foreground hover:bg-status-error-soft hover:text-status-error-fg relative gap-1.5 after:absolute after:-inset-1.5"
                     onClick={() => handleDelete(m.id)}
                   >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                    <Trash2 className="size-3.5" aria-hidden />
                     Delete
                   </Button>
                 </div>

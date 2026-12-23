@@ -211,4 +211,44 @@ describe("DashboardPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/set your price range/i)).toBeInTheDocument();
   });
+
+  it("offers a new client a way to start their first commission", () => {
+    useAuthGuardSpy.mockReturnValue({ user: CLIENT_USER, isReady: true });
+    useOrdersSpy.mockReturnValue({ orders: [], loading: false });
+    render(<DashboardPage />);
+    expect(
+      screen.getByRole("link", { name: "Start a commission" })
+    ).toHaveAttribute("href", "/search");
+  });
+
+  it("hides the first-commission card while orders load or once the client has one", () => {
+    useAuthGuardSpy.mockReturnValue({ user: CLIENT_USER, isReady: true });
+    useOrdersSpy.mockReturnValue({ orders: [], loading: true });
+    const { rerender } = render(<DashboardPage />);
+    expect(
+      screen.queryByRole("link", { name: "Start a commission" })
+    ).not.toBeInTheDocument();
+
+    useOrdersSpy.mockReturnValue({
+      orders: [{ id: "o-1", status: "pending" }],
+      loading: false,
+    });
+    rerender(<DashboardPage />);
+    expect(
+      screen.queryByRole("link", { name: "Start a commission" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("tags pending orders on the Active orders card as a warning", () => {
+    useAuthGuardSpy.mockReturnValue({ user: DESIGNER_USER, isReady: true });
+    useOrdersSpy.mockReturnValue({
+      orders: [{ id: "o-1", status: "pending" }],
+      loading: false,
+    });
+    render(<DashboardPage />);
+    expect(screen.getByText("1 pending")).toHaveAttribute(
+      "data-variant",
+      "warning"
+    );
+  });
 });

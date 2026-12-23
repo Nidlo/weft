@@ -42,6 +42,31 @@ describe("safeNext", () => {
     expect(safeNext("/auth/role")).toBe("/dashboard");
     expect(safeNext("/auth/phone?next=/orders/x")).toBe("/dashboard");
     expect(safeNext("/auth/role/some-sub")).toBe("/dashboard");
+    expect(safeNext("/auth")).toBe("/dashboard");
+    expect(safeNext("/auth?next=/orders/x")).toBe("/dashboard");
+    expect(safeNext("/auth/add-email")).toBe("/dashboard");
+    expect(safeNext("/authors")).toBe("/authors");
+  });
+
+  it("rejects control characters that browsers strip into //", () => {
+    expect(safeNext("/\t/evil.com")).toBe("/dashboard");
+    expect(safeNext("/\n/evil.com")).toBe("/dashboard");
+    expect(safeNext("/\r/evil.com")).toBe("/dashboard");
+    expect(safeNext("/orders/\u0000x")).toBe("/dashboard");
+  });
+
+  it("rejects a backslash anywhere in the path", () => {
+    expect(safeNext("/orders\\..\\..\\evil.com")).toBe("/dashboard");
+  });
+
+  it("keeps ordinary in-app paths with query and hash", () => {
+    expect(safeNext("/orders/abc?tab=payments#top")).toBe(
+      "/orders/abc?tab=payments#top"
+    );
+  });
+
+  it("does not loop back to the email sign-in page", () => {
+    expect(safeNext("/auth/email")).toBe("/dashboard");
   });
 
   it("honors a custom fallback", () => {

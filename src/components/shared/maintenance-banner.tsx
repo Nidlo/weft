@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { TriangleAlert } from "lucide-react";
 
 interface MaintenanceStatus {
   active: boolean;
@@ -16,13 +17,10 @@ const OFF_STATE: MaintenanceStatus = {
 };
 
 /**
- * QA-AD-OPS-011 (frontend half) - Sticky red banner shown across all
- * PWA tabs when the backend's maintenance flag is on. Polls
- * `/api/system/maintenance` every 30s so an operator who flips the
- * toggle in the admin panel sees the banner appear without a manual
- * page refresh on user devices. Renders nothing when the flag is off
- * (the common case), so cost on the happy path is one fetch every
- * 30s + a cheap render-bail.
+ * Warning card shown across every PWA tab while the backend's maintenance
+ * flag is on. Polls `/api/system/maintenance` every 30s and on window focus,
+ * so a flip in the admin panel reaches open tabs without a refresh. It is a
+ * fixed overlay above the header, so appearing never shifts the page.
  *
  * Uses a bare interval+fetch instead of TanStack Query because this is
  * the only consumer of TanStack in the app - pulling in a query client
@@ -79,13 +77,19 @@ export function MaintenanceBanner() {
       role="alert"
       aria-live="assertive"
       data-testid="maintenance-banner"
-      className="sticky top-0 z-50 w-full border-b border-red-300 bg-red-100 text-red-900 dark:border-red-700 dark:bg-red-950 dark:text-red-100"
+      className="border-status-warning/40 bg-status-warning-soft text-foreground fixed inset-x-3 top-3 z-[60] mx-auto flex max-w-2xl items-start gap-3 rounded-xl border px-4 py-3 shadow-[var(--shadow-3)]"
     >
-      <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center gap-x-3 px-4 py-2 text-sm">
-        <span className="font-semibold">Maintenance:</span>
+      <TriangleAlert
+        aria-hidden="true"
+        className="text-status-warning-fg mt-0.5 size-5 shrink-0"
+      />
+      <div className="text-p2 flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span className="text-status-warning-fg font-semibold">
+          Maintenance:
+        </span>
         <span>{data.message ?? "Nidlo is briefly offline."}</span>
         {data.since && (
-          <span className="ml-auto font-mono text-xs opacity-75">
+          <span className="text-p4 text-muted-foreground ml-auto tabular-nums">
             since {formatSince(data.since)}
           </span>
         )}

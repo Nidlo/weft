@@ -7,6 +7,7 @@ import { Flame, Pencil } from "lucide-react";
 import { useBlueprintStore } from "@/lib/stores/blueprint";
 import { useBlueprintOptions } from "@/lib/hooks/use-blueprint-options";
 import { useMeasurements } from "@/lib/hooks/use-measurements";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { MeasurementSummary } from "@/components/shared/measurement-summary";
@@ -64,7 +65,7 @@ export function StepReview({
 
   return (
     <div className="space-y-4">
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-p1">
         Review your blueprint details before submitting. Tap any section to
         edit.
       </p>
@@ -122,10 +123,10 @@ export function StepReview({
         <KeyValue label="Type" value={fabricLabel} />
         {store.fabricColour && (
           <div className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground text-[11px] font-semibold tracking-[0.14em] uppercase">
+            <span className="text-muted-foreground text-p2 font-medium">
               Colour
             </span>
-            <span className="flex items-center gap-2 text-sm font-medium">
+            <span className="text-p1 flex items-center gap-2 font-medium">
               {store.fabricColour}
               {store.fabricColourHex && (
                 <span
@@ -138,9 +139,7 @@ export function StepReview({
           </div>
         )}
         {store.clientProvidingFabric && (
-          <p className="text-copper text-xs font-medium tracking-[0.14em] uppercase">
-            Client providing fabric
-          </p>
+          <Badge variant="info">Client providing fabric</Badge>
         )}
         {store.fabricNotes && (
           <KeyValue label="Notes" value={store.fabricNotes} />
@@ -151,14 +150,14 @@ export function StepReview({
         {selectedMeasurement ? (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-display text-sm font-semibold tracking-tight">
+              <span className="text-display text-p1 font-semibold">
                 {selectedMeasurement.label}
               </span>
-              <span className="border-border bg-card/60 text-muted-foreground inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium tracking-wider uppercase">
+              <Badge variant="neutral" bordered>
                 {selectedMeasurement.source === "ai_photo"
                   ? "Fitscan AI"
                   : selectedMeasurement.source}
-              </span>
+              </Badge>
             </div>
             <MeasurementSummary
               dataMm={selectedMeasurement.dataMm}
@@ -168,7 +167,7 @@ export function StepReview({
             />
           </div>
         ) : (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-p1">
             No measurement selected
           </p>
         )}
@@ -180,16 +179,16 @@ export function StepReview({
           value={`GHS ${Number(store.budgetMin).toLocaleString()} - GHS ${Number(store.budgetMax).toLocaleString()}`}
         />
         <div className="flex items-center justify-between gap-3">
-          <span className="text-muted-foreground text-[11px] font-semibold tracking-[0.14em] uppercase">
+          <span className="text-muted-foreground text-p2 font-medium">
             Deadline
           </span>
-          <span className="flex items-center gap-2 text-sm font-medium tabular-nums">
+          <span className="text-p1 flex items-center gap-2 font-medium tabular-nums">
             {new Date(store.deadline).toLocaleDateString()}
             {isRush && (
-              <span className="bg-copper/15 text-copper-soft ring-copper/30 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase ring-1">
-                <Flame className="h-3 w-3" aria-hidden />
+              <Badge variant="warning">
+                <Flame aria-hidden />
                 Rush
-              </span>
+              </Badge>
             )}
           </span>
         </div>
@@ -197,17 +196,19 @@ export function StepReview({
       </ReviewSection>
 
       {onSaveAsDraft && (
-        <div className="border-t pt-5">
-          <p className="text-muted-foreground mb-3 text-sm">
+        <div className="border-border border-t pt-5">
+          <p className="text-muted-foreground text-p1 mb-3">
             Not ready to commit? Save this as a draft to brainstorm it back and
             forth before it becomes an order.
           </p>
           <Button
             variant="outline"
+            size="lg"
             onClick={onSaveAsDraft}
-            disabled={savingDraft}
+            loading={savingDraft}
+            loadingLabel="Saving..."
           >
-            {savingDraft ? "Saving..." : draftCtaLabel}
+            {draftCtaLabel}
           </Button>
         </div>
       )}
@@ -223,22 +224,21 @@ interface ReviewSectionProps {
 
 function ReviewSection({ title, onEdit, children }: ReviewSectionProps) {
   return (
-    <GlassCard variant="solid" className="p-5">
-      <header className="mb-3 flex items-center justify-between">
-        <h3 className="text-display text-sm font-semibold tracking-tight">
-          {title}
-        </h3>
+    <GlassCard variant="solid" className="rounded-xl p-5">
+      <header className="mb-3 flex items-center justify-between gap-3">
+        <h3 className="text-display text-p1 font-semibold">{title}</h3>
         <Button
           variant="ghost"
           size="sm"
-          className="text-muted-foreground hover:text-foreground gap-1.5"
+          className="text-muted-foreground hover:text-foreground after:absolute after:-inset-1.5"
+          aria-label={`Edit ${title}`}
           onClick={onEdit}
         >
-          <Pencil className="h-3 w-3" aria-hidden />
+          <Pencil className="size-3.5" aria-hidden />
           Edit
         </Button>
       </header>
-      <div className="space-y-2 text-sm">{children}</div>
+      <div className="text-p1 space-y-2.5">{children}</div>
     </GlassCard>
   );
 }
@@ -246,10 +246,10 @@ function ReviewSection({ title, onEdit, children }: ReviewSectionProps) {
 function KeyValue({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-3">
-      <span className="text-muted-foreground text-[11px] font-semibold tracking-[0.14em] capitalize uppercase">
+      <span className="text-muted-foreground text-p2 font-medium capitalize">
         {label}
       </span>
-      <span className="text-right font-medium">{value}</span>
+      <span className="text-p1 text-right font-medium">{value}</span>
     </div>
   );
 }

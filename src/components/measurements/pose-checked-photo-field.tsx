@@ -120,14 +120,12 @@ export function PoseCheckedPhotoField({
   if (cameraOpen) {
     return (
       <div className="space-y-2">
-        <Label className="flex items-center gap-1 text-sm">
-          {label}
-          {required && (
-            <span className="text-copper" aria-label="required">
-              *
-            </span>
-          )}
-        </Label>
+        <div className="flex items-baseline justify-between gap-3">
+          <Label>{label}</Label>
+          <span className="text-p2 text-muted-foreground">
+            {required ? "Mandatory" : "Optional"}
+          </span>
+        </div>
         <PoseCameraCapture
           variant={variant}
           onCapture={handleCameraCapture}
@@ -139,19 +137,18 @@ export function PoseCheckedPhotoField({
 
   return (
     <div className="space-y-2">
-      <Label htmlFor={id} className="flex items-center gap-1 text-sm">
-        {label}
-        {required && (
-          <span className="text-copper" aria-label="required">
-            *
-          </span>
-        )}
-      </Label>
+      <div className="flex items-baseline justify-between gap-3">
+        <Label htmlFor={id}>{label}</Label>
+        <span className="text-p2 text-muted-foreground">
+          {required ? "Mandatory" : "Optional"}
+        </span>
+      </div>
       <label
         htmlFor={id}
         className={cn(
           "border-border bg-card/40 flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed p-4",
           "hover:border-copper/50 hover:bg-card transition-colors",
+          "has-[+input:focus-visible]:ring-ring has-[+input:focus-visible]:ring-offset-background has-[+input:focus-visible]:ring-2 has-[+input:focus-visible]:ring-offset-2",
           file && "border-foreground/30 bg-card"
         )}
       >
@@ -164,16 +161,16 @@ export function PoseCheckedPhotoField({
           )}
         >
           {file ? (
-            <CheckCircle2 className="h-4 w-4" aria-hidden />
+            <CheckCircle2 className="size-4" aria-hidden />
           ) : (
-            <Camera className="h-4 w-4" aria-hidden />
+            <Camera className="size-4" aria-hidden />
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">
+          <p className="text-p1 truncate font-medium">
             {file ? file.name : "Tap to choose a photo"}
           </p>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground text-p2" aria-live="polite">
             {check.kind === "checking"
               ? "Checking your pose..."
               : check.kind === "ok"
@@ -183,26 +180,24 @@ export function PoseCheckedPhotoField({
                   : "JPEG, PNG, or WebP"}
           </p>
         </div>
-        <Upload
-          className="text-muted-foreground h-4 w-4 shrink-0"
-          aria-hidden
-        />
+        <Upload className="text-muted-foreground size-4 shrink-0" aria-hidden />
       </label>
       <Input
         ref={inputRef}
         id={id}
         type="file"
         accept="image/jpeg,image/png,image/webp"
-        className="sr-only"
+        aria-required={required || undefined}
+        className="sr-only h-px w-px"
         onChange={(e) => handlePick(e.target.files?.[0] ?? null)}
       />
 
       <button
         type="button"
         onClick={() => setCameraOpen(true)}
-        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
+        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background text-p2 inline-flex min-h-11 items-center gap-1.5 rounded-md font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
       >
-        <Video className="h-3.5 w-3.5" aria-hidden />
+        <Video className="size-3.5" aria-hidden />
         Use camera with a live pose guide
       </button>
 
@@ -212,22 +207,23 @@ export function PoseCheckedPhotoField({
           className="border-status-warning-soft bg-status-warning-soft/40 flex items-start gap-3 rounded-xl border p-3"
         >
           <AlertTriangle
-            className="text-status-warning-fg mt-0.5 h-4 w-4 shrink-0"
+            className="text-status-warning-fg mt-0.5 size-4 shrink-0"
             aria-hidden
           />
           <div className="min-w-0 flex-1 space-y-2">
-            <p className="text-sm font-medium">
+            <p className="text-p1 font-medium">
               This doesn&apos;t look like the {label.toLowerCase()} yet
             </p>
-            <p className="text-muted-foreground text-xs leading-relaxed">
+            <p className="text-muted-foreground text-p2 leading-relaxed">
               {check.issue} You can still use this photo - accuracy may just be
               lower.
             </p>
-            <div className="flex items-center gap-2 pt-0.5">
+            <div className="flex flex-wrap items-center gap-3 pt-0.5">
               <Button
                 type="button"
-                variant="luxe-outline"
+                variant="outline"
                 size="sm"
+                className="relative after:absolute after:-inset-1.5"
                 onClick={reopenPicker}
               >
                 Pick another
@@ -236,9 +232,10 @@ export function PoseCheckedPhotoField({
                 type="button"
                 variant="ghost"
                 size="sm"
+                className="relative after:absolute after:-inset-1.5"
                 onClick={() => setCheck({ kind: "ok" })}
               >
-                <X className="mr-1 h-3 w-3" aria-hidden />
+                <X className="size-3" aria-hidden />
                 Use anyway
               </Button>
             </div>

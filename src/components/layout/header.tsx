@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { NidloMark } from "@/components/brand/nidlo-mark";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { MenuItem } from "@/components/ui/menu-item";
 import {
   Popover,
   PopoverContent,
@@ -42,8 +43,8 @@ export function Header() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
   const _hasHydrated = useAuthStore((s) => s._hasHydrated);
-  // FE-NIDLO-AUTH-21 / audit H13 - disable + spin during logout to
-  // prevent double-click on slow networks.
+  // Disable + spin during logout to prevent a double-click on slow
+  // networks.
   const { logout: handleLogout, loading: loggingOut } = useLogout();
   const unreadCount = useMessagesStore((s) => s.unreadCount);
   const notifUnread = useNotificationsStore((s) => s.unreadCount);
@@ -53,14 +54,14 @@ export function Header() {
   const primaryNavItems = navItemsForUser(user?.isDesigner);
 
   return (
-    <header
-      className={cn(
-        "border-border/50 sticky top-0 z-50 w-full border-b",
-        "bg-background/70 backdrop-blur-xl backdrop-saturate-150",
-        "supports-backdrop-filter:bg-background/55"
-      )}
-    >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+    <header className="sticky top-0 z-50 w-full px-1.5 pt-2 sm:px-4">
+      <div
+        className={cn(
+          "border-border/60 mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 rounded-full border px-2 sm:px-5",
+          "bg-background/80 shadow-[var(--shadow-2)] backdrop-blur-xl backdrop-saturate-150",
+          "supports-backdrop-filter:bg-background/65"
+        )}
+      >
         <Link
           href={isAuthenticated ? "/dashboard" : "/"}
           className="flex min-h-11 shrink-0 items-center gap-1 transition-opacity outline-none hover:opacity-80 focus-visible:opacity-80"
@@ -204,26 +205,29 @@ export function Header() {
                   </SheetDescription>
                 </SheetHeader>
                 <nav className="flex flex-col gap-1 px-2">
-                  <MenuRow
+                  <MenuItem
                     href="/profile/edit"
                     icon={Pencil}
                     label="Edit profile"
                     description="Name, contact, location, shop"
-                    onSelect={() => setMenuOpen(false)}
+                    chevron
+                    onClick={() => setMenuOpen(false)}
                   />
-                  <MenuRow
+                  <MenuItem
                     href="/notifications/preferences"
                     icon={SlidersHorizontal}
                     label="Notification preferences"
                     description="Push, email, SMS, quiet hours"
-                    onSelect={() => setMenuOpen(false)}
+                    chevron
+                    onClick={() => setMenuOpen(false)}
                   />
-                  <MenuRow
+                  <MenuItem
                     href="/settings"
                     icon={HelpCircle}
                     label="Show me around"
                     description="Replay any feature tour"
-                    onSelect={() => setMenuOpen(false)}
+                    chevron
+                    onClick={() => setMenuOpen(false)}
                   />
                   <SheetClose asChild>
                     <button
@@ -260,11 +264,16 @@ export function Header() {
         ) : (
           <div className="flex items-center gap-1 sm:gap-2">
             <ThemeToggle size="icon-sm" />
-            <Button variant="ghost" size="sm" className="min-h-11" asChild>
-              <Link href="/auth/phone">Log in</Link>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="hidden min-h-11 min-[360px]:inline-flex"
+              asChild
+            >
+              <Link href="/auth">Log in</Link>
             </Button>
             <Button variant="luxe" size="sm" className="min-h-11" asChild>
-              <Link href="/auth/phone">Get started</Link>
+              <Link href="/auth">Get started</Link>
             </Button>
           </div>
         )}
@@ -273,45 +282,9 @@ export function Header() {
   );
 }
 
-interface MenuRowProps {
-  href: string;
-  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
-  label: string;
-  description: string;
-  onSelect: () => void;
-}
-
-function MenuRow({
-  href,
-  icon: Icon,
-  label,
-  description,
-  onSelect,
-}: MenuRowProps) {
-  return (
-    <Link
-      href={href}
-      onClick={onSelect}
-      className="group hover:bg-card focus-visible:bg-card flex items-center gap-3 rounded-xl px-3 py-3 transition-colors focus-visible:outline-none"
-    >
-      <span className="bg-secondary text-foreground ring-border group-hover:bg-foreground group-hover:text-background flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 transition-colors">
-        <Icon className="h-4 w-4" aria-hidden />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="text-display block text-sm font-semibold tracking-tight">
-          {label}
-        </span>
-        <span className="text-muted-foreground block truncate text-xs">
-          {description}
-        </span>
-      </span>
-    </Link>
-  );
-}
-
 function Pip({ count }: { count: number }) {
   return (
-    <span className="bg-copper text-foreground ring-background absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold ring-2">
+    <span className="bg-copper text-background ring-background absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold ring-2">
       {count > 99 ? "99+" : count}
     </span>
   );
@@ -343,16 +316,13 @@ function DesktopPrimaryNav({ items }: { items: PrimaryNavItem[] }) {
                     : item.label
                 }
                 className={cn(
-                  "group relative flex h-10 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors",
-                  "focus-visible:ring-copper/40 outline-none focus-visible:ring-2",
+                  "group text-p1 relative flex h-10 items-center gap-2 rounded-full px-3.5 transition-colors",
+                  "focus-visible:ring-ring outline-none focus-visible:ring-2",
                   isActive
-                    ? "text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 )}
               >
-                {isActive && (
-                  <span className="bg-secondary/80 absolute inset-0 -z-10 rounded-full" />
-                )}
                 <span className="relative flex items-center">
                   <item.icon
                     className="h-4 w-4"
@@ -360,7 +330,7 @@ function DesktopPrimaryNav({ items }: { items: PrimaryNavItem[] }) {
                     aria-hidden
                   />
                   {showBadge && (
-                    <span className="bg-copper text-foreground ring-background absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold ring-2">
+                    <span className="bg-copper text-background ring-background absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold ring-2">
                       {unreadCount > 99 ? "99+" : unreadCount}
                     </span>
                   )}

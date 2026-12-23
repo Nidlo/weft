@@ -2,11 +2,11 @@
 
 import { useBlueprintStore } from "@/lib/stores/blueprint";
 import { useBlueprintOptions } from "@/lib/hooks/use-blueprint-options";
+import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { BlueprintOption } from "@/types/graphql";
-import { ChipPill, SelectableCard } from "./step-garment";
+import { ChipPill, GroupLabel, SelectableCard } from "./step-garment";
 
 export function StepDesign() {
   const { garmentType, designDetails, additionalDetails, freeText, setField } =
@@ -14,7 +14,7 @@ export function StepDesign() {
   const { options, loading } = useBlueprintOptions();
 
   if (loading || !options) {
-    return <Skeleton className="h-60 w-full" />;
+    return <Skeleton className="h-60 w-full rounded-xl" />;
   }
 
   // Get applicable field groups for this garment type
@@ -48,9 +48,15 @@ export function StepDesign() {
               : "";
 
           return (
-            <div key={fieldGroup}>
-              <Label className="text-sm">{formatGroupLabel(fieldGroup)}</Label>
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div key={fieldGroup} className="space-y-3">
+              <GroupLabel id={`${fieldGroup}-label`}>
+                {formatGroupLabel(fieldGroup)}
+              </GroupLabel>
+              <div
+                role="group"
+                aria-labelledby={`${fieldGroup}-label`}
+                className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+              >
                 {groupOptions.map((opt) => (
                   <SelectableCard
                     key={opt.value}
@@ -66,9 +72,15 @@ export function StepDesign() {
 
       {/* Additional details (multi-select) */}
       {fieldGroups.includes("additional_detail") && (
-        <div>
-          <Label className="text-sm">Additional details</Label>
-          <div className="mt-3 flex flex-wrap gap-2">
+        <div className="space-y-3">
+          <GroupLabel id="additional-details-label">
+            Additional details
+          </GroupLabel>
+          <div
+            role="group"
+            aria-labelledby="additional-details-label"
+            className="flex flex-wrap gap-2"
+          >
             {(options.designFields["additional_detail"] ?? []).map((opt) => (
               <ChipPill
                 key={opt.value}
@@ -81,13 +93,12 @@ export function StepDesign() {
         </div>
       )}
 
-      <div className="space-y-2">
-        <Label htmlFor="free-text" className="text-sm">
-          Additional notes{" "}
-          <span className="text-muted-foreground">(optional)</span>
-        </Label>
+      <Field
+        htmlFor="free-text"
+        label="Additional notes"
+        hint={`${freeText.length}/500 characters`}
+      >
         <Textarea
-          id="free-text"
           placeholder="Describe any other details about the design..."
           value={freeText}
           onChange={(e) => setField("freeText", e.target.value)}
@@ -95,10 +106,7 @@ export function StepDesign() {
           rows={3}
           className="resize-none"
         />
-        <p className="text-muted-foreground text-xs tabular-nums">
-          {freeText.length} / 500 characters
-        </p>
-      </div>
+      </Field>
     </div>
   );
 }

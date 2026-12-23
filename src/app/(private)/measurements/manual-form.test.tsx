@@ -10,9 +10,11 @@ function bustInput(container: HTMLElement): HTMLInputElement {
 }
 
 function toggleUnit(container: HTMLElement) {
-  const sw = container.querySelector("#unit-toggle") as HTMLElement;
+  const unchecked = container.querySelector(
+    '[role="radiogroup"][aria-label="Input unit"] [role="radio"][aria-checked="false"]'
+  ) as HTMLElement;
   act(() => {
-    fireEvent.click(sw);
+    fireEvent.click(unchecked);
   });
 }
 

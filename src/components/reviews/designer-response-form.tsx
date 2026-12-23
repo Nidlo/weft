@@ -39,7 +39,7 @@ export function DesignerResponseForm({
   };
 
   return (
-    <div className="border-primary/20 space-y-2 border-l-2 pl-3">
+    <div className="border-copper/40 space-y-2 border-l-2 pl-3">
       <Textarea
         placeholder="Write your response..."
         value={response}
@@ -47,7 +47,7 @@ export function DesignerResponseForm({
         rows={2}
       />
       <div className="flex items-center justify-between">
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-p2">
           {response.length}/{MAX_RESPONSE}
         </p>
         <div className="flex gap-2">

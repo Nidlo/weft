@@ -3,6 +3,7 @@
 import { Suspense, use, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
@@ -14,10 +15,9 @@ import { useAuthStore } from "@/lib/stores/auth";
 import { usePaymentLinkByToken } from "@/lib/hooks/use-orders";
 import { useVerifyPaymentLinkPayment } from "@/lib/hooks/use-payments";
 import { AppShell } from "@/components/layout/app-shell";
-import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { formatPesewasShort } from "@/lib/utils/order";
+import { LinkStatusCard } from "../link-status-card";
 
 /**
  * Slice 6: post-checkout landing page.
@@ -39,16 +39,7 @@ export default function PayDonePage({
   params: Promise<{ token: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <AppShell>
-          <DoneShellInner>
-            <Skeleton className="h-8 w-48" />
-            <Skeleton className="mt-4 h-32 w-full" />
-          </DoneShellInner>
-        </AppShell>
-      }
-    >
+    <Suspense fallback={<ClosingUpCard />}>
       <PayDoneContent params={params} />
     </Suspense>
   );
@@ -85,8 +76,11 @@ function PayDoneContent({ params }: { params: Promise<{ token: string }> }) {
   // beat AFTER the gateway redirects the customer still flips the
   // page to "Payment received" without a manual refresh. Caps at 6
   // polls (~30s) to keep the throttle budget reasonable.
+  // Keyed on the status, not the link object: each refetch returns a new
+  // object, which used to restart the interval and reset the budget.
+  const linkStatus = link?.status ?? null;
   useEffect(() => {
-    if (link === null || link.status !== "active") return;
+    if (linkStatus !== "active") return;
     let count = 0;
     const id = setInterval(() => {
       count += 1;
@@ -94,29 +88,27 @@ function PayDoneContent({ params }: { params: Promise<{ token: string }> }) {
       if (count >= 6) clearInterval(id);
     }, 5000);
     return () => clearInterval(id);
-  }, [link, refetch]);
+  }, [linkStatus, refetch]);
 
-  if (loading || link === null) {
+  if (!loading && link === null) {
     return (
       <AppShell>
         <DoneShellInner>
-          <GlassCard
-            variant="solid"
-            className="flex flex-col items-center py-10 text-center"
-          >
-            <span className="bg-secondary text-muted-foreground flex size-12 items-center justify-center rounded-2xl">
-              <Hourglass className="h-5 w-5" aria-hidden />
-            </span>
-            <h2 className="text-display mt-4 text-xl font-semibold tracking-tight">
-              Closing up...
-            </h2>
-            <p className="text-muted-foreground mx-auto mt-2 max-w-xs text-sm">
-              Wrapping up your payment session.
-            </p>
-          </GlassCard>
+          <LinkStatusCard
+            tone="warning"
+            tag="Invalid"
+            icon={AlertTriangle}
+            testId="pay-link-invalid"
+            title="This payment link isn't valid"
+            body="Check the link you were sent, or ask the designer for a new one."
+          />
         </DoneShellInner>
       </AppShell>
     );
+  }
+
+  if (loading || link === null) {
+    return <ClosingUpCard />;
   }
 
   if (link.status === "used") {
@@ -126,7 +118,7 @@ function PayDoneContent({ params }: { params: Promise<{ token: string }> }) {
     const ctaHref =
       !hasHydrated || isAuthenticated
         ? orderHref
-        : `/auth/phone?next=${encodeURIComponent(orderHref)}`;
+        : `/auth?next=${encodeURIComponent(orderHref)}`;
     const ctaLabel = !hasHydrated
       ? "Continue"
       : isAuthenticated
@@ -136,31 +128,30 @@ function PayDoneContent({ params }: { params: Promise<{ token: string }> }) {
     return (
       <AppShell>
         <DoneShellInner>
-          <GlassCard
-            variant="solid"
-            className="flex flex-col items-center py-10 text-center"
-            data-testid="done-success"
-          >
-            <span className="bg-status-success-soft text-status-success-fg flex size-12 items-center justify-center rounded-2xl">
-              <CheckCircle2 className="h-5 w-5" aria-hidden />
-            </span>
-            <h2 className="text-display mt-4 text-xl font-semibold tracking-tight">
-              Payment received.
-            </h2>
-            <p className="text-muted-foreground mx-auto mt-2 max-w-xs text-sm">
-              We&apos;ve credited {formatPesewasShort(link.amountPesewas)} to
-              the designer.
-              {!hasHydrated || isAuthenticated
-                ? " Head back to your order to see what's next."
-                : " Sign in with your phone to keep tabs on this order."}
-            </p>
-            <Button asChild className="mt-5" data-testid="done-cta">
-              <Link href={ctaHref}>
-                {ctaLabel}
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-              </Link>
-            </Button>
-          </GlassCard>
+          <LinkStatusCard
+            tone="success"
+            tag="Paid"
+            icon={CheckCircle2}
+            testId="done-success"
+            title="Payment received."
+            body={
+              <>
+                We&apos;ve credited {formatPesewasShort(link.amountPesewas)} to
+                the designer.
+                {!hasHydrated || isAuthenticated
+                  ? " Head back to your order to see what's next."
+                  : " Sign in with your phone to keep tabs on this order."}
+              </>
+            }
+            actions={
+              <Button asChild size="lg" data-testid="done-cta">
+                <Link href={ctaHref}>
+                  {ctaLabel}
+                  <ArrowRight className="size-4" aria-hidden />
+                </Link>
+              </Button>
+            }
+          />
         </DoneShellInner>
       </AppShell>
     );
@@ -170,26 +161,20 @@ function PayDoneContent({ params }: { params: Promise<{ token: string }> }) {
     return (
       <AppShell>
         <DoneShellInner>
-          <GlassCard
-            variant="solid"
-            className="flex flex-col items-center py-10 text-center"
-          >
-            <span className="bg-secondary text-muted-foreground flex size-12 items-center justify-center rounded-2xl">
-              <XCircle className="h-5 w-5" aria-hidden />
-            </span>
-            <h2 className="text-display mt-4 text-xl font-semibold tracking-tight">
-              The link was revoked.
-            </h2>
-            <p className="text-muted-foreground mx-auto mt-2 max-w-xs text-sm">
-              Reach out to the designer for a fresh link if you still need to
-              pay.
-            </p>
-            <Button variant="ghost" asChild className="mt-5">
-              <Link href="/">
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Go home
-              </Link>
-            </Button>
-          </GlassCard>
+          <LinkStatusCard
+            tone="neutral"
+            tag="Revoked"
+            icon={XCircle}
+            title="The link was revoked."
+            body="Reach out to the designer for a fresh link if you still need to pay."
+            actions={
+              <Button variant="outline" size="lg" asChild>
+                <Link href="/">
+                  <ArrowLeft className="size-4" aria-hidden /> Go home
+                </Link>
+              </Button>
+            }
+          />
         </DoneShellInner>
       </AppShell>
     );
@@ -200,27 +185,35 @@ function PayDoneContent({ params }: { params: Promise<{ token: string }> }) {
   return (
     <AppShell>
       <DoneShellInner>
-        <GlassCard
-          variant="solid"
-          className="flex flex-col items-center py-10 text-center"
-          data-testid="done-awaiting"
-        >
-          <span className="bg-status-warning-soft text-status-warning-fg flex size-12 items-center justify-center rounded-2xl">
-            <Hourglass className="h-5 w-5" aria-hidden />
-          </span>
-          <h2 className="text-display mt-4 text-xl font-semibold tracking-tight">
-            Awaiting confirmation.
-          </h2>
-          <p className="text-muted-foreground mx-auto mt-2 max-w-xs text-sm">
-            If you completed the payment we&apos;re still waiting on the
-            confirmation from your provider. This page refreshes automatically.
-            If you cancelled or want to try again, head back to the payment
-            link.
-          </p>
-          <Button variant="luxe-outline" asChild className="mt-5">
-            <Link href={`/pay/${link.token}`}>Back to payment</Link>
-          </Button>
-        </GlassCard>
+        <LinkStatusCard
+          tone="warning"
+          tag="Pending"
+          icon={Hourglass}
+          testId="done-awaiting"
+          title="Awaiting confirmation."
+          body="If you completed the payment we're still waiting on the confirmation from your provider. This page refreshes automatically. If you cancelled or want to try again, head back to the payment link."
+          actions={
+            <Button variant="outline" size="lg" asChild>
+              <Link href={`/pay/${link.token}`}>Back to payment</Link>
+            </Button>
+          }
+        />
+      </DoneShellInner>
+    </AppShell>
+  );
+}
+
+function ClosingUpCard() {
+  return (
+    <AppShell>
+      <DoneShellInner>
+        <LinkStatusCard
+          tone="info"
+          tag="Checking"
+          icon={Hourglass}
+          title="Closing up..."
+          body="Wrapping up your payment session."
+        />
       </DoneShellInner>
     </AppShell>
   );

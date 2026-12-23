@@ -158,6 +158,7 @@ describe("PaymentSection - per-installment progress (Slice 5)", () => {
               stageLabel: "On confirmation",
               amountPesewas: 60_000,
               paidPesewas: 60_000,
+              owedPesewas: 0,
               status: "paid",
             },
             {
@@ -166,6 +167,7 @@ describe("PaymentSection - per-installment progress (Slice 5)", () => {
               stageLabel: "Once fabric is ready",
               amountPesewas: 20_000,
               paidPesewas: 0,
+              owedPesewas: 20000,
               status: "unpaid",
             },
             {
@@ -174,6 +176,7 @@ describe("PaymentSection - per-installment progress (Slice 5)", () => {
               stageLabel: "On delivery",
               amountPesewas: 20_000,
               paidPesewas: 0,
+              owedPesewas: 20000,
               status: "unpaid",
             },
           ],
@@ -214,6 +217,7 @@ describe("PaymentSection - per-installment progress (Slice 5)", () => {
               stageLabel: "On confirmation",
               amountPesewas: 50_000,
               paidPesewas: 30_000,
+              owedPesewas: 20000,
               status: "partial",
             },
             {
@@ -222,6 +226,7 @@ describe("PaymentSection - per-installment progress (Slice 5)", () => {
               stageLabel: "On delivery",
               amountPesewas: 50_000,
               paidPesewas: 0,
+              owedPesewas: 50000,
               status: "unpaid",
             },
           ],
@@ -253,6 +258,7 @@ describe("PaymentSection - per-installment progress (Slice 5)", () => {
               stageLabel: "On confirmation",
               amountPesewas: 60_000,
               paidPesewas: 0,
+              owedPesewas: 60000,
               status: "unpaid",
             },
             {
@@ -261,6 +267,7 @@ describe("PaymentSection - per-installment progress (Slice 5)", () => {
               stageLabel: "On delivery",
               amountPesewas: 40_000,
               paidPesewas: 0,
+              owedPesewas: 40000,
               status: "unpaid",
             },
           ],
@@ -274,5 +281,27 @@ describe("PaymentSection - per-installment progress (Slice 5)", () => {
       "href",
       "/orders/ord-1/pay?type=deposit"
     );
+  });
+});
+
+describe("PaymentSection - without a payment summary", () => {
+  it("says the details are unavailable and offers no Pay button", () => {
+    render(
+      <PaymentSection
+        orderId="ord-1"
+        confirmedPrice={100_000}
+        payments={emptyPayments}
+        summary={null}
+        isClient={true}
+        orderStatus="confirmed"
+      />
+    );
+
+    expect(
+      screen.getByTestId("payment-summary-unavailable")
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /pay/i })).toBeNull();
+    // No amount is invented from the price.
+    expect(screen.queryByText(/500\.00/)).toBeNull();
   });
 });

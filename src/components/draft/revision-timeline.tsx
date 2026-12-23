@@ -1,7 +1,7 @@
 "use client";
 
-import { GlassCard } from "@/components/ui/glass-card";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { formatPesewas } from "@/lib/utils/order";
 import type { GqlBlueprintDraftRevision } from "@/types/graphql";
 
@@ -17,34 +17,50 @@ interface RevisionTimelineProps {
  */
 export function RevisionTimeline({ revisions }: RevisionTimelineProps) {
   if (revisions.length === 0) {
-    return <p className="text-muted-foreground text-sm">No revisions yet.</p>;
+    return <p className="text-muted-foreground text-p1">No revisions yet.</p>;
   }
 
   return (
-    <ol className="space-y-3">
-      {revisions.map((rev, i) => (
-        <li key={rev.id}>
-          <GlassCard className="p-4">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-sm font-medium">
-                {rev.author?.fullName ?? "Unknown"}
-              </p>
-              <Badge variant="secondary" className="capitalize">
-                {rev.authorRole}
-              </Badge>
+    <ol>
+      {revisions.map((rev, i) => {
+        const isLatest = i === revisions.length - 1;
+        return (
+          <li key={rev.id} className="flex gap-3">
+            <div className="flex flex-col items-center pt-1.5">
+              <span
+                data-latest={isLatest || undefined}
+                className={cn(
+                  "ring-background size-3 shrink-0 rounded-full ring-2",
+                  isLatest ? "bg-copper" : "bg-foreground"
+                )}
+                aria-hidden
+              />
+              {!isLatest && <span className="bg-border w-px flex-1" />}
             </div>
-            <p className="text-muted-foreground mt-1 text-xs">
-              Revision {i + 1}
-              {rev.budgetMax != null && (
-                <> · budget up to {formatPesewas(rev.budgetMax)}</>
+            <div className={cn("min-w-0 flex-1", !isLatest && "pb-6")}>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-p1 font-medium">
+                  {rev.author?.fullName ?? "Unknown"}
+                </p>
+                <Badge variant="neutral" bordered className="capitalize">
+                  {rev.authorRole}
+                </Badge>
+              </div>
+              <p className="text-muted-foreground text-p2 mt-1">
+                Revision {i + 1}
+                {rev.budgetMax != null && (
+                  <> · budget up to {formatPesewas(rev.budgetMax)}</>
+                )}
+              </p>
+              {rev.message && (
+                <p className="text-p1 mt-2 whitespace-pre-line">
+                  {rev.message}
+                </p>
               )}
-            </p>
-            {rev.message && (
-              <p className="mt-2 text-sm whitespace-pre-line">{rev.message}</p>
-            )}
-          </GlassCard>
-        </li>
-      ))}
+            </div>
+          </li>
+        );
+      })}
     </ol>
   );
 }

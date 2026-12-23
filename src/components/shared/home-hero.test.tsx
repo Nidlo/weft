@@ -1,11 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
-
-// Stub the lookbook - its infinite-loop motion.div hangs JSDOM and the test
-// is concerned with hero copy, not the marquee.
-vi.mock("@/components/shared/auth-lookbook", () => ({
-  AuthLookbook: () => null,
-}));
 
 import { useAuthStore } from "@/lib/stores/auth";
 import { HomeHero } from "./home-hero";
@@ -39,6 +33,19 @@ describe("HomeHero", () => {
     expect(
       screen.getByRole("link", { name: /browse designers/i })
     ).toBeInTheDocument();
+  });
+
+  it("paints the headline without an opacity entrance and hides the shape art from screen readers", () => {
+    render(<HomeHero />);
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading.style.opacity).toBe("");
+    expect(heading.closest("[style*='opacity']")).toBeNull();
+
+    const patterns = screen.getAllByTestId("hero-pattern");
+    expect(patterns.length).toBeGreaterThan(0);
+    for (const pattern of patterns) {
+      expect(pattern).toHaveAttribute("aria-hidden", "true");
+    }
   });
 
   it("does NOT mention 'Ghana' in marketing copy", () => {

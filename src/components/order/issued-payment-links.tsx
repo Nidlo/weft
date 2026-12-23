@@ -43,8 +43,8 @@ export function IssuedPaymentLinks({
       className="p-5"
       data-testid="issued-payment-links"
     >
-      <div className="text-copper flex items-center gap-2 text-[11px] font-semibold tracking-[0.18em] uppercase">
-        <Link2 className="h-3.5 w-3.5" aria-hidden />
+      <div className="text-copper text-p2 flex items-center gap-2 font-semibold tracking-[0.18em] uppercase">
+        <Link2 className="size-3.5" aria-hidden />
         Payment links you have issued
       </div>
       <ul className="mt-4 space-y-2">
@@ -113,34 +113,40 @@ function IssuedLinkRow({
           <StatusIcon status={link.status} />
         </span>
         <div className="min-w-0">
-          <p className="text-display truncate text-sm font-semibold tracking-tight">
+          <p className="text-display text-p1 truncate font-semibold tracking-tight">
             {link.label}
           </p>
-          <p className="text-muted-foreground text-xs tabular-nums">
+          <p className="text-muted-foreground text-p2 tabular-nums">
             {formatPesewasShort(link.amountPesewas)} · {link.statusLabel}
           </p>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-3">
         {link.status === "active" && (
           <>
             <Button
+              className="relative after:absolute after:-inset-1.5"
               size="sm"
-              variant="luxe-outline"
+              variant="outline"
               onClick={onCopy}
               aria-label="Copy payment link"
             >
               {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5" aria-hidden /> Copied
+                  <Check className="size-3.5" aria-hidden /> Copied
                 </>
               ) : (
                 <>
-                  <Copy className="h-3.5 w-3.5" aria-hidden /> Copy link
+                  <Copy className="size-3.5" aria-hidden /> Copy link
                 </>
               )}
             </Button>
-            <Button size="sm" variant="ghost" asChild>
+            <Button
+              className="relative after:absolute after:-inset-1.5"
+              size="sm"
+              variant="ghost"
+              asChild
+            >
               <a
                 href={buildWhatsAppShareUrl(
                   publicUrl(link.token),
@@ -150,10 +156,15 @@ function IssuedLinkRow({
                 rel="noreferrer"
                 aria-label="Share payment link on WhatsApp"
               >
-                <MessageCircle className="h-3.5 w-3.5" aria-hidden /> WhatsApp
+                <MessageCircle className="size-3.5" aria-hidden /> WhatsApp
               </a>
             </Button>
-            <Button size="sm" variant="ghost" asChild>
+            <Button
+              className="relative after:absolute after:-inset-1.5"
+              size="sm"
+              variant="ghost"
+              asChild
+            >
               <a
                 href={buildSmsShareUrl(
                   publicUrl(link.token),
@@ -161,24 +172,30 @@ function IssuedLinkRow({
                 )}
                 aria-label="Share payment link via SMS"
               >
-                <Phone className="h-3.5 w-3.5" aria-hidden /> SMS
+                <Phone className="size-3.5" aria-hidden /> SMS
               </a>
             </Button>
             <Button
+              className="relative after:absolute after:-inset-1.5"
               size="sm"
               variant="ghost"
               onClick={onRevoke}
               disabled={loading}
               aria-label="Revoke this payment link"
             >
-              <Ban className="h-3.5 w-3.5" aria-hidden /> Revoke
+              <Ban className="size-3.5" aria-hidden /> Revoke
             </Button>
           </>
         )}
         {link.status === "used" && (
-          <Button size="sm" variant="ghost" asChild>
+          <Button
+            className="relative after:absolute after:-inset-1.5"
+            size="sm"
+            variant="ghost"
+            asChild
+          >
             <a href={`/pay/${link.token}`} target="_blank" rel="noreferrer">
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden /> View
+              <ExternalLink className="size-3.5" aria-hidden /> View
             </a>
           </Button>
         )}
@@ -214,11 +231,11 @@ function statusTone(
 function StatusIcon({ status }: { status: PaymentLinkStatusValue }) {
   switch (status) {
     case "used":
-      return <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />;
+      return <CheckCircle2 className="size-3.5" aria-hidden />;
     case "revoked":
-      return <XCircle className="h-3.5 w-3.5" aria-hidden />;
+      return <XCircle className="size-3.5" aria-hidden />;
     case "active":
     default:
-      return <Link2 className="h-3.5 w-3.5" aria-hidden />;
+      return <Link2 className="size-3.5" aria-hidden />;
   }
 }

@@ -9,137 +9,39 @@ import { toast } from "sonner";
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GlassCard } from "@/components/ui/glass-card";
-import { MY_NOTIFICATION_PREFERENCES } from "@/lib/graphql/queries/notification";
-import {
-  UPDATE_NOTIFICATION_PREFERENCES,
-  UPDATE_QUIET_HOURS,
-} from "@/lib/graphql/mutations/notification";
+import { PreferenceGrid } from "@/components/notifications/preference-grid";
+import { ConnectedChannels } from "@/components/notifications/connected-channels";
+import { NOTIFICATION_MATRIX } from "@/lib/graphql/queries/notification";
+import { UPDATE_QUIET_HOURS } from "@/lib/graphql/mutations/notification";
 import type {
-  GqlNotificationPreferences,
-  NotificationChannels,
-  MyNotificationPreferencesData,
-  UpdateNotificationPreferencesData,
+  NotificationMatrixData,
   UpdateQuietHoursData,
 } from "@/types/graphql";
-
-// Channel-toggle category keys only - excludes the quiet-hours string fields
-// added to `GqlNotificationPreferences` for the quiet-window query payload.
-type CategoryKey = {
-  [K in keyof GqlNotificationPreferences]: GqlNotificationPreferences[K] extends NotificationChannels
-    ? K
-    : never;
-}[keyof GqlNotificationPreferences];
-
-interface CategoryConfig {
-  key: CategoryKey;
-  label: string;
-  description: string;
-}
-
-const CATEGORIES: CategoryConfig[] = [
-  {
-    key: "orderCreated",
-    label: "New orders",
-    description: "When a new order is placed",
-  },
-  {
-    key: "orderStatusChanged",
-    label: "Order updates",
-    description: "When an order status changes",
-  },
-  {
-    key: "messageReceived",
-    label: "New messages",
-    description: "When you receive a message",
-  },
-  {
-    key: "paymentReceived",
-    label: "Payment received",
-    description: "When a payment is received",
-  },
-  {
-    key: "paymentConfirmed",
-    label: "Payment confirmed",
-    description: "When your payment is confirmed",
-  },
-  {
-    key: "reviewReceived",
-    label: "New reviews",
-    description: "When you receive a review",
-  },
-  {
-    key: "payoutProcessed",
-    label: "Payout processed",
-    description: "When a payout is completed",
-  },
-  {
-    key: "externalPaymentRecorded",
-    label: "Offline payments",
-    description: "When an offline payment is recorded",
-  },
-];
 
 export default function NotificationPreferencesPage() {
   const { user, isReady } = useAuthGuard({ requireOnboarded: true });
 
-  const { data, loading } = useQuery<MyNotificationPreferencesData>(
-    MY_NOTIFICATION_PREFERENCES,
-    { skip: !isReady || !user, fetchPolicy: "network-only" }
-  );
+  const { data } = useQuery<NotificationMatrixData>(NOTIFICATION_MATRIX, {
+    skip: !isReady || !user,
+    fetchPolicy: "cache-and-network",
+  });
+  const matrix = data?.notificationMatrix ?? null;
 
-  // Local edits override the server snapshot until saved or dropped. Deriving
-  // `prefs` from `(override ?? data)` avoids the React 19 cascading-render
-  // anti-pattern of syncing fetched data into state via useEffect.
-  const [overridePrefs, setOverridePrefs] =
-    useState<GqlNotificationPreferences | null>(null);
-  const [quietStart, setQuietStart] = useState("");
-  const [quietEnd, setQuietEnd] = useState("");
+  // Null means "not edited": the inputs show the saved window until the
+  // user types, without copying fetched data into state in an effect.
+  const [quietStartEdit, setQuietStart] = useState<string | null>(null);
+  const [quietEndEdit, setQuietEnd] = useState<string | null>(null);
+  const quietStart = quietStartEdit ?? matrix?.quietHoursStart ?? "";
+  const quietEnd = quietEndEdit ?? matrix?.quietHoursEnd ?? "";
 
-  const [updatePrefs, { loading: savingPrefs }] =
-    useMutation<UpdateNotificationPreferencesData>(
-      UPDATE_NOTIFICATION_PREFERENCES
-    );
   const [updateQuiet, { loading: savingQuiet }] =
-    useMutation<UpdateQuietHoursData>(UPDATE_QUIET_HOURS);
-
-  const prefs = overridePrefs ?? data?.myNotificationPreferences ?? null;
-
-  const handleToggle = (
-    category: CategoryKey,
-    channel: keyof NotificationChannels,
-    value: boolean
-  ) => {
-    if (!prefs) return;
-    setOverridePrefs({
-      ...prefs,
-      [category]: { ...prefs[category], [channel]: value },
+    useMutation<UpdateQuietHoursData>(UPDATE_QUIET_HOURS, {
+      refetchQueries: [{ query: NOTIFICATION_MATRIX }],
     });
-  };
-
-  const handleSavePreferences = async () => {
-    if (!prefs) return;
-
-    const input: Record<string, { push: boolean; sms: boolean }> = {};
-    for (const cat of CATEGORIES) {
-      const channels = prefs[cat.key];
-      input[cat.key] = {
-        push: channels.push,
-        sms: channels.sms,
-      };
-    }
-
-    try {
-      await updatePrefs({ variables: { input } });
-      toast.success("Notification preferences saved");
-    } catch {
-      toast.error("Failed to save preferences");
-    }
-  };
 
   const handleSaveQuietHours = async () => {
     try {
@@ -152,14 +54,18 @@ export default function NotificationPreferencesPage() {
     }
   };
 
+  const available =
+    matrix?.rows[0]?.cells.filter((c) => c.available).map((c) => c.channel) ??
+    [];
+
   if (!isReady || !user) {
     return (
       <AppShell>
         <div className="space-y-6">
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-10 w-72" />
-          <Skeleton className="h-96 w-full rounded-2xl" />
-          <Skeleton className="h-48 w-full rounded-2xl" />
+          <Skeleton className="h-96 w-full rounded-xl" />
+          <Skeleton className="h-48 w-full rounded-xl" />
         </div>
       </AppShell>
     );
@@ -171,115 +77,75 @@ export default function NotificationPreferencesPage() {
         <div>
           <Link
             href="/notifications"
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
+            className="text-muted-foreground hover:text-foreground text-p1 focus-visible:ring-ring focus-visible:ring-offset-background relative inline-flex items-center gap-1.5 rounded-sm transition-colors outline-none after:absolute after:-inset-x-1 after:-inset-y-3 focus-visible:ring-2 focus-visible:ring-offset-2"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden />
+            <ArrowLeft className="size-4" aria-hidden />
             Back to notifications
           </Link>
           <header className="mt-4">
-            <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
               Inbox
             </p>
-            <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+            <h1 className="text-display text-h1 mt-2 leading-tight font-semibold tracking-tight">
               Notification settings
             </h1>
-            <p className="text-muted-foreground mt-2 text-sm sm:text-base">
-              Choose how you want to be notified for each event.
+            <p className="text-muted-foreground text-p3 mt-2">
+              Choose where each kind of message reaches you.
             </p>
           </header>
         </div>
 
-        {/* Channel preferences */}
         <section>
           <header className="mb-4">
-            <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
               Channels
             </p>
-            <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
-              Per-event preferences
+            <h2 className="text-display text-h3 mt-1.5 font-semibold tracking-tight">
+              Messages by app
             </h2>
-            <p className="text-muted-foreground mt-1 text-sm">
-              Toggle push notifications and SMS for each category below.
+            <p className="text-muted-foreground text-p1 mt-1">
+              Changes save as you go. In-app notifications are always on.
             </p>
           </header>
 
           <GlassCard variant="solid" className="p-5 sm:p-6">
-            {loading || !prefs ? (
+            {matrix ? (
+              <PreferenceGrid rows={matrix.rows} />
+            ) : (
               <div className="space-y-4">
-                {Array.from({ length: 4 }).map((_, i) => (
+                {Array.from({ length: 5 }).map((_, i) => (
                   <Skeleton key={i} className="h-12 w-full" />
                 ))}
               </div>
-            ) : (
-              <div className="space-y-5">
-                <div className="border-border/60 text-muted-foreground flex items-center justify-end gap-8 border-b pb-3 text-[10px] font-semibold tracking-[0.16em] uppercase">
-                  <span className="w-12 text-center">Push</span>
-                  <span className="w-12 text-center">SMS</span>
-                </div>
-
-                {CATEGORIES.map((cat) => (
-                  <div
-                    key={cat.key}
-                    className="flex items-center justify-between gap-4"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <Label className="text-display text-sm font-semibold tracking-tight">
-                        {cat.label}
-                      </Label>
-                      <p className="text-muted-foreground mt-0.5 text-xs">
-                        {cat.description}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-8">
-                      <div className="flex w-12 justify-center">
-                        <Switch
-                          checked={prefs[cat.key].push}
-                          onCheckedChange={(v) =>
-                            handleToggle(cat.key, "push", v)
-                          }
-                          aria-label={`Push notifications for ${cat.label}`}
-                        />
-                      </div>
-                      <div className="flex w-12 justify-center">
-                        <Switch
-                          checked={prefs[cat.key].sms}
-                          onCheckedChange={(v) =>
-                            handleToggle(cat.key, "sms", v)
-                          }
-                          aria-label={`SMS notifications for ${cat.label}`}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-
-                <Button
-                  variant="luxe"
-                  size="lg"
-                  onClick={handleSavePreferences}
-                  loading={savingPrefs}
-                  loadingLabel="Saving..."
-                  className="w-full gap-1.5"
-                >
-                  <Check className="h-4 w-4" aria-hidden />
-                  Save preferences
-                </Button>
-              </div>
             )}
+          </GlassCard>
+        </section>
+
+        <section>
+          <header className="mb-4">
+            <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
+              Connected apps
+            </p>
+            <h2 className="text-display text-h3 mt-1.5 font-semibold tracking-tight">
+              Where Nidlo can reach you
+            </h2>
+          </header>
+          <GlassCard variant="solid" className="p-5 sm:p-6">
+            <ConnectedChannels available={available} />
           </GlassCard>
         </section>
 
         {/* Quiet hours */}
         <section>
           <header className="mb-4">
-            <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
               Do not disturb
             </p>
-            <h2 className="text-display mt-1.5 flex items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
-              <Moon className="text-foreground/80 h-5 w-5" aria-hidden />
+            <h2 className="text-display text-h3 mt-1.5 flex items-center gap-2 font-semibold tracking-tight">
+              <Moon className="text-foreground/80 size-5" aria-hidden />
               Quiet hours
             </h2>
-            <p className="text-muted-foreground mt-1 text-sm">
+            <p className="text-muted-foreground text-p1 mt-1">
               Pause push and SMS during specific hours. In-app notifications are
               still saved.
             </p>
@@ -287,47 +153,40 @@ export default function NotificationPreferencesPage() {
 
           <GlassCard variant="solid" className="space-y-4 p-5 sm:p-6">
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="quiet-start" className="text-sm">
-                  Start
-                </Label>
+              <Field htmlFor="quiet-start" label="Start">
                 <Input
                   id="quiet-start"
                   type="time"
                   value={quietStart}
                   onChange={(e) => setQuietStart(e.target.value)}
                   placeholder="22:00"
-                  className="h-11 tabular-nums"
+                  className="tabular-nums"
                 />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="quiet-end" className="text-sm">
-                  End
-                </Label>
+              </Field>
+              <Field htmlFor="quiet-end" label="End">
                 <Input
                   id="quiet-end"
                   type="time"
                   value={quietEnd}
                   onChange={(e) => setQuietEnd(e.target.value)}
                   placeholder="07:00"
-                  className="h-11 tabular-nums"
+                  className="tabular-nums"
                 />
-              </div>
+              </Field>
             </div>
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-p2">
               Leave both empty to disable. Supports overnight windows (e.g.
               22:00 → 07:00).
             </p>
             <div className="flex flex-col gap-2 sm:flex-row-reverse">
               <Button
-                variant="luxe"
                 size="lg"
                 onClick={handleSaveQuietHours}
                 loading={savingQuiet}
                 loadingLabel="Saving..."
                 className="gap-1.5 sm:flex-1"
               >
-                <Check className="h-4 w-4" aria-hidden />
+                <Check className="size-4" aria-hidden />
                 Save quiet hours
               </Button>
               {(quietStart || quietEnd) && (

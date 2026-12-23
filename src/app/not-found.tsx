@@ -18,29 +18,28 @@ export default function NotFound() {
         <div className="bg-copper/15 text-copper-soft ring-copper/30 mx-auto flex size-16 items-center justify-center rounded-2xl ring-1">
           <Compass className="h-7 w-7" aria-hidden />
         </div>
-        <p className="text-copper mt-6 text-[11px] font-semibold tracking-[0.18em] uppercase tabular-nums">
+        <p
+          className="text-display text-copper text-h0 mt-6 leading-none font-semibold tracking-tight tabular-nums"
+          aria-hidden
+        >
           404
         </p>
-        <h1 className="text-display mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+        <h1 className="text-display text-h3 mt-3 font-semibold tracking-tight">
+          <span className="sr-only">404: </span>
           We can&apos;t find that page.
         </h1>
-        <p className="text-muted-foreground mt-3 text-sm">
+        <p className="text-muted-foreground text-p3 mt-3">
           The link may be broken or the page has moved. Pick a path below to get
           back on track.
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <Button asChild variant="luxe" size="lg" className="flex-1 gap-2">
+          <Button asChild size="lg" className="flex-1 gap-2">
             <Link href="/">
               <Home className="h-4 w-4" aria-hidden />
-              Home
+              Go home
             </Link>
           </Button>
-          <Button
-            asChild
-            variant="luxe-outline"
-            size="lg"
-            className="flex-1 gap-2"
-          >
+          <Button asChild variant="outline" size="lg" className="flex-1 gap-2">
             <Link href="/search">
               <Search className="h-4 w-4" aria-hidden />
               Browse designers

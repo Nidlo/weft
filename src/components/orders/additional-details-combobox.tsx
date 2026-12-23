@@ -22,7 +22,13 @@ import type { BlueprintOption } from "@/types/graphql";
 import { useCreateBlueprintOption } from "@/lib/hooks/use-orders";
 import { toast } from "sonner";
 
-interface AdditionalDetailsComboboxProps {
+const REMOVE_TAG =
+  "focus-visible:ring-ring relative -mr-1 ml-0.5 inline-flex size-5 items-center justify-center rounded-full outline-none after:absolute after:-inset-3 focus-visible:ring-2";
+
+interface AdditionalDetailsComboboxProps extends Pick<
+  React.ComponentProps<"button">,
+  "id" | "className" | "aria-invalid" | "aria-describedby" | "aria-required"
+> {
   options: BlueprintOption[];
   selected: string[];
   onChange: (values: string[]) => void;
@@ -39,6 +45,8 @@ export function AdditionalDetailsCombobox({
   options,
   selected,
   onChange,
+  className,
+  ...triggerProps
 }: AdditionalDetailsComboboxProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -104,7 +112,13 @@ export function AdditionalDetailsCombobox({
           <Button
             variant="outline"
             role="combobox"
-            className="text-muted-foreground w-full justify-start font-normal"
+            aria-expanded={open}
+            {...triggerProps}
+            className={cn(
+              "text-p1 h-11 w-full justify-start",
+              selected.length === 0 && "text-muted-foreground",
+              className
+            )}
           >
             {selected.length > 0
               ? `${selected.length} detail${selected.length !== 1 ? "s" : ""} selected`
@@ -170,15 +184,15 @@ export function AdditionalDetailsCombobox({
           {selected.map((v) => {
             const label = mergedOptions.find((o) => o.value === v)?.label ?? v;
             return (
-              <Badge key={v} variant="secondary" className="text-xs">
+              <Badge key={v} variant="neutral" className="overflow-visible">
                 {label}
                 <button
                   type="button"
                   onClick={() => remove(v)}
-                  className="ml-1"
+                  className={REMOVE_TAG}
                   aria-label={`Remove ${label}`}
                 >
-                  <X className="h-3 w-3" />
+                  <X aria-hidden />
                 </button>
               </Badge>
             );

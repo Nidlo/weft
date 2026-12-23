@@ -61,16 +61,19 @@ export function ReviewPromptDialog({
           </>
         ) : (
           <div className="flex flex-col items-center gap-4 py-6 text-center">
-            <div className="bg-status-success-soft flex h-16 w-16 items-center justify-center rounded-full">
-              <CheckCircle2 className="text-status-success h-8 w-8" />
+            <div className="bg-status-success-soft flex size-16 items-center justify-center rounded-full">
+              <CheckCircle2
+                className="text-status-success size-8"
+                aria-hidden
+              />
             </div>
             <div>
-              <h3 className="text-lg font-semibold">Thank you!</h3>
-              <p className="text-muted-foreground mt-1 text-sm">
+              <h3 className="text-display text-h3 font-semibold">Thank you!</h3>
+              <p className="text-muted-foreground text-p1 mt-1">
                 Your review helps other clients find great designers.
               </p>
             </div>
-            <Button onClick={handleClose} className="mt-2">
+            <Button size="lg" onClick={handleClose} className="mt-2">
               Done
             </Button>
           </div>

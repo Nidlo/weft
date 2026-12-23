@@ -18,6 +18,18 @@ vi.mock("next/og", () => ({
   },
 }));
 
+vi.mock("@/lib/og/brand", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/og/brand")>()),
+  loadDisplayFont: async () => [
+    {
+      name: "Maven Pro",
+      data: new ArrayBuffer(8),
+      weight: 700,
+      style: "normal",
+    },
+  ],
+}));
+
 import OgImage, { size, alt, contentType, runtime } from "../opengraph-image";
 
 function flatten(node: unknown): string {
@@ -52,5 +64,12 @@ describe("root opengraph-image", () => {
     // Thread arc + needle shaft path fragments from nidlo-mark.tsx.
     expect(json).toContain("M 4 30 C 8 18, 18 14, 28 22");
     expect(json).toContain("M 40 14 L 44 10 L 42 16 Z");
+  });
+
+  it("sets the wordmark in Maven Pro and passes the font to the renderer", async () => {
+    await OgImage();
+    const options = captured.options as { fonts: Array<{ name: string }> };
+    expect(options.fonts.map((f) => f.name)).toEqual(["Maven Pro"]);
+    expect(JSON.stringify(captured.tree)).toContain('"fontFamily":"Maven Pro"');
   });
 });

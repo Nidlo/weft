@@ -45,18 +45,18 @@ export function MomoPendingScreen({
 
   return (
     <div className="flex flex-col items-center space-y-6 py-8 text-center">
-      <div className="bg-copper/15 text-copper-soft ring-copper/30 flex size-20 items-center justify-center rounded-2xl ring-1">
-        <Phone className="h-9 w-9" aria-hidden />
+      <div className="bg-copper/15 text-copper-soft ring-copper/30 flex size-20 items-center justify-center rounded-xl ring-1">
+        <Phone className="size-9" aria-hidden />
       </div>
 
       <div className="space-y-2">
-        <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+        <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
           Confirm on your phone
         </p>
-        <h2 className="text-display text-2xl font-semibold tracking-tight sm:text-3xl">
+        <h2 className="text-display text-h2 font-semibold tracking-tight">
           Check your phone.
         </h2>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-p3">
           A {methodConfig.shortLabel} prompt has been sent
           {phone ? ` to ${phone}` : ""}. Approve the payment of{" "}
           <strong className="text-foreground">{formatPesewas(amount)}</strong>{" "}
@@ -71,17 +71,17 @@ export function MomoPendingScreen({
       />
 
       <Button
-        variant="luxe-outline"
+        variant="outline"
         size="lg"
         onClick={() => checkNow()}
         disabled={status !== "polling"}
         className="gap-2"
       >
-        <RefreshCw className="h-4 w-4" aria-hidden />
+        <RefreshCw className="size-4" aria-hidden />
         I&apos;ve approved - check now
       </Button>
 
-      <p className="text-muted-foreground text-xs">
+      <p className="text-muted-foreground text-p2">
         This page will update automatically when payment is confirmed.
         {status === "polling" && " Timeout in 5 minutes."}
       </p>

@@ -45,7 +45,7 @@ export function DepositUnpaidDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <AlertTriangle className="text-copper h-5 w-5" aria-hidden />
+            <AlertTriangle className="text-copper size-5" aria-hidden />
             <DialogTitle>Deposit not yet recorded</DialogTitle>
           </div>
           <DialogDescription className="pt-2 leading-relaxed">
@@ -70,7 +70,7 @@ export function DepositUnpaidDialog({
           </Button>
           <Button
             type="button"
-            variant="luxe"
+            variant="default"
             size="lg"
             onClick={onConfirm}
             loading={loading}

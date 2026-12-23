@@ -22,7 +22,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
     <html lang="en">
       <body className="bg-background text-foreground font-sans antialiased">
         <main className="bg-thread-mesh flex min-h-dvh flex-col items-center justify-center px-4 py-16">
-          <div className="border-border/60 bg-card relative w-full max-w-md overflow-hidden rounded-2xl border p-8 text-center shadow-xl sm:p-10">
+          <div className="border-border/60 bg-card relative w-full max-w-md overflow-hidden rounded-lg border p-8 text-center shadow-[var(--shadow-3)] sm:p-10">
             <div
               className="via-copper/40 pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent to-transparent"
               aria-hidden
@@ -44,20 +44,20 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
                 <path d="M12 17h.01" />
               </svg>
             </div>
-            <p className="text-status-error mt-6 text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-status-error text-p2 mt-6 font-semibold tracking-[0.18em] uppercase">
               Critical error
             </p>
-            <h1 className="text-display mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+            <h1 className="text-display text-h2 mt-2 font-semibold tracking-tight">
               Nidlo couldn&apos;t recover.
             </h1>
-            <p className="text-muted-foreground mt-3 text-sm">
+            <p className="text-muted-foreground text-p3 mt-3">
               We hit an unrecoverable error. Reload the page to start fresh -
               your data is safe on the server.
             </p>
             <button
               type="button"
               onClick={reset}
-              className="bg-foreground text-background hover:bg-foreground/90 mt-8 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl px-6 text-sm font-semibold transition-colors"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring focus-visible:ring-offset-background text-p1 mt-8 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg px-6 font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
             >
               Reload
             </button>

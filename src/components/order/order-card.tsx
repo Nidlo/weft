@@ -38,47 +38,36 @@ export function OrderCard({ order, viewAs }: OrderCardProps) {
   return (
     <Link
       href={`/orders/${order.id}`}
-      className="group focus-visible:ring-ring focus-visible:ring-offset-background block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+      className="group focus-visible:ring-ring focus-visible:ring-offset-background block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
     >
       <GlassCard
         variant="solid"
         interactive
         glow="copper"
-        className="flex items-center gap-4 p-4 sm:p-5"
+        className="flex items-center gap-4 rounded-xl p-4 sm:p-5"
       >
         <Avatar className="ring-border size-11 shrink-0 ring-1">
-          <AvatarFallback className="bg-secondary text-sm font-medium">
+          <AvatarFallback className="bg-secondary text-p1 font-medium">
             {otherPartyInitial}
           </AvatarFallback>
         </Avatar>
 
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-display truncate text-sm font-semibold tracking-tight capitalize">
+            <span className="text-display text-p1 truncate font-semibold capitalize">
               {garmentType.replace(/_/g, " ")}
             </span>
-            <span
-              className={cn(
-                "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase",
-                statusConfig.bgColor,
-                statusConfig.color
-              )}
-            >
-              {statusConfig.label}
-            </span>
+            <Badge variant={statusConfig.tone}>{statusConfig.label}</Badge>
             {order.isInternal && (
-              <Badge
-                variant="outline"
-                className="border-border bg-card/60 rounded-full text-[10px] font-medium tracking-wider uppercase"
-              >
+              <Badge variant="neutral" bordered>
                 Internal
               </Badge>
             )}
             <PaymentStatusBadge summary={order.paymentSummary ?? null} />
           </div>
 
-          <p className="text-muted-foreground flex items-center gap-1 truncate text-xs">
-            <User className="h-3 w-3 shrink-0" aria-hidden />
+          <p className="text-muted-foreground text-p2 flex items-center gap-1 truncate">
+            <User className="size-3.5 shrink-0" aria-hidden />
             <span className="truncate">
               <span className="text-muted-foreground/70">
                 {viewAs === "client" ? "Designer" : "Client"}
@@ -90,8 +79,8 @@ export function OrderCard({ order, viewAs }: OrderCardProps) {
             </span>
           </p>
 
-          <div className="flex items-center gap-3 text-xs">
-            <span className="text-foreground font-semibold tabular-nums">
+          <div className="text-p2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-foreground text-p1 font-semibold tabular-nums">
               {formatPesewas(price)}
             </span>
             {order.status === "ready" && (
@@ -100,7 +89,7 @@ export function OrderCard({ order, viewAs }: OrderCardProps) {
                   ·
                 </span>
                 <span className="text-muted-foreground flex items-center gap-1 font-medium">
-                  <Calendar className="h-3 w-3" aria-hidden />
+                  <Calendar className="size-3.5" aria-hidden />
                   Awaiting client confirmation
                 </span>
               </>
@@ -116,16 +105,16 @@ export function OrderCard({ order, viewAs }: OrderCardProps) {
                     getDeadlineColor(order.deadline, order.status)
                   )}
                 >
-                  <Calendar className="h-3 w-3" aria-hidden />
+                  <Calendar className="size-3.5" aria-hidden />
                   {getDaysUntilDeadline(order.deadline, order.status)}
                 </span>
               </>
             )}
             {order.isRush && (
-              <span className="text-copper flex items-center gap-1 font-semibold">
-                <Flame className="h-3 w-3" aria-hidden />
+              <Badge variant="warning">
+                <Flame aria-hidden />
                 Rush
-              </span>
+              </Badge>
             )}
           </div>
         </div>

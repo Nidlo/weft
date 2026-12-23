@@ -55,3 +55,14 @@ export function extractErrorMessage(
   }
   return fallback;
 }
+
+/**
+ * Message for a sign-in failure: the server's own (already user-safe) text
+ * for a GraphQL error, the fallback for anything else, so a network or
+ * runtime error never reaches the screen.
+ */
+export function serverErrorMessage(error: unknown, fallback: string): string {
+  return CombinedGraphQLErrors.is(error)
+    ? extractErrorMessage(error, fallback)
+    : fallback;
+}

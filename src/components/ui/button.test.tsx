@@ -66,10 +66,10 @@ describe("Button", () => {
         </Button>
       );
       const loadingClass = screen.getByRole("button").className;
-      // Size-related classes (h-11, rounded-lg, etc.) must persist so the
+      // Size-related classes (h-13, rounded-lg, etc.) must persist so the
       // loading state doesn't trigger a layout shift in the surrounding row.
-      expect(loadingClass).toContain("h-11");
-      expect(idleClass).toContain("h-11");
+      expect(loadingClass).toContain("h-13");
+      expect(idleClass).toContain("h-13");
     });
   });
 
@@ -79,5 +79,38 @@ describe("Button", () => {
     expect(btn).toBeDisabled();
     expect(btn).not.toHaveAttribute("aria-busy", "true");
     expect(btn).not.toHaveAttribute("data-loading");
+  });
+
+  describe("shape", () => {
+    it("uses the 12px radius by default", () => {
+      render(<Button>Save</Button>);
+      expect(screen.getByRole("button").className).toContain("rounded-lg");
+    });
+
+    it("renders a pill when shape is rounded", () => {
+      render(<Button shape="rounded">Save</Button>);
+      expect(screen.getByRole("button").className).toContain("rounded-full");
+    });
+
+    it("renders square corners when shape is square", () => {
+      render(<Button shape="square">Save</Button>);
+      expect(screen.getByRole("button").className).toContain("rounded-none");
+    });
+
+    it("keeps the shape while loading", () => {
+      render(
+        <Button shape="rounded" loading>
+          Save
+        </Button>
+      );
+      expect(screen.getByRole("button").className).toContain("rounded-full");
+    });
+  });
+
+  it("renders the negative variant for dark surfaces", () => {
+    render(<Button variant="negative">Save</Button>);
+    const btn = screen.getByRole("button");
+    expect(btn).toHaveAttribute("data-variant", "negative");
+    expect(btn.className).toContain("text-background");
   });
 });

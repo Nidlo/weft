@@ -37,6 +37,7 @@ vi.mock("@/lib/hooks/use-earnings", () => ({
 }));
 
 import { SharePaymentLinkButton } from "./share-payment-link-button";
+import { CombinedGraphQLErrors } from "@apollo/client/errors";
 
 beforeEach(() => {
   createPaymentLinkSpy.mockReset();
@@ -162,16 +163,20 @@ describe("<SharePaymentLinkButton />", () => {
       error: undefined,
       refetch: vi.fn(),
     });
-    createPaymentLinkSpy.mockRejectedValue({
-      graphQLErrors: [
-        {
-          message: "Validation failed",
-          extensions: {
-            validation: { fullBalance: ["Nothing outstanding on this order."] },
+    createPaymentLinkSpy.mockRejectedValue(
+      new CombinedGraphQLErrors({
+        errors: [
+          {
+            message: "Validation failed",
+            extensions: {
+              validation: {
+                fullBalance: ["Nothing outstanding on this order."],
+              },
+            },
           },
-        },
-      ],
-    });
+        ],
+      })
+    );
 
     render(<SharePaymentLinkButton orderId="o1" fullBalance />);
 

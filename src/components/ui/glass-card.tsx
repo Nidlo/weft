@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const glassCardVariants = cva(
-  "relative rounded-2xl backdrop-blur-xl backdrop-saturate-150 transition-[transform,box-shadow,border-color] duration-300",
+  "relative rounded-xl backdrop-blur-xl backdrop-saturate-150 transition-[transform,box-shadow,border-color] duration-300",
   {
     variants: {
       variant: {

@@ -1,5 +1,7 @@
 "use client";
 
+import { Pencil } from "lucide-react";
+
 import type { MeasurementMmData } from "@/types/graphql";
 import { usePreferencesStore } from "@/lib/stores/preferences";
 import { formatMeasurement } from "@/lib/utils/measurement";
@@ -70,7 +72,7 @@ interface MeasurementSummaryProps {
   aiBaselineMm?: MeasurementMmData | null;
   compact?: boolean;
   /**
-   * When provided, the ✏️ override badge becomes a clickable button that
+   * When provided, the pencil override badge becomes a clickable button that
    * calls back with the section + field. Page wires this to the reset
    * mutation. Omit on read-only surfaces (blueprint review, order pages).
    */
@@ -124,12 +126,12 @@ export function MeasurementSummary({
         return (
           <div key={section}>
             <h4
-              className={`font-medium ${compact ? "text-muted-foreground text-xs" : "mb-2 text-sm"}`}
+              className={`font-medium ${compact ? "text-p2 text-muted-foreground" : "text-p1 mb-2"}`}
             >
               {SECTION_LABELS[section]}
             </h4>
             <div
-              className={`grid gap-x-4 gap-y-1 ${compact ? "grid-cols-2 text-xs" : "grid-cols-2 text-sm sm:grid-cols-3"}`}
+              className={`grid gap-x-4 gap-y-1 ${compact ? "text-p2 grid-cols-2" : "text-p1 grid-cols-2 sm:grid-cols-3"}`}
             >
               {Object.entries(fields).map(([field, label]) => {
                 const value = readField(dataMm, section, field);
@@ -176,9 +178,9 @@ export function MeasurementSummary({
                                 ? `AI baseline: ${formatMeasurement(baseline, "mm", displayUnit)} (click to reset)`
                                 : "Click to reset to AI baseline"
                             }
-                            className="text-copper hover:text-foreground cursor-pointer text-[10px] leading-none"
+                            className="text-copper hover:text-foreground focus-visible:ring-ring relative inline-flex size-6 cursor-pointer items-center justify-center rounded-md outline-none after:absolute after:-inset-2.5 focus-visible:ring-2"
                           >
-                            ✏
+                            <Pencil className="size-3" aria-hidden />
                           </button>
                         ) : (
                           <span
@@ -192,9 +194,10 @@ export function MeasurementSummary({
                                 ? `AI baseline: ${formatMeasurement(baseline, "mm", displayUnit)}`
                                 : "Manually corrected"
                             }
-                            className="text-copper text-[10px] leading-none"
+                            role="img"
+                            className="text-copper inline-flex"
                           >
-                            ✏
+                            <Pencil className="size-3" aria-hidden />
                           </span>
                         ))}
                     </span>

@@ -130,7 +130,7 @@ export function PendingReviewsDialog() {
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+          <DialogTitle className="text-display text-h3 flex items-center gap-2">
             <Star className="fill-copper text-copper h-4 w-4" aria-hidden />
             Share your review
           </DialogTitle>
@@ -141,7 +141,7 @@ export function PendingReviewsDialog() {
           </DialogDescription>
         </DialogHeader>
 
-        <ul className="divide-border/60 border-border/60 divide-y rounded-2xl border">
+        <ul className="divide-border/60 border-border/60 divide-y rounded-xl border">
           {orders.map((order) => {
             const designerName =
               order.designer?.designerProfile?.displayName ||
@@ -154,8 +154,8 @@ export function PendingReviewsDialog() {
                   aria-hidden
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{designerName}</p>
-                  <p className="text-muted-foreground text-xs">
+                  <p className="text-p1 truncate font-medium">{designerName}</p>
+                  <p className="text-muted-foreground text-p2">
                     Delivered order
                   </p>
                 </div>

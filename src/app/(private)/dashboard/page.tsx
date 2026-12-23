@@ -20,6 +20,7 @@ import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
 import { AppShell } from "@/components/layout/app-shell";
 import { DashboardSkeleton } from "./dashboard-skeleton";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { ThreadDivider } from "@/components/ui/thread-divider";
 import { Compass, Sparkles } from "lucide-react";
@@ -84,6 +85,9 @@ const CLIENT_STEPS = [
 ];
 
 function ClientDashboard({ firstName }: { firstName: string | null }) {
+  const { orders, loading, error } = useOrders(undefined, 1);
+  const isNewClient = !loading && !error && orders.length === 0;
+
   return (
     <div className="space-y-12">
       <Greeting
@@ -120,17 +124,17 @@ function ClientDashboard({ firstName }: { firstName: string | null }) {
                 className="flex flex-col gap-3 p-5"
               >
                 <div className="flex items-center justify-between">
-                  <span className="bg-secondary text-foreground flex size-10 items-center justify-center rounded-xl">
-                    <Icon className="h-4.5 w-4.5" aria-hidden />
+                  <span className="bg-secondary text-foreground flex size-10 items-center justify-center rounded-lg">
+                    <Icon className="size-4.5" aria-hidden />
                   </span>
-                  <span className="text-display text-muted-foreground/70 text-2xl font-semibold tabular-nums">
+                  <span className="text-display text-muted-foreground text-h3 font-semibold tabular-nums">
                     {String(i + 1).padStart(2, "0")}
                   </span>
                 </div>
-                <h3 className="text-display text-lg font-semibold tracking-tight">
+                <h3 className="text-display text-h4 font-semibold">
                   {step.title}
                 </h3>
-                <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+                <p className="text-muted-foreground text-p1 leading-relaxed text-pretty">
                   {step.body}
                 </p>
               </GlassCard>
@@ -138,6 +142,26 @@ function ClientDashboard({ firstName }: { firstName: string | null }) {
           })}
         </div>
       </section>
+
+      {isNewClient && (
+        <GlassCard
+          variant="solid"
+          className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div>
+            <h2 className="text-display text-h3 font-semibold">
+              Start your first commission.
+            </h2>
+            <p className="text-muted-foreground text-p1 mt-1">
+              Pick a designer, share your idea and measurements, and follow it
+              to delivery.
+            </p>
+          </div>
+          <Button asChild size="lg" className="shrink-0">
+            <Link href="/search">Start a commission</Link>
+          </Button>
+        </GlassCard>
+      )}
     </div>
   );
 }
@@ -194,10 +218,7 @@ function DesignerDashboard({ user }: { user: AuthUser }) {
           value={`${activeOrders.length}`}
           accent={
             pendingOrders.length > 0 ? (
-              <Badge
-                variant="outline"
-                className="border-copper/40 bg-copper/10 text-copper-soft rounded-full text-[10px] font-semibold tracking-wider uppercase"
-              >
+              <Badge variant="warning" className="text-p2 font-semibold">
                 {pendingOrders.length} pending
               </Badge>
             ) : null
@@ -210,14 +231,14 @@ function DesignerDashboard({ user }: { user: AuthUser }) {
           href={reviewsHref}
           accent={
             totalReviews > 0 ? (
-              <span className="text-muted-foreground text-[11px] tracking-[0.16em] uppercase">
+              <span className="text-muted-foreground text-p2 tracking-[0.12em] uppercase">
                 <span className="text-foreground font-semibold tabular-nums">
                   {totalReviews}
                 </span>{" "}
                 review{totalReviews !== 1 ? "s" : ""}
               </span>
             ) : (
-              <span className="text-muted-foreground text-[11px] tracking-[0.16em] uppercase">
+              <span className="text-muted-foreground text-p2 tracking-[0.12em] uppercase">
                 No reviews yet
               </span>
             )
@@ -228,7 +249,7 @@ function DesignerDashboard({ user }: { user: AuthUser }) {
           label="Profile views"
           value={`${viewsTotal}`}
           accent={
-            <span className="text-muted-foreground text-[11px] tracking-[0.16em] uppercase">
+            <span className="text-muted-foreground text-p2 tracking-[0.12em] uppercase">
               <span className="text-foreground font-semibold tabular-nums">
                 {viewsThisWeek}
               </span>{" "}
@@ -253,20 +274,20 @@ function DesignerDashboard({ user }: { user: AuthUser }) {
           <SectionHeader
             eyebrow="Reach"
             title="Share your profile."
-            action={<Share2 className="text-copper h-4 w-4" aria-hidden />}
+            action={<Share2 className="text-copper size-4" aria-hidden />}
           />
           <GlassCard variant="solid" className="space-y-4 p-6">
-            <div className="border-border bg-background/60 flex items-center gap-2 rounded-xl border px-3 py-2.5">
+            <div className="border-border bg-background/60 flex items-center gap-2 rounded-lg border px-3 py-2.5">
               <Eye
-                className="text-muted-foreground h-4 w-4 shrink-0"
+                className="text-muted-foreground size-4 shrink-0"
                 aria-hidden
               />
-              <span className="text-foreground/80 truncate font-mono text-sm">
+              <span className="text-foreground/80 text-p1 truncate font-mono">
                 {profileUrl.replace(/^https?:\/\//, "")}
               </span>
             </div>
             {viewsThisWeek > 0 && (
-              <p className="text-muted-foreground text-sm">
+              <p className="text-muted-foreground text-p1">
                 Viewed{" "}
                 <span className="text-foreground font-semibold tabular-nums">
                   {viewsThisWeek}
@@ -278,7 +299,7 @@ function DesignerDashboard({ user }: { user: AuthUser }) {
               url={profileUrl}
               title={user.fullName ?? "My Profile"}
             />
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-p2">
               Share your profile to attract more clients.
             </p>
           </GlassCard>
@@ -294,10 +315,10 @@ function DesignerDashboard({ user }: { user: AuthUser }) {
             action={
               <Link
                 href="/orders"
-                className="text-foreground/80 hover:text-foreground inline-flex items-center gap-1 text-sm font-medium transition-colors"
+                className="text-foreground/80 hover:text-foreground text-p1 focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 items-center gap-1 rounded-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
               >
                 View all
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                <ArrowRight className="size-3.5" aria-hidden />
               </Link>
             }
           />
@@ -386,7 +407,7 @@ function ProfileCompletenessSection({ user }: { user: AuthUser }) {
     <section>
       <SectionHeader eyebrow="Reputation" title="Complete your profile." />
       <GlassCard variant="solid" className="p-6">
-        <p className="text-muted-foreground text-sm leading-relaxed">
+        <p className="text-muted-foreground text-p1 leading-relaxed">
           A few quick things will help clients find and trust you.
         </p>
         <div
@@ -398,7 +419,7 @@ function ProfileCompletenessSection({ user }: { user: AuthUser }) {
             style={{ width: `${Math.min(100, Math.max(0, score))}%` }}
           />
         </div>
-        <p className="text-muted-foreground mt-2 text-[11px] font-semibold tracking-[0.16em] uppercase">
+        <p className="text-muted-foreground text-p2 mt-2 font-semibold tracking-[0.12em] uppercase">
           <span className="text-foreground tabular-nums">{score}</span>
           {" / 100 complete"}
         </p>
@@ -409,13 +430,13 @@ function ProfileCompletenessSection({ user }: { user: AuthUser }) {
               <li key={item.key}>
                 <Link
                   href={item.href}
-                  className="group hover:bg-card focus-visible:bg-card flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition-colors duration-200 focus-visible:outline-none"
+                  className="group hover:bg-card focus-visible:ring-ring focus-visible:ring-offset-background flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2.5 transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                 >
-                  <span className="text-foreground text-sm font-medium">
+                  <span className="text-foreground text-p1 font-medium">
                     {item.label}
                   </span>
                   <ArrowRight
-                    className="text-muted-foreground group-hover:text-copper h-3.5 w-3.5 shrink-0 transition-all group-hover:translate-x-0.5"
+                    className="text-muted-foreground group-hover:text-copper size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
                     aria-hidden
                   />
                 </Link>
@@ -437,13 +458,11 @@ interface GreetingProps {
 function Greeting({ eyebrow, title, subtitle }: GreetingProps) {
   return (
     <header data-tour-id="dashboard.greeting">
-      <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+      <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
         {eyebrow}
       </p>
-      <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
-        {title}
-      </h1>
-      <p className="text-muted-foreground mt-2 max-w-2xl text-sm text-pretty sm:text-base">
+      <h1 className="text-display text-h1 mt-2 text-balance">{title}</h1>
+      <p className="text-muted-foreground text-p1 sm:text-p3 mt-2 max-w-2xl text-pretty">
         {subtitle}
       </p>
     </header>
@@ -460,12 +479,10 @@ function SectionHeader({ eyebrow, title, action }: SectionHeaderProps) {
   return (
     <header className="mb-5 flex items-end justify-between gap-3">
       <div>
-        <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+        <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
           {eyebrow}
         </p>
-        <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
-          {title}
-        </h2>
+        <h2 className="text-display text-h3 mt-1.5">{title}</h2>
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </header>
@@ -477,7 +494,7 @@ function QuickActionCard({ action }: { action: QuickAction }) {
   return (
     <Link
       href={action.href}
-      className="group focus-visible:ring-ring focus-visible:ring-offset-background block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+      className="group focus-visible:ring-ring focus-visible:ring-offset-background block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
     >
       <GlassCard
         variant="solid"
@@ -487,22 +504,20 @@ function QuickActionCard({ action }: { action: QuickAction }) {
       >
         <span
           className={cn(
-            "bg-secondary text-foreground flex size-11 shrink-0 items-center justify-center rounded-xl",
-            "group-hover:bg-foreground group-hover:text-background transition-all duration-200"
+            "bg-secondary text-foreground flex size-11 shrink-0 items-center justify-center rounded-lg",
+            "group-hover:bg-foreground group-hover:text-background transition-colors duration-200"
           )}
         >
-          <Icon className="h-5 w-5" aria-hidden />
+          <Icon className="size-5" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="text-display text-base font-semibold tracking-tight">
-            {action.title}
-          </h3>
-          <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
+          <h3 className="text-display text-h4 font-semibold">{action.title}</h3>
+          <p className="text-muted-foreground text-p1 mt-1 leading-relaxed">
             {action.description}
           </p>
         </div>
         <ArrowRight
-          className="text-muted-foreground group-hover:text-copper mt-1 h-4 w-4 shrink-0 transition-all duration-200 group-hover:translate-x-0.5"
+          className="text-muted-foreground group-hover:text-copper mt-1 size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
           aria-hidden
         />
       </GlassCard>
@@ -538,15 +553,13 @@ function DesignerStat({
       className="p-5 sm:p-6"
     >
       <div className="flex items-center gap-2">
-        <Icon className="text-copper h-4 w-4" aria-hidden />
-        <span className="text-muted-foreground text-[11px] font-semibold tracking-[0.16em] uppercase">
+        <Icon className="text-copper size-4" aria-hidden />
+        <span className="text-muted-foreground text-p2 font-semibold tracking-[0.12em] uppercase">
           {label}
         </span>
       </div>
-      <p className="text-display mt-3 text-3xl font-semibold tabular-nums sm:text-4xl">
-        {value}
-      </p>
-      {accent && <div className="mt-2">{accent}</div>}
+      <p className="text-h0 mt-3 tabular-nums">{value}</p>
+      <div className="mt-2 min-h-6">{accent}</div>
     </GlassCard>
   );
 
@@ -555,7 +568,7 @@ function DesignerStat({
   return (
     <Link
       href={href}
-      className="focus-visible:ring-ring focus-visible:ring-offset-background block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+      className="focus-visible:ring-ring focus-visible:ring-offset-background block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
       aria-label={`${label}, ${value}. View all reviews`}
     >
       {card}

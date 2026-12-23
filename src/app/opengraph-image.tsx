@@ -1,23 +1,20 @@
 import { ImageResponse } from "next/og";
+import { OG_COLORS, loadDisplayFont } from "@/lib/og/brand";
 
 export const runtime = "edge";
 export const alt = "Nidlo. Where every stitch begins";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-// Brand tokens, kept in sync with globals.css (--background, --foreground,
-// --copper) and with the mark in public/icons/icon-192x192.svg.
-const BONE = "#fbf7f0";
-const INK = "#1a1612";
-const COPPER = "#d68a4f";
-const MUTED = "#8a7f6b";
+const { bone: BONE, ink: INK, copper: COPPER, muted: MUTED } = OG_COLORS;
 
 /**
  * Root share card. Bone surface, the needle+thread mark on a dark tile,
  * wordmark and tagline. Path data mirrors NidloMark / icon-192x192.svg so
- * the OG card, favicon, and in-app mark stay visually identical (Q-11).
+ * the OG card, favicon, and in-app mark stay visually identical.
  */
 export default async function OgImage() {
+  const fonts = await loadDisplayFont();
   return new ImageResponse(
     <div
       style={{
@@ -91,6 +88,7 @@ export default async function OgImage() {
             letterSpacing: 6,
             textTransform: "uppercase",
             color: COPPER,
+            fontFamily: "Maven Pro",
             display: "flex",
           }}
         >
@@ -100,6 +98,7 @@ export default async function OgImage() {
           style={{
             fontSize: 168,
             fontWeight: 700,
+            fontFamily: "Maven Pro",
             lineHeight: 1,
             letterSpacing: -4,
             marginTop: 18,
@@ -123,6 +122,6 @@ export default async function OgImage() {
         </div>
       </div>
     </div>,
-    { ...size }
+    { ...size, fonts }
   );
 }

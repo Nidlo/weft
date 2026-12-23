@@ -4,10 +4,9 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Bell,
-  ChevronRight,
   Info,
-  Lock,
   ShieldCheck,
+  Smartphone,
   Trash2,
   type LucideIcon,
 } from "lucide-react";
@@ -15,6 +14,7 @@ import {
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
 import { AppShell } from "@/components/layout/app-shell";
 import { GlassCard } from "@/components/ui/glass-card";
+import { MenuItem } from "@/components/ui/menu-item";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   usePreferencesStore,
@@ -38,6 +38,12 @@ const TILES: Tile[] = [
     description: "Email, SMS, and push preferences",
   },
   {
+    href: "/settings/messaging",
+    icon: Smartphone,
+    label: "Phone & messaging apps",
+    description: "Verify your phone, connect Telegram or WhatsApp",
+  },
+  {
     href: "/settings/privacy",
     icon: ShieldCheck,
     label: "Privacy",
@@ -48,20 +54,6 @@ const TILES: Tile[] = [
     icon: Info,
     label: "About Nidlo",
     description: "What we're building and why",
-  },
-];
-
-interface ComingSoonTile {
-  icon: LucideIcon;
-  label: string;
-  description: string;
-}
-
-const COMING_SOON: ComingSoonTile[] = [
-  {
-    icon: Lock,
-    label: "Change phone number",
-    description: "Re-verify with a new phone via OTP",
   },
 ];
 
@@ -89,19 +81,19 @@ export default function SettingsPage() {
         <div>
           <Link
             href="/profile"
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background text-p1 inline-flex items-center gap-1.5 rounded-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
             Back to profile
           </Link>
           <header className="mt-4">
-            <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
               Account
             </p>
-            <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+            <h1 className="text-display text-h1 mt-2 leading-tight font-semibold tracking-tight">
               Settings
             </h1>
-            <p className="text-muted-foreground mt-2 text-sm sm:text-base">
+            <p className="text-muted-foreground text-p3 mt-2">
               Manage your preferences, privacy, and account access.
             </p>
           </header>
@@ -112,74 +104,33 @@ export default function SettingsPage() {
         <ImageQualitySection />
 
         {/* Available tiles */}
-        <GlassCard variant="solid" className="divide-border/60 divide-y p-2">
+        <GlassCard variant="solid" className="space-y-1 p-2">
           {tiles.map((tile) => (
-            <SettingsTile key={`${tile.href}-${tile.label}`} tile={tile} />
+            <MenuItem
+              key={`${tile.href}-${tile.label}`}
+              href={tile.href}
+              icon={tile.icon}
+              label={tile.label}
+              description={tile.description}
+              chevron
+            />
           ))}
         </GlassCard>
 
-        {/* Coming soon */}
-        <section>
-          <p className="text-muted-foreground mb-3 text-[11px] font-semibold tracking-[0.18em] uppercase">
-            Coming soon
-          </p>
-          <GlassCard
-            variant="solid"
-            className="divide-border/60 divide-y p-2 opacity-70"
-          >
-            {COMING_SOON.map((tile) => {
-              const Icon = tile.icon;
-              return (
-                <div
-                  key={tile.label}
-                  className="flex items-center gap-3 px-3 py-3"
-                >
-                  <span className="bg-muted text-muted-foreground ring-border flex size-10 shrink-0 items-center justify-center rounded-xl ring-1">
-                    <Icon className="h-4 w-4" aria-hidden />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-display flex items-center gap-2 text-sm font-semibold tracking-tight">
-                      {tile.label}
-                      <span className="border-copper/40 bg-copper/10 text-copper-soft rounded-full border px-1.5 py-0 text-[9px] font-semibold tracking-wider uppercase">
-                        Soon
-                      </span>
-                    </p>
-                    <p className="text-muted-foreground truncate text-xs">
-                      {tile.description}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </GlassCard>
-        </section>
-
         {/* Danger zone */}
         <section>
-          <p className="text-status-error mb-3 text-[11px] font-semibold tracking-[0.18em] uppercase">
+          <p className="text-status-error text-p2 mb-3 font-semibold tracking-[0.18em] uppercase">
             Danger zone
           </p>
           <GlassCard variant="solid" className="border-status-error/20 p-2">
-            <Link
+            <MenuItem
               href="/settings/delete-account"
-              className="group hover:bg-status-error-soft focus-visible:bg-status-error-soft flex items-center gap-3 rounded-xl px-3 py-3 transition-colors duration-200 focus-visible:outline-none"
-            >
-              <span className="bg-status-error-soft text-status-error-fg ring-status-error/30 flex size-10 shrink-0 items-center justify-center rounded-xl ring-1">
-                <Trash2 className="h-4 w-4" aria-hidden />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-display text-sm font-semibold tracking-tight">
-                  Delete account
-                </p>
-                <p className="text-muted-foreground truncate text-xs">
-                  Deactivate now with a 30-day restore window
-                </p>
-              </div>
-              <ChevronRight
-                className="text-muted-foreground group-hover:text-status-error h-4 w-4 shrink-0 transition-all group-hover:translate-x-0.5"
-                aria-hidden
-              />
-            </Link>
+              icon={Trash2}
+              label="Delete account"
+              description="Deactivate now with a 30-day restore window"
+              chevron
+              className="text-status-error-fg hover:bg-status-error-soft hover:text-status-error-fg focus-visible:border-status-error focus-visible:ring-status-error"
+            />
           </GlassCard>
         </section>
       </div>
@@ -217,13 +168,13 @@ function ImageQualitySection() {
     <section aria-labelledby="image-quality-heading">
       <p
         id="image-quality-heading"
-        className="text-muted-foreground mb-3 text-[11px] font-semibold tracking-[0.18em] uppercase"
+        className="text-muted-foreground text-p2 mb-3 font-semibold tracking-[0.18em] uppercase"
       >
         Image quality
       </p>
       <GlassCard
         variant="solid"
-        className="divide-border/60 divide-y p-2"
+        className="space-y-1 p-2"
         role="radiogroup"
         aria-label="Image quality"
       >
@@ -235,63 +186,46 @@ function ImageQualitySection() {
               type="button"
               role="radio"
               aria-checked={active ? "true" : "false"}
+              data-active={active || undefined}
               onClick={() => setQuality(option.value)}
               className={cn(
-                "group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors duration-200 focus-visible:outline-none",
-                active ? "bg-copper/10" : "hover:bg-card focus-visible:bg-card"
+                "group bg-card text-p1 text-foreground/80 hover:text-foreground focus-visible:border-primary focus-visible:ring-ring focus-visible:ring-offset-background flex min-h-11 w-full items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 text-left transition-[box-shadow,border-color,background-color,color] duration-200 outline-none hover:shadow-[var(--shadow-1)] focus-visible:ring-2 focus-visible:ring-offset-2 active:shadow-[var(--shadow-2)]",
+                active &&
+                  "border-primary bg-primary text-primary-foreground hover:text-primary-foreground"
               )}
             >
               <span
                 className={cn(
                   "flex size-4 shrink-0 items-center justify-center rounded-full ring-1 transition-colors",
                   active
-                    ? "bg-copper ring-copper"
+                    ? "bg-primary-foreground ring-primary-foreground"
                     : "ring-border bg-transparent"
                 )}
                 aria-hidden
               >
                 {active && (
-                  <span className="bg-background size-1.5 rounded-full" />
+                  <span className="bg-primary size-1.5 rounded-full" />
                 )}
               </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-display text-sm font-semibold tracking-tight">
+              <span className="min-w-0 flex-1">
+                <span className="text-display block font-semibold tracking-tight">
                   {option.label}
-                </p>
-                <p className="text-muted-foreground truncate text-xs">
+                </span>
+                <span
+                  className={cn(
+                    "text-p2 block truncate",
+                    active
+                      ? "text-primary-foreground/80"
+                      : "text-muted-foreground"
+                  )}
+                >
                   {option.description}
-                </p>
-              </div>
+                </span>
+              </span>
             </button>
           );
         })}
       </GlassCard>
     </section>
-  );
-}
-
-function SettingsTile({ tile }: { tile: Tile }) {
-  const Icon = tile.icon;
-  return (
-    <Link
-      href={tile.href}
-      className="group hover:bg-card focus-visible:bg-card flex items-center gap-3 rounded-xl px-3 py-3 transition-colors duration-200 focus-visible:outline-none"
-    >
-      <span className="bg-secondary text-foreground ring-border group-hover:bg-foreground group-hover:text-background flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 transition-colors">
-        <Icon className="h-4 w-4" aria-hidden />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-display text-sm font-semibold tracking-tight">
-          {tile.label}
-        </p>
-        <p className="text-muted-foreground truncate text-xs">
-          {tile.description}
-        </p>
-      </div>
-      <ChevronRight
-        className="text-muted-foreground group-hover:text-copper h-4 w-4 shrink-0 transition-all group-hover:translate-x-0.5"
-        aria-hidden
-      />
-    </Link>
   );
 }

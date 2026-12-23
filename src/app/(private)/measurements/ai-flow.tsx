@@ -11,14 +11,16 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useAiPhotoConsent } from "@/lib/hooks/use-ai-photo-consent";
 import { EXTRACT_AI_MEASUREMENTS } from "@/lib/graphql/mutations/ai-measurement";
 import { ME_QUERY } from "@/lib/graphql/queries/auth";
 import { useAuthStore } from "@/lib/stores/auth";
 import { useScanJob } from "@/lib/hooks/use-scan-job";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Field } from "@/components/ui/field";
+import { HeightField } from "@/components/measurements/height-field";
 import { GlassCard } from "@/components/ui/glass-card";
 import { StitchLoader } from "@/components/ui/stitch-loader";
 import { PoseIllustration } from "@/components/measurements/pose-illustration";
@@ -48,9 +50,8 @@ interface AiFlowProps {
     unit: string,
     data: MeasurementData,
     landmarks: Landmarks | null,
-    photoUrl: string | null,
-    photoPublicId: string | null,
-    photoDisk: string | null
+    /** The completed scan whose stored photo the saved measurement uses. */
+    scanJobId: string | null
   ) => Promise<void>;
   saving?: boolean;
   onCancel?: () => void;
@@ -151,13 +152,11 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
   );
   const [extractedLandmarks, setExtractedLandmarks] =
     useState<Landmarks | null>(null);
-  // S2.5c - disk-aware photo references captured from extractAiMeasurements
-  // so the saved overlay can re-render on revisit. The triplet
-  // (url / public_id / disk) is what the backend resolver needs to
-  // build the right URL at read time. Pass through verbatim on save.
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const [photoPublicId, setPhotoPublicId] = useState<string | null>(null);
-  const [photoDisk, setPhotoDisk] = useState<string | null>(null);
+  // Where the scan photo is stored stays on the server: saving sends the
+  // completed scan's id and the server attaches its photo.
+  const [completedScanJobId, setCompletedScanJobId] = useState<string | null>(
+    null
+  );
   // FS-NIDLO-VALID-03 - Structured signals from the AI run. When
   // non-empty (e.g. ["validators_disagree"]) we render a "Manual
   // review recommended" notice on the review step so designers /
@@ -248,9 +247,7 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
       // bigger" bug.)
       setExtractedData(job.result.data ?? null);
       setExtractedLandmarks(job.result.landmarks ?? null);
-      setPhotoUrl(job.result.photoUrl ?? null);
-      setPhotoPublicId(job.result.photoPublicId ?? null);
-      setPhotoDisk(job.result.photoDisk ?? null);
+      setCompletedScanJobId(job.id);
       setDegradedModes(job.result.degradedModes ?? []);
       setAiStep("review");
       setScanJobId(null);
@@ -265,6 +262,7 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
   });
 
   const cancelledRef = useRef(false);
+  const { askConsent, consentDialog } = useAiPhotoConsent();
 
   const handleCancelProcessing = () => {
     cancelledRef.current = true;
@@ -300,12 +298,24 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
       }
     }
 
+    // Ask before every scan. "No thanks" still scans, on Nidlo's own
+    // measurer; closing the prompt cancels.
+    const consentId = await askConsent();
+    if (consentId === undefined) return;
+    if (consentId === null && useEstimatedHeight) {
+      toast.error(
+        "Estimating your height from the photo needs the AI check. Enter your height, or allow the AI check."
+      );
+      return;
+    }
+
     cancelledRef.current = false;
     setAiStep("processing");
 
     try {
       const variables: Record<string, unknown> = { frontImage };
       if (sideImage) variables.sideImage = sideImage;
+      if (consentId) variables.consentId = consentId;
       // Sprint 35 - when the user picks "estimate from photo" we do NOT
       // send heightCm; the server skips the stored fallback and Claude
       // estimates from the photo's contextual cues.
@@ -359,14 +369,14 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
     return (
       <div className="space-y-6">
         <header>
-          <p className="text-copper inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.18em] uppercase">
-            <Sparkles className="text-copper h-3 w-3" aria-hidden />
+          <p className="text-copper text-p2 inline-flex items-center gap-1.5 font-semibold tracking-[0.18em] uppercase">
+            <Sparkles className="text-copper size-3" aria-hidden />
             Fitscan AI
           </p>
-          <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+          <h1 className="text-display text-h1 mt-2 leading-tight font-semibold tracking-tight">
             Measure with a photo.
           </h1>
-          <p className="text-muted-foreground mt-2 text-sm">
+          <p className="text-muted-foreground text-p3 mt-2">
             Snap two photos, get measurements in seconds. For best accuracy,
             follow these guidelines.
           </p>
@@ -376,8 +386,8 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
             expected stance before clicking Continue. Pose accuracy is the
             biggest accuracy lever after height + lighting. */}
         <GlassCard variant="ghost" className="space-y-4 p-5 sm:p-6">
-          <div className="text-copper flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] uppercase">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden />
+          <div className="text-copper text-p2 flex items-center gap-2 font-semibold tracking-[0.16em] uppercase">
+            <Sparkles className="size-3.5" aria-hidden />
             How to stand
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -387,14 +397,14 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
         </GlassCard>
 
         <GlassCard variant="solid" className="space-y-4 p-5 sm:p-6">
-          <div className="text-copper flex items-center gap-2 text-[11px] font-semibold tracking-[0.16em] uppercase">
-            <Lightbulb className="h-3.5 w-3.5" aria-hidden />
+          <div className="text-copper text-p2 flex items-center gap-2 font-semibold tracking-[0.16em] uppercase">
+            <Lightbulb className="size-3.5" aria-hidden />
             Photo guidelines
           </div>
           <ol className="space-y-3">
             {TIPS.map((tip, i) => (
-              <li key={i} className="flex items-start gap-3 text-sm">
-                <span className="text-display bg-secondary text-foreground/80 mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums">
+              <li key={i} className="text-p1 flex items-start gap-3">
+                <span className="text-display bg-secondary text-foreground/80 text-p2 mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full font-semibold tabular-nums">
                   {i + 1}
                 </span>
                 <span className="text-foreground/85 leading-relaxed">
@@ -407,18 +417,17 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
 
         <div className="flex flex-col gap-2 sm:flex-row-reverse">
           <Button
-            variant="luxe"
-            size="xl"
+            size="lg"
             className="gap-1.5 sm:flex-1"
             onClick={() => setAiStep("upload")}
           >
             Continue
-            <ArrowRight className="h-4 w-4" aria-hidden />
+            <ArrowRight className="size-4" aria-hidden />
           </Button>
           {onCancel && (
             <Button
               variant="ghost"
-              size="xl"
+              size="lg"
               className="text-muted-foreground"
               onClick={onCancel}
             >
@@ -433,15 +442,16 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
   if (aiStep === "upload") {
     return (
       <div className="space-y-6">
+        {consentDialog}
         <header>
-          <p className="text-copper inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.18em] uppercase">
-            <Sparkles className="text-copper h-3 w-3" aria-hidden />
+          <p className="text-copper text-p2 inline-flex items-center gap-1.5 font-semibold tracking-[0.18em] uppercase">
+            <Sparkles className="text-copper size-3" aria-hidden />
             Fitscan AI · Step 2
           </p>
-          <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+          <h1 className="text-display text-h1 mt-2 leading-tight font-semibold tracking-tight">
             Upload your photos.
           </h1>
-          <p className="text-muted-foreground mt-2 text-sm">
+          <p className="text-muted-foreground text-p3 mt-2">
             A front photo is required. A side photo improves accuracy.
           </p>
         </header>
@@ -475,8 +485,8 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
               proportions). Skips the manual input AND the stored fallback. */}
           <div className="border-border bg-muted/30 flex items-center justify-between gap-3 rounded-xl border p-3">
             <div>
-              <p className="text-sm font-medium">Estimate height from photo</p>
-              <p className="text-muted-foreground text-xs">
+              <p className="text-p1 font-medium">Estimate height from photo</p>
+              <p className="text-muted-foreground text-p2">
                 Skip typing your height - let the AI figure it out from visible
                 cues (door, furniture, body proportions).
               </p>
@@ -485,6 +495,7 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
               checked={useEstimatedHeight}
               onCheckedChange={setUseEstimatedHeight}
               aria-label="Estimate height from photo"
+              className="relative shrink-0 after:absolute after:-inset-2.5"
             />
           </div>
 
@@ -495,74 +506,41 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
                 : "space-y-2"
             }
           >
-            <div className="flex items-center justify-between gap-3">
-              <Label htmlFor="height" className="text-sm">
-                Your height{" "}
-                <span className="text-muted-foreground">(optional)</span>
-                {heightIsFromSaved && !useEstimatedHeight && (
-                  <span className="bg-copper/15 text-copper ml-2 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase">
-                    Saved · tap to update
-                  </span>
-                )}
-              </Label>
-              <div
-                role="group"
-                aria-label="Height unit"
-                className="border-border bg-muted/40 inline-flex overflow-hidden rounded-md border text-xs"
-              >
-                {(["cm", "inches"] as const).map((u) => {
-                  const active = heightInputUnit === u;
-                  return (
-                    <button
-                      key={u}
-                      type="button"
-                      aria-pressed={active ? "true" : "false"}
-                      onClick={() => handleHeightUnitChange(u)}
-                      className={
-                        "px-2.5 py-1 font-medium tracking-wide uppercase transition-colors " +
-                        (active
-                          ? "bg-foreground text-background"
-                          : "text-muted-foreground hover:text-foreground")
-                      }
-                    >
-                      {u === "cm" ? "cm" : "in"}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <Input
+            <HeightField
               id="height"
-              type="number"
-              step={heightInputUnit === "inches" ? "0.25" : "0.1"}
-              min={heightInputUnit === "inches" ? "39" : "100"}
-              max={heightInputUnit === "inches" ? "98" : "250"}
-              placeholder={
-                heightInputUnit === "inches" ? "e.g. 67" : "e.g. 170"
-              }
               value={heightInput}
-              onChange={(e) => {
-                setHeightInput(e.target.value);
+              unit={heightInputUnit}
+              onValueChange={(v) => {
+                setHeightInput(v);
                 setHeightWasEdited(true);
               }}
-              className="h-11 tabular-nums"
+              onUnitChange={handleHeightUnitChange}
+              fromSaved={heightIsFromSaved && !useEstimatedHeight}
+              hint={
+                <>
+                  Providing your height improves accuracy. Enter in{" "}
+                  {unitLabel(preferredUnit)} - we convert automatically.
+                </>
+              }
             />
-            <p className="text-muted-foreground text-xs">
-              Providing your height improves accuracy. Enter in{" "}
-              {unitLabel(preferredUnit)} - we convert automatically.
-            </p>
           </div>
 
           {/* Phase D - reference-object scale. Optional, but eliminates
               the "I typed 170 but I'm actually 177" 4% scale tax on
               every other measurement. */}
-          <div className="space-y-2">
-            <Label htmlFor="reference-object" className="text-sm">
-              Reference object size{" "}
-              <span className="text-muted-foreground">(optional, cm)</span>
-            </Label>
+          <Field
+            htmlFor="reference-object"
+            label="Reference object size"
+            prefix="cm"
+            hint={
+              <>
+                Hold a known-size object visibly in the front photo (credit card
+                ≈ 8.56 cm, A4 ≈ 21 cm) and enter its width here. Skips the
+                height-typo problem and locks scale to a real-world object.
+              </>
+            }
+          >
             <Input
-              id="reference-object"
               type="number"
               step="0.1"
               min="1"
@@ -572,18 +550,12 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
               onChange={(e) => setRefObjectCm(e.target.value)}
               className="h-11 tabular-nums"
             />
-            <p className="text-muted-foreground text-xs">
-              Hold a known-size object visibly in the front photo (credit card ≈
-              8.56 cm, A4 ≈ 21 cm) and enter its width here. Skips the
-              height-typo problem and locks scale to a real-world object.
-            </p>
-          </div>
+          </Field>
         </GlassCard>
 
         <div className="flex flex-col gap-2 sm:flex-row-reverse">
           <Button
-            variant="luxe"
-            size="xl"
+            size="lg"
             className="gap-1.5 sm:flex-1"
             onClick={handleExtract}
             disabled={!frontImage}
@@ -591,15 +563,15 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
             loadingLabel="Analyzing..."
           >
             Extract measurements
-            <ArrowRight className="h-4 w-4" aria-hidden />
+            <ArrowRight className="size-4" aria-hidden />
           </Button>
           <Button
             variant="ghost"
-            size="xl"
+            size="lg"
             className="text-muted-foreground gap-1.5"
             onClick={() => setAiStep("instructions")}
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden />
+            <ArrowLeft className="size-4" aria-hidden />
             Back
           </Button>
         </div>
@@ -627,18 +599,20 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
         className="bg-thread-mesh flex flex-col items-center py-16 text-center"
       >
         <StitchLoader size={32} tone="copper" />
-        <p className="text-display mt-6 text-xl font-semibold tracking-tight">
+        <p
+          className="text-display text-h4 mt-6 font-semibold tracking-tight"
+          aria-live="polite"
+        >
           {stage}
         </p>
-        <p className="text-muted-foreground mt-2 text-xs tabular-nums">
+        <p className="text-muted-foreground text-p2 mt-2 tabular-nums">
           <span className="text-foreground font-semibold">{elapsed}s</span>{" "}
           elapsed · typically 60-120s. First scan after a server restart can
           take longer while the model warms up.
         </p>
         <Button
           variant="ghost"
-          size="sm"
-          className="text-muted-foreground mt-6"
+          className="text-muted-foreground relative mt-6 after:absolute after:-inset-0.5"
           onClick={handleCancelProcessing}
         >
           Cancel
@@ -655,13 +629,13 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
         className="border-status-success-soft bg-status-success-soft/40 flex items-start gap-3 p-4"
       >
         <span className="bg-status-success/15 text-status-success flex size-9 shrink-0 items-center justify-center rounded-xl">
-          <CheckCircle2 className="h-5 w-5" aria-hidden />
+          <CheckCircle2 className="size-5" aria-hidden />
         </span>
         <div>
-          <p className="text-status-success-fg text-[11px] font-semibold tracking-[0.16em] uppercase">
+          <p className="text-status-success-fg text-p2 font-semibold tracking-[0.16em] uppercase">
             Measurements extracted
           </p>
-          <p className="text-foreground/90 mt-0.5 text-sm">
+          <p className="text-foreground/90 text-p1 mt-0.5">
             Review and edit the values below. Anything blank wasn&apos;t
             detected - fill it in manually.
           </p>
@@ -678,13 +652,13 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
           className="border-status-warning-soft bg-status-warning-soft/40 flex items-start gap-3 p-4"
         >
           <span className="bg-status-warning/15 text-status-warning flex size-9 shrink-0 items-center justify-center rounded-xl">
-            <Lightbulb className="h-5 w-5" aria-hidden />
+            <Lightbulb className="size-5" aria-hidden />
           </span>
           <div>
-            <p className="text-status-warning-fg text-[11px] font-semibold tracking-[0.16em] uppercase">
+            <p className="text-status-warning-fg text-p2 font-semibold tracking-[0.16em] uppercase">
               Manual review recommended
             </p>
-            <p className="text-foreground/90 mt-0.5 text-sm">
+            <p className="text-foreground/90 text-p1 mt-0.5">
               {lowConfidenceFields.size > 0
                 ? `Some values look out of proportion: ${Array.from(lowConfidenceFields).slice(0, 4).join(", ")}${lowConfidenceFields.size > 4 ? ` and ${lowConfidenceFields.size - 4} more` : ""}. They're flagged below - verify with a tape measure before saving.`
                 : degradedModes.includes("validators_disagree")
@@ -743,15 +717,7 @@ export function AiFlow({ onComplete, saving = false, onCancel }: AiFlowProps) {
         }
         lowConfidenceFields={lowConfidenceFields}
         onSave={(label, unit, data) =>
-          onComplete(
-            label,
-            unit,
-            data,
-            extractedLandmarks,
-            photoUrl,
-            photoPublicId,
-            photoDisk
-          )
+          onComplete(label, unit, data, extractedLandmarks, completedScanJobId)
         }
         saving={saving}
         onCancel={onCancel}
@@ -864,8 +830,8 @@ function RecomputeBanner({
   if (!baseline || !landmarks || deltas.length === 0) return null;
 
   return (
-    <div className="border-copper/40 bg-copper/5 rounded-2xl border px-4 py-3 text-sm">
-      <p className="text-copper text-[11px] font-semibold tracking-[0.16em] uppercase">
+    <div className="border-copper/40 bg-copper/5 text-p1 rounded-xl border px-4 py-3">
+      <p className="text-copper text-p2 font-semibold tracking-[0.16em] uppercase">
         Landmark edits ready
       </p>
       <p className="text-foreground/85 mt-1">
@@ -880,16 +846,18 @@ function RecomputeBanner({
         </span>
         .
       </p>
-      <button
+      <Button
         type="button"
+        size="sm"
+        shape="rounded"
+        className="relative mt-2 after:absolute after:-inset-1.5"
         onClick={() => {
           onApply(deltas);
           setAppliedCount(deltas.length);
         }}
-        className="text-display bg-copper text-background hover:bg-copper-soft mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
       >
         Apply {appliedCount > 0 ? "again" : "to form"}
-      </button>
+      </Button>
     </div>
   );
 }

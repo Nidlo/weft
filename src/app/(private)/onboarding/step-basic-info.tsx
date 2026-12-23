@@ -1,13 +1,20 @@
 "use client";
 
+import { useState } from "react";
 import { User, Sparkles, MapPin } from "lucide-react";
 
 import { useOnboardingStore } from "@/lib/stores/onboarding";
 import { LocationPicker } from "@/components/shared/location-picker";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import type { LocationData } from "@/types/location";
+
+const NAME_TOO_SHORT = "Enter at least 2 letters";
+
+export function nameError(touched: boolean, value: string): string | undefined {
+  return touched && value.trim().length < 2 ? NAME_TOO_SHORT : undefined;
+}
 
 export function StepBasicInfo() {
   const {
@@ -20,6 +27,9 @@ export function StepBasicInfo() {
     yearsOfExperience,
     setField,
   } = useOnboardingStore();
+  const [touched, setTouched] = useState({ firstName: false, lastName: false });
+  const touch = (name: keyof typeof touched) =>
+    setTouched((t) => (t[name] ? t : { ...t, [name]: true }));
 
   const handleLocationChange = (loc: LocationData) => {
     setField("location", loc);
@@ -39,22 +49,34 @@ export function StepBasicInfo() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field htmlFor="firstName" label="First name" required>
+        <Field
+          htmlFor="firstName"
+          label="First name"
+          required
+          error={nameError(touched.firstName, firstName)}
+        >
           <Input
-            id="firstName"
             placeholder="Kofi"
             value={firstName}
             onChange={(e) => setField("firstName", e.target.value)}
+            onBlur={() => touch("firstName")}
+            autoComplete="given-name"
             maxLength={100}
             className="h-11"
           />
         </Field>
-        <Field htmlFor="lastName" label="Last name" required>
+        <Field
+          htmlFor="lastName"
+          label="Last name"
+          required
+          error={nameError(touched.lastName, lastName)}
+        >
           <Input
-            id="lastName"
             placeholder="Mensah"
             value={lastName}
             onChange={(e) => setField("lastName", e.target.value)}
+            onBlur={() => touch("lastName")}
+            autoComplete="family-name"
             maxLength={100}
             className="h-11"
           />
@@ -64,10 +86,9 @@ export function StepBasicInfo() {
       <Field
         htmlFor="otherNames"
         label="Other names"
-        hint="Middle name or other names (optional)"
+        hint="Middle name or other names"
       >
         <Input
-          id="otherNames"
           placeholder="Add a middle name"
           value={otherNames}
           onChange={(e) => setField("otherNames", e.target.value)}
@@ -82,7 +103,6 @@ export function StepBasicInfo() {
         hint="The name clients see. If blank, we use your full name."
       >
         <Input
-          id="displayName"
           placeholder="Kofi's Designs"
           value={displayName}
           onChange={(e) => setField("displayName", e.target.value)}
@@ -97,7 +117,6 @@ export function StepBasicInfo() {
         hint={`${bio.length}/500 characters · clients with bios get 3× more inquiries`}
       >
         <Textarea
-          id="bio"
           placeholder="Tell clients about your experience, your style, what makes your work unique..."
           value={bio}
           onChange={(e) => setField("bio", e.target.value)}
@@ -115,7 +134,6 @@ export function StepBasicInfo() {
       />
       <Field htmlFor="yearsOfExperience" label="Years of experience">
         <Input
-          id="yearsOfExperience"
           type="number"
           min="0"
           max="50"
@@ -169,48 +187,23 @@ function SectionHeading({
       }
     >
       <div className="flex items-center gap-3">
-        <span className="bg-secondary text-foreground flex size-9 shrink-0 items-center justify-center rounded-xl">
-          <Icon className="h-4 w-4" aria-hidden />
+        <span className="bg-secondary text-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
+          <Icon className="size-4" aria-hidden />
         </span>
         <div>
-          <h2 className="text-display text-lg font-semibold tracking-tight">
+          <h2 className="text-display text-h4 font-semibold tracking-tight">
             {title}
           </h2>
           {subtitle && !compact && (
-            <p className="text-muted-foreground mt-1 text-sm">{subtitle}</p>
+            <p className="text-muted-foreground text-p1 mt-1">{subtitle}</p>
           )}
         </div>
       </div>
       {subtitle && compact && (
-        <p className="text-muted-foreground pl-12 text-xs sm:ml-auto sm:max-w-xs sm:pl-0 sm:text-right">
+        <p className="text-muted-foreground text-p2 pl-12 sm:ml-auto sm:max-w-xs sm:pl-0 sm:text-right">
           {subtitle}
         </p>
       )}
-    </div>
-  );
-}
-
-interface FieldProps {
-  htmlFor: string;
-  label: string;
-  hint?: string;
-  required?: boolean;
-  children: React.ReactNode;
-}
-
-function Field({ htmlFor, label, hint, required, children }: FieldProps) {
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={htmlFor} className="flex items-center gap-1 text-sm">
-        {label}
-        {required && (
-          <span className="text-copper" aria-label="required">
-            *
-          </span>
-        )}
-      </Label>
-      {children}
-      {hint && <p className="text-muted-foreground text-xs">{hint}</p>}
     </div>
   );
 }

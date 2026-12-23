@@ -1,26 +1,23 @@
 "use client";
 
-import { Suspense, useState, useCallback, useEffect, useMemo } from "react";
-import dynamic from "next/dynamic";
+import { Suspense, useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { ArrowRight, Phone } from "lucide-react";
 import { toast } from "sonner";
 
-import { REQUEST_OTP, SOCIAL_LOGIN } from "@/lib/graphql/mutations/auth";
+import { REQUEST_OTP } from "@/lib/graphql/mutations/auth";
 import { GET_COUNTRIES } from "@/lib/graphql/queries/designer";
+import { AUTH_OPTIONS } from "@/lib/graphql/queries/auth";
+import { serverErrorMessage } from "@/lib/graphql/error-code";
 import type {
+  AuthOptionsData,
   RequestOtpData,
-  SocialLoginData,
   CountriesData,
   GqlCountry,
 } from "@/types/graphql";
-import { useAuthStore } from "@/lib/stores/auth";
 import { useGuestGuard } from "@/lib/hooks/use-guest-guard";
-import { useTourStore } from "@/lib/tour/use-tour";
-import { filterTourProgress } from "@/lib/tour/filter-progress";
-import { safeNext } from "@/lib/utils/safe-next";
-import { buildClaimedToast } from "@/lib/utils/claimed-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -31,26 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { GlassCard } from "@/components/ui/glass-card";
-import { ThreadDivider } from "@/components/ui/thread-divider";
 import { Skeleton } from "@/components/ui/skeleton";
-
-// Lazy: pulls in @react-oauth/google + the Google GSI loader. Only ever
-// rendered when SOCIAL_LOGIN_ENABLED is on, so keep it out of the
-// /auth/phone bundle while social login is disabled.
-const GoogleSignInButton = dynamic(
-  () =>
-    import("./google-sign-in-button").then((m) => ({
-      default: m.GoogleSignInButton,
-    })),
-  { ssr: false }
-);
-
-const APPLE_CLIENT_ID = process.env.NEXT_PUBLIC_APPLE_CLIENT_ID;
-
-// Temporarily hidden while the social-login backends (Google + Apple
-// token exchange) are being unblocked. Flip back to `true` to restore
-// the buttons and the "OR" divider; no other change needed.
-const SOCIAL_LOGIN_ENABLED = false;
 
 const FALLBACK_COUNTRIES: GqlCountry[] = [
   {
@@ -68,12 +46,11 @@ const FALLBACK_COUNTRIES: GqlCountry[] = [
   },
 ];
 
-// The `?next=` deep-link target is shared by phone-OTP and social login.
-// It's captured into sessionStorage here on /auth/phone (so it survives
-// the OTP redirect into /auth/verify) and consumed by both completion
-// paths (social-login on this page, OTP verify on the next page).
+// Captured here so the `?next=` target survives the redirect into
+// /auth/verify, which consumes it after sign-in.
 const NEXT_STORAGE_KEY = "nidlo:auth:next";
 
+/** Legacy phone sign-in for accounts created with a phone number. */
 export function PhoneAuthForm() {
   return (
     <Suspense fallback={null}>
@@ -89,8 +66,16 @@ function PhoneAuthContent() {
   const [phone, setPhone] = useState("");
   const [selectedCode, setSelectedCode] = useState("+233");
   const [requestOtp, { loading }] = useMutation(REQUEST_OTP);
-  const [socialLogin, { loading: socialLoading }] = useMutation(SOCIAL_LOGIN);
-  const setUser = useAuthStore((s) => s.setUser);
+  const { data: options } = useQuery<AuthOptionsData>(AUTH_OPTIONS, {
+    fetchPolicy: "cache-first",
+  });
+  const phoneSignInEnded = options?.authOptions.legacyPhoneLogin === false;
+
+  useEffect(() => {
+    if (phoneSignInEnded) {
+      router.replace("/auth");
+    }
+  }, [phoneSignInEnded, router]);
 
   useEffect(() => {
     const next = searchParams?.get("next");
@@ -143,105 +128,6 @@ function PhoneAuthContent() {
     return `${selectedCode}${withoutLeadingZero}`;
   };
 
-  const handleSocialLogin = useCallback(
-    async (provider: string, token: string) => {
-      try {
-        const { data } = await socialLogin({
-          variables: { provider, token },
-        });
-        const result = data as SocialLoginData | undefined;
-
-        if (result?.socialLogin) {
-          const { user, isNew } = result.socialLogin;
-          setUser({
-            id: user.id,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            fullName: user.fullName,
-            phone: user.phone || "",
-            email: user.email,
-            avatarUrl: user.avatarUrl,
-            city: user.city,
-            isDesigner: user.isDesigner,
-            isOnboarded: user.isOnboarded,
-          });
-          // Sync tour progress on login (see verify/page.tsx for why the
-          // AuthProvider Me probe alone isn't enough on a fresh device).
-          useTourStore
-            .getState()
-            .hydrate(filterTourProgress(user.tourProgress));
-
-          toast.success("Signed in successfully!");
-          // Social-login users only have a phone when they reused an
-          // existing OTP-signup account. When they do, surface any
-          // walk-in records the AuthService just claimed for them.
-          const claimedCopy = buildClaimedToast(
-            result.socialLogin.claimedOrdersCount,
-            result.socialLogin.claimedMeasurementsCount
-          );
-          if (claimedCopy) {
-            toast.success(claimedCopy);
-          }
-
-          const rawNext =
-            typeof window !== "undefined"
-              ? sessionStorage.getItem(NEXT_STORAGE_KEY)
-              : null;
-          if (rawNext && typeof window !== "undefined") {
-            sessionStorage.removeItem(NEXT_STORAGE_KEY);
-          }
-          // Onboarding is non-negotiable. Deep-links wait until the
-          // user has a complete profile. Snad's UX: hit /auth/role first,
-          // then bounce to the captured deep-link after onboarding.
-          if (isNew || !user.isOnboarded) {
-            router.push("/auth/role");
-          } else {
-            router.push(safeNext(rawNext));
-          }
-        }
-      } catch (error) {
-        const message =
-          error instanceof Error ? error.message : "Social login failed";
-        toast.error(message);
-      }
-    },
-    [socialLogin, setUser, router]
-  );
-
-  const handleAppleLogin = useCallback(async () => {
-    if (!APPLE_CLIENT_ID) {
-      toast.info("Apple Sign-In is not configured yet.");
-      return;
-    }
-
-    try {
-      if (!window.AppleID) {
-        await new Promise<void>((resolve, reject) => {
-          const script = document.createElement("script");
-          script.src =
-            "https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js";
-          script.onload = () => resolve();
-          script.onerror = () => reject(new Error("Failed to load Apple SDK"));
-          document.head.appendChild(script);
-        });
-      }
-
-      window.AppleID!.auth.init({
-        clientId: APPLE_CLIENT_ID,
-        scope: "name email",
-        redirectURI: window.location.origin,
-        usePopup: true,
-      });
-
-      const response = await window.AppleID!.auth.signIn();
-      await handleSocialLogin("apple", response.authorization.id_token);
-    } catch (error) {
-      if (error instanceof Error && error.message !== "popup_closed_by_user") {
-        toast.error("Apple sign-in failed. Please try again.");
-      }
-    }
-  }, [handleSocialLogin]);
-
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -280,13 +166,13 @@ function PhoneAuthContent() {
         toast.error(result?.requestOtp.message || "Failed to send code");
       }
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Something went wrong";
-      toast.error(message);
+      toast.error(
+        serverErrorMessage(error, "We couldn't send the code. Try again.")
+      );
     }
   };
 
-  if (isLoading || !isGuest) {
+  if (isLoading || !isGuest || phoneSignInEnded) {
     return (
       <GlassCard variant="solid" className="p-8">
         <Skeleton className="h-7 w-48" />
@@ -300,7 +186,6 @@ function PhoneAuthContent() {
     );
   }
 
-  const isBusy = loading || socialLoading;
   const placeholder =
     selectedCountry?.phonePlaceholder ??
     (startsWithZero ? "024 123 4567" : "90 12 34 56");
@@ -309,10 +194,11 @@ function PhoneAuthContent() {
     <GlassCard variant="solid" className="p-8">
       <header className="mb-7">
         <h1 className="text-display text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
-          Welcome back.
+          Sign in with your phone
         </h1>
         <p className="text-muted-foreground mt-1.5 text-sm">
-          We&apos;ll text you a 6-digit code to verify your number.
+          For accounts created with a phone number. We&apos;ll text you a
+          6-digit code, then ask you to add an email for next time.
         </p>
       </header>
 
@@ -361,7 +247,7 @@ function PhoneAuthContent() {
           variant="luxe"
           size="lg"
           className="w-full"
-          disabled={socialLoading || !isValidPhone(phone)}
+          disabled={!isValidPhone(phone)}
           loading={loading}
           loadingLabel="Sending..."
         >
@@ -370,48 +256,14 @@ function PhoneAuthContent() {
         </Button>
       </form>
 
-      {SOCIAL_LOGIN_ENABLED && (
-        <>
-          <ThreadDivider tone="copper" label="OR" className="my-7" />
-
-          <div className="grid gap-2.5">
-            <GoogleSignInButton
-              disabled={isBusy}
-              loading={socialLoading}
-              onToken={(token) => handleSocialLogin("google", token)}
-            />
-            <Button
-              type="button"
-              variant="luxe-outline"
-              size="lg"
-              className="w-full"
-              disabled={loading}
-              loading={socialLoading}
-              loadingLabel="Signing in..."
-              onClick={handleAppleLogin}
-            >
-              <svg
-                className="mr-2 h-4 w-4"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                aria-hidden
-              >
-                <path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.53 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
-              </svg>
-              Continue with Apple
-            </Button>
-          </div>
-        </>
-      )}
-
       <p className="text-muted-foreground mt-6 text-center text-xs">
-        SMS not arriving, or no phone?{" "}
-        <a
-          href="/auth/email"
+        New to Nidlo, or no SMS?{" "}
+        <Link
+          href="/auth"
           className="text-foreground/80 font-medium underline-offset-4 hover:underline"
         >
-          Sign in with email instead
-        </a>
+          Use Google, Apple or email
+        </Link>
       </p>
 
       <p className="text-muted-foreground mt-7 text-center text-xs">

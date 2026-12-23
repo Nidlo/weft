@@ -41,6 +41,7 @@ function setAuthState(opts: {
 // this same client. Importing page.tsx would pull in the `server-only`
 // package, which vitest can't resolve.
 import { PayByTokenClient as PayByTokenPage } from "./pay-by-token-client";
+import { CombinedGraphQLErrors } from "@apollo/client/errors";
 
 beforeEach(() => {
   usePaymentLinkByTokenSpy.mockReset();
@@ -103,6 +104,13 @@ describe("PayByTokenPage (Slice 6 hosted-link redirect)", () => {
     expect(
       await screen.findByText(/this payment link is no longer valid/i)
     ).toBeInTheDocument();
+    expect(screen.getByText("Invalid")).toHaveAttribute(
+      "data-variant",
+      "warning"
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: /no longer valid/i })
+    ).toBeInTheDocument();
     unmount();
 
     usePaymentLinkByTokenSpy.mockReturnValue({
@@ -119,6 +127,10 @@ describe("PayByTokenPage (Slice 6 hosted-link redirect)", () => {
     expect(
       await screen.findByText(/designer revoked this link/i)
     ).toBeInTheDocument();
+    expect(screen.getByText("Revoked")).toHaveAttribute(
+      "data-variant",
+      "neutral"
+    );
     u2();
 
     usePaymentLinkByTokenSpy.mockReturnValue({
@@ -133,6 +145,7 @@ describe("PayByTokenPage (Slice 6 hosted-link redirect)", () => {
     });
     render(<PayByTokenPage params={paramsPromise("used")} />);
     expect(await screen.findByText(/already been paid/i)).toBeInTheDocument();
+    expect(screen.getByText("Paid")).toHaveAttribute("data-variant", "success");
   });
 
   it("shows the static 'Pay your designer' heading while the link is loading", async () => {
@@ -258,14 +271,16 @@ describe("PayByTokenPage (Slice 6 hosted-link redirect)", () => {
       link: activeLink,
       loading: false,
     });
-    initiatePaymentByLinkSpy.mockRejectedValue({
-      graphQLErrors: [
-        {
-          message:
-            "Rate limit for Mutation.initiatePaymentByLink exceeded. Try again later.",
-        },
-      ],
-    });
+    initiatePaymentByLinkSpy.mockRejectedValue(
+      new CombinedGraphQLErrors({
+        errors: [
+          {
+            message:
+              "Rate limit for Mutation.initiatePaymentByLink exceeded. Try again later.",
+          },
+        ],
+      })
+    );
 
     render(<PayByTokenPage params={paramsPromise("abc")} />);
     await screen.findByText(/^Deposit$/);

@@ -34,11 +34,34 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import type { SearchDesignersInput } from "@/types/graphql";
 
-export function SearchClient() {
+const SORT_VALUES = [
+  "recommended",
+  "rating",
+  "newest",
+  "price_low",
+  "price_high",
+  "nearest",
+];
+
+/**
+ * Links into search (home page shortcuts, shared URLs) carry the starting
+ * filters as ?spec= and ?sort=; the server page passes them in.
+ */
+export function SearchClient({
+  initialSpecs = [],
+  initialSort,
+}: {
+  initialSpecs?: string[];
+  initialSort?: string;
+} = {}) {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [selectedSpecs, setSelectedSpecs] = useState<string[]>([]);
-  const [sortBy, setSortBy] = useState("recommended");
+  const [selectedSpecs, setSelectedSpecs] = useState<string[]>(initialSpecs);
+  const [sortBy, setSortBy] = useState(
+    initialSort && SORT_VALUES.includes(initialSort)
+      ? initialSort
+      : "recommended"
+  );
   const [city, setCity] = useState<string>("");
   const [priceMin, setPriceMin] = useState("");
   const [priceMax, setPriceMax] = useState("");
@@ -135,12 +158,12 @@ export function SearchClient() {
   const filterPanel = (
     <div className="space-y-6">
       <div className="space-y-2">
-        <Label className="text-sm">City</Label>
+        <Label className="text-p1">City</Label>
         <Select
           value={city || "all"}
           onValueChange={(v) => setCity(v === "all" ? "" : v)}
         >
-          <SelectTrigger className="h-11">
+          <SelectTrigger className="h-11 w-full">
             <SelectValue placeholder="All cities" />
           </SelectTrigger>
           <SelectContent>
@@ -155,11 +178,11 @@ export function SearchClient() {
       </div>
 
       <div className="space-y-2">
-        <Label className="text-sm">Price range (GHS)</Label>
+        <Label className="text-p1">Price range (GHS)</Label>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <div className="relative">
             <span
-              className="text-muted-foreground absolute top-1/2 left-3 -translate-y-1/2 text-xs font-semibold"
+              className="text-muted-foreground text-p2 absolute top-1/2 left-3 -translate-y-1/2 font-semibold"
               aria-hidden
             >
               GHS
@@ -177,7 +200,7 @@ export function SearchClient() {
           <span className="text-muted-foreground">to</span>
           <div className="relative">
             <span
-              className="text-muted-foreground absolute top-1/2 left-3 -translate-y-1/2 text-xs font-semibold"
+              className="text-muted-foreground text-p2 absolute top-1/2 left-3 -translate-y-1/2 font-semibold"
               aria-hidden
             >
               GHS
@@ -196,12 +219,12 @@ export function SearchClient() {
       </div>
 
       <div className="space-y-2">
-        <Label className="text-sm">Minimum rating</Label>
+        <Label className="text-p1">Minimum rating</Label>
         <Select
           value={minRating || "any"}
           onValueChange={(v) => setMinRating(v === "any" ? "" : v)}
         >
-          <SelectTrigger className="h-11">
+          <SelectTrigger className="h-11 w-full">
             <SelectValue placeholder="Any rating" />
           </SelectTrigger>
           <SelectContent>
@@ -215,10 +238,10 @@ export function SearchClient() {
       </div>
 
       <GlassCard
-        variant="ghost"
-        className="flex items-center justify-between p-4"
+        variant="solid"
+        className="flex min-h-14 items-center justify-between px-4 py-3"
       >
-        <Label htmlFor="accepting-orders" className="cursor-pointer text-sm">
+        <Label htmlFor="accepting-orders" className="text-p1 cursor-pointer">
           Accepting orders only
         </Label>
         <Switch
@@ -228,17 +251,17 @@ export function SearchClient() {
         />
       </GlassCard>
 
-      {activeFilterCount > 0 && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={clearFilters}
-          className="text-muted-foreground hover:text-foreground w-full gap-1.5"
-        >
-          <X className="h-3.5 w-3.5" aria-hidden />
-          Clear all filters
+      <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:items-center sm:justify-end">
+        {activeFilterCount > 0 && (
+          <Button variant="ghost" size="lg" onClick={clearFilters}>
+            <X aria-hidden />
+            Clear all filters
+          </Button>
+        )}
+        <Button size="lg" shape="rounded" onClick={() => setFiltersOpen(false)}>
+          Show results
         </Button>
-      )}
+      </div>
     </div>
   );
 
@@ -246,13 +269,13 @@ export function SearchClient() {
     <AppShell>
       <div className="space-y-7">
         <header>
-          <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+          <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
             Discover
           </p>
-          <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+          <h1 className="text-display text-h1 mt-2 sm:text-[2.5rem]">
             Find your designer
           </h1>
-          <p className="text-muted-foreground mt-2 max-w-2xl text-sm sm:text-base">
+          <p className="text-p3 text-muted-foreground mt-2 max-w-2xl">
             Search tailors, seamstresses, and fashion designers by craft,
             location, price, or rating.
           </p>
@@ -269,26 +292,27 @@ export function SearchClient() {
               placeholder="Search designers by name or keyword"
               value={query}
               onChange={(e) => handleSearch(e.target.value)}
-              className="h-12 rounded-full pl-10 text-base"
+              className="text-p3 md:text-p3 h-12 rounded-full pl-10"
               aria-label="Search designers"
             />
           </div>
           <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
             <SheetTrigger asChild>
               <Button
-                variant="luxe-outline"
+                variant="outline"
                 size="lg"
-                className="relative h-12 gap-1.5 rounded-full px-5"
+                shape="rounded"
+                className="relative h-12 px-5"
                 aria-label={
                   activeFilterCount > 0
                     ? `Filters, ${activeFilterCount} active`
                     : "Filters"
                 }
               >
-                <SlidersHorizontal className="h-4 w-4" aria-hidden />
+                <SlidersHorizontal aria-hidden />
                 Filters
                 {activeFilterCount > 0 && (
-                  <span className="bg-copper text-foreground ml-0.5 inline-flex size-5 items-center justify-center rounded-full text-[10px] font-bold tabular-nums">
+                  <span className="bg-copper text-background text-p4 ml-0.5 inline-flex size-5 items-center justify-center rounded-full font-bold tabular-nums">
                     {activeFilterCount}
                   </span>
                 )}
@@ -299,7 +323,7 @@ export function SearchClient() {
               className="max-h-[85vh] overflow-y-auto"
             >
               <SheetHeader>
-                <SheetTitle className="text-display text-2xl font-semibold tracking-tight">
+                <SheetTitle className="text-display text-h2">
                   Filters
                 </SheetTitle>
                 <SheetDescription>
@@ -321,10 +345,12 @@ export function SearchClient() {
                   <button
                     key={spec.id}
                     type="button"
+                    aria-pressed={isActive}
                     onClick={() => toggleSpec(spec.slug)}
                     className={cn(
-                      "inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium",
+                      "text-p1 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 font-medium",
                       "transition-all duration-200 hover:-translate-y-0.5",
+                      "focus-visible:ring-ring focus-visible:ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
                       isActive
                         ? "bg-foreground text-background shadow-(--shadow-2)"
                         : "border-border bg-card hover:border-foreground/30 border"
@@ -353,9 +379,11 @@ export function SearchClient() {
               <button
                 key={option.value}
                 type="button"
+                aria-pressed={sortBy === option.value}
                 onClick={() => setSortBy(option.value)}
                 className={cn(
-                  "shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
+                  "text-p1 min-h-11 shrink-0 rounded-full px-4 font-medium transition-colors",
+                  "focus-visible:ring-ring focus-visible:ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
                   sortBy === option.value
                     ? "bg-foreground text-background"
                     : "text-muted-foreground hover:text-foreground"
@@ -417,7 +445,7 @@ export function SearchClient() {
               {Array.from({ length: 5 }).map((_, i) => (
                 <div
                   key={i}
-                  className="border-border bg-card rounded-2xl border p-5"
+                  className="border-border bg-card rounded-xl border p-5 shadow-[var(--shadow-2)]"
                 >
                   <div className="flex gap-4">
                     <Skeleton className="h-14 w-14 rounded-full" />
@@ -442,13 +470,13 @@ export function SearchClient() {
               variant="solid"
               className="flex flex-col items-center py-16 text-center"
             >
-              <span className="bg-status-error-soft text-status-error flex size-16 items-center justify-center rounded-2xl">
-                <SearchX className="h-7 w-7" aria-hidden />
+              <span className="bg-status-error-soft text-status-error flex size-16 items-center justify-center rounded-xl">
+                <SearchX className="size-7" aria-hidden />
               </span>
-              <h2 className="text-display mt-5 text-2xl font-semibold tracking-tight">
+              <h2 className="text-display text-h2 mt-5">
                 Something went wrong.
               </h2>
-              <p className="text-muted-foreground mx-auto mt-2 max-w-sm text-sm">
+              <p className="text-p1 text-muted-foreground mx-auto mt-2 max-w-sm">
                 We couldn&apos;t load designers. Check your connection and try
                 again.
               </p>
@@ -461,24 +489,22 @@ export function SearchClient() {
               variant="solid"
               className="flex flex-col items-center py-16 text-center"
             >
-              <span className="bg-secondary text-foreground flex size-16 items-center justify-center rounded-2xl">
-                <Sparkles className="h-7 w-7" aria-hidden />
+              <span className="bg-secondary text-foreground flex size-16 items-center justify-center rounded-xl">
+                <Sparkles className="size-7" aria-hidden />
               </span>
-              <h2 className="text-display mt-5 text-2xl font-semibold tracking-tight">
-                No designers found.
-              </h2>
-              <p className="text-muted-foreground mx-auto mt-2 max-w-sm text-sm">
+              <h2 className="text-display text-h2 mt-5">No designers found.</h2>
+              <p className="text-p1 text-muted-foreground mx-auto mt-2 max-w-sm">
                 Try adjusting your search or clearing some filters.
               </p>
               {activeFilterCount > 0 && (
                 <Button
-                  variant="luxe-outline"
+                  variant="ghost"
                   size="lg"
-                  className="mt-6 gap-1.5"
+                  className="mt-6"
                   onClick={clearFilters}
                 >
-                  <X className="h-4 w-4" aria-hidden />
-                  Clear all filters
+                  <X aria-hidden />
+                  Clear filters
                 </Button>
               )}
             </GlassCard>
@@ -504,7 +530,7 @@ export function SearchClient() {
 
           {/* End of results */}
           {!hasMore && designers.length > 0 && (
-            <p className="text-muted-foreground py-4 text-center text-xs font-semibold tracking-[0.16em] uppercase">
+            <p className="text-muted-foreground text-p2 py-4 text-center font-semibold tracking-[0.16em] uppercase">
               All{" "}
               <span className="text-foreground tabular-nums">
                 {designers.length}
@@ -526,16 +552,16 @@ interface FilterTagProps {
 
 function FilterTag({ label, onRemove, ariaLabel }: FilterTagProps) {
   return (
-    <span className="border-border bg-card inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium">
+    <span className="border-border bg-card text-p1 inline-flex min-h-11 items-center gap-1.5 rounded-full border pl-3 font-medium">
       <span className="bg-copper size-1 rounded-full" aria-hidden />
       {label}
       <button
         type="button"
         aria-label={ariaLabel}
         onClick={onRemove}
-        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring ml-0.5 rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        className="text-muted-foreground hover:text-foreground hover:bg-secondary focus-visible:ring-ring focus-visible:ring-offset-background inline-flex size-11 items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
       >
-        <X className="h-3 w-3" aria-hidden />
+        <X className="size-4" aria-hidden />
       </button>
     </span>
   );

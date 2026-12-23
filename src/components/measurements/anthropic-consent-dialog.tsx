@@ -45,16 +45,18 @@ export function AnthropicConsentDialog({
 
   const handleDecline = () => {
     setAgreed(false);
-    onOpenChange(false);
+    // Report the decision before closing, so a caller can tell "no thanks"
+    // apart from simply closing the dialog.
     onDecline?.();
+    onOpenChange(false);
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <div className="bg-status-info-soft mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full">
-            <ShieldCheck className="text-status-info h-6 w-6" />
+          <div className="bg-status-info-soft mx-auto mb-2 flex size-12 items-center justify-center rounded-full">
+            <ShieldCheck className="text-status-info size-6" aria-hidden />
           </div>
           <DialogTitle className="text-center">
             Use AI to double-check your measurements?
@@ -66,7 +68,7 @@ export function AnthropicConsentDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3 py-2 text-sm">
+        <div className="text-p1 space-y-3 py-2">
           <ul className="text-muted-foreground list-inside list-disc space-y-1.5">
             <li>Used only for this measurement check. No ads. No resale.</li>
             <li>You can switch this off any time in Settings.</li>
@@ -76,7 +78,7 @@ export function AnthropicConsentDialog({
             </li>
           </ul>
 
-          <div className="bg-muted/40 flex items-start gap-2 rounded-lg border p-3">
+          <div className="bg-muted/40 flex items-start gap-3 rounded-xl border p-3">
             <Checkbox
               id="ai-consent"
               checked={agreed}
@@ -85,13 +87,13 @@ export function AnthropicConsentDialog({
             />
             <Label
               htmlFor="ai-consent"
-              className="text-xs leading-relaxed font-normal"
+              className="text-p2 block leading-relaxed font-normal"
             >
               I&apos;m happy for Nidlo to use this single photo with our AI
               assistant for measurement checking. I&apos;ve read the{" "}
               <a
                 href="/privacy"
-                className="underline"
+                className="focus-visible:ring-ring rounded-sm underline outline-none focus-visible:ring-2"
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -102,11 +104,17 @@ export function AnthropicConsentDialog({
           </div>
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-2">
-          <Button variant="outline" onClick={handleDecline} disabled={saving}>
+        <DialogFooter className="gap-3 sm:gap-3">
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={handleDecline}
+            disabled={saving}
+          >
             No thanks
           </Button>
           <Button
+            size="lg"
             onClick={handleAccept}
             disabled={!agreed}
             loading={saving}

@@ -16,6 +16,7 @@ import {
 import { GlassCard } from "@/components/ui/glass-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { formatPesewasShort, formatPesewas } from "@/lib/utils/order";
 import { useDesignerEarningsDashboard } from "@/lib/hooks/use-earnings";
 import { cn } from "@/lib/utils";
@@ -149,7 +150,7 @@ function persistSelection(next: Selection): void {
 }
 
 export function DesignerEarningsPanel() {
-  const { dashboard, loading } = useDesignerEarningsDashboard();
+  const { dashboard, loading, error, refetch } = useDesignerEarningsDashboard();
   const selection = useSyncExternalStore(
     subscribeToSelection,
     getSelectionSnapshot,
@@ -165,10 +166,17 @@ export function DesignerEarningsPanel() {
     return (
       <section data-testid="designer-earnings-panel">
         <PanelHeader />
-        <Skeleton className="h-12 w-full rounded-2xl" />
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-24 rounded-2xl" />
+        <Skeleton className="mb-3 h-44 w-full rounded-xl sm:h-38" />
+        <div className="space-y-4">
+          {[2, 2, 1].map((rows, group) => (
+            <div key={group}>
+              <Skeleton className="mb-2 h-4 w-28" />
+              <div className="space-y-1.5">
+                {Array.from({ length: rows }).map((_, i) => (
+                  <Skeleton key={i} className="h-20 rounded-xl" />
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       </section>
@@ -179,7 +187,7 @@ export function DesignerEarningsPanel() {
     return (
       <section data-testid="designer-earnings-panel">
         <PanelHeader />
-        <EmptyState />
+        {error ? <ErrorState onRetry={() => refetch()} /> : <EmptyState />}
       </section>
     );
   }
@@ -204,21 +212,41 @@ function PanelHeader() {
   return (
     <header className="mb-5 flex items-end justify-between gap-3">
       <div>
-        <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+        <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
           Earnings
         </p>
-        <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
-          Your earnings
-        </h2>
+        <h2 className="text-display text-h3 mt-1.5">Your earnings</h2>
       </div>
       <Link
         href="/earnings"
-        className="text-foreground/80 hover:text-foreground inline-flex items-center gap-1 text-sm font-medium transition-colors"
+        className="text-foreground/80 hover:text-foreground text-p1 focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 items-center gap-1 rounded-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
       >
         Full report
-        <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+        <ArrowRight className="size-3.5" aria-hidden />
       </Link>
     </header>
+  );
+}
+
+function ErrorState({ onRetry }: { onRetry: () => void }) {
+  return (
+    <GlassCard
+      variant="solid"
+      className="flex flex-col items-center px-6 py-10 text-center"
+    >
+      <span className="bg-status-error-soft text-status-error flex size-12 items-center justify-center rounded-xl">
+        <AlertTriangle className="size-5" aria-hidden />
+      </span>
+      <h3 className="text-display text-h4 mt-4 font-semibold">
+        Couldn&apos;t load your earnings.
+      </h3>
+      <p className="text-muted-foreground text-p1 mx-auto mt-1.5 max-w-xs">
+        Check your connection and try again.
+      </p>
+      <Button variant="outline" className="mt-5 h-11" onClick={onRetry}>
+        Try again
+      </Button>
+    </GlassCard>
   );
 }
 
@@ -226,15 +254,15 @@ function EmptyState() {
   return (
     <GlassCard
       variant="solid"
-      className="flex flex-col items-center py-10 text-center"
+      className="flex flex-col items-center px-6 py-10 text-center"
     >
-      <span className="bg-secondary text-foreground flex size-12 items-center justify-center rounded-2xl">
-        <Receipt className="h-5 w-5" aria-hidden />
+      <span className="bg-secondary text-foreground flex size-12 items-center justify-center rounded-xl">
+        <Receipt className="size-5" aria-hidden />
       </span>
-      <h3 className="text-display mt-4 text-lg font-semibold tracking-tight">
+      <h3 className="text-display text-h4 mt-4 font-semibold">
         No earnings data yet.
       </h3>
-      <p className="text-muted-foreground mx-auto mt-1.5 max-w-xs text-sm">
+      <p className="text-muted-foreground text-p1 mx-auto mt-1.5 max-w-xs">
         Once you take an order - online or offline - it will show up here in the
         right bucket.
       </p>
@@ -271,29 +299,29 @@ function Headline({ dashboard, selection }: HeadlineProps) {
       variant="solid"
       className="bg-thread-mesh mb-3 overflow-hidden p-5 sm:p-6"
     >
-      <div className="text-copper flex items-center gap-2 text-[11px] font-semibold tracking-[0.18em] uppercase">
-        <Wallet className="h-3.5 w-3.5" aria-hidden />
+      <div className="text-copper text-p2 flex items-center gap-2 font-semibold tracking-[0.18em] uppercase">
+        <Wallet className="size-3.5" aria-hidden />
         Counting {activeCount} of 5 buckets
       </div>
       <div className="mt-3 grid gap-4 sm:grid-cols-2">
         <div>
-          <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.16em] uppercase">
+          <p className="text-muted-foreground text-p2 font-semibold tracking-[0.12em] uppercase">
             This month
           </p>
-          <p className="text-display mt-1.5 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
+          <p className="text-display text-h1 mt-1.5 tabular-nums">
             {formatPesewasShort(thisMonthNet)}
           </p>
         </div>
         <div>
-          <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.16em] uppercase">
+          <p className="text-muted-foreground text-p2 font-semibold tracking-[0.12em] uppercase">
             All-time
           </p>
-          <p className="text-display mt-1.5 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
+          <p className="text-display text-h1 mt-1.5 tabular-nums">
             {formatPesewasShort(allTimeNet)}
           </p>
         </div>
       </div>
-      <p className="text-muted-foreground mt-3 text-xs">
+      <p className="text-muted-foreground text-p2 mt-3">
         Tap any row below to include or exclude it from these totals.
       </p>
     </GlassCard>
@@ -330,7 +358,7 @@ function BucketRows({ dashboard, selection, onToggle }: BucketRowsProps) {
     <div className="space-y-4">
       {byGroup.map(([group, summaries]) => (
         <div key={group}>
-          <p className="text-muted-foreground mb-2 text-[10px] font-semibold tracking-[0.16em] uppercase">
+          <p className="text-muted-foreground text-p2 mb-2 font-semibold tracking-[0.12em] uppercase">
             {BUCKET_GROUP_LABEL[group]}
           </p>
           <div className="space-y-1.5">
@@ -368,7 +396,7 @@ function BucketRow({ summary, active, onToggle }: BucketRowProps) {
       onClick={onToggle}
       aria-pressed={active ? "true" : "false"}
       aria-label={`${BUCKET_LABEL[bucket]} - ${active ? "included" : "excluded"} from earnings totals`}
-      className="block w-full focus:outline-none"
+      className="focus-visible:ring-ring focus-visible:ring-offset-background block w-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
     >
       <GlassCard
         variant="solid"
@@ -382,28 +410,28 @@ function BucketRow({ summary, active, onToggle }: BucketRowProps) {
         <div className="flex min-w-0 items-center gap-3">
           <span
             className={cn(
-              "flex size-9 shrink-0 items-center justify-center rounded-xl ring-1",
+              "flex size-9 shrink-0 items-center justify-center rounded-lg ring-1",
               active
                 ? bucketIconClasses(bucket)
                 : "bg-secondary text-muted-foreground ring-border"
             )}
           >
-            <BucketIcon bucket={bucket} className="h-4 w-4" />
+            <BucketIcon bucket={bucket} className="size-4" />
           </span>
           <div className="min-w-0 text-left">
-            <p className="text-display truncate text-sm font-semibold tracking-tight">
+            <p className="text-display text-p1 truncate font-semibold">
               {BUCKET_LABEL[bucket]}
               {requiresAttention && (
-                <span className="text-status-warning-fg ml-2 inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider uppercase">
-                  <AlertTriangle className="h-3 w-3" aria-hidden />
+                <Badge variant="warning" className="text-p2 ml-2 font-semibold">
+                  <AlertTriangle className="size-3" aria-hidden />
                   Action
-                </span>
+                </Badge>
               )}
             </p>
-            <p className="text-muted-foreground line-clamp-2 text-xs">
+            <p className="text-muted-foreground text-p2 line-clamp-2">
               {BUCKET_SUBTITLE[bucket]}
             </p>
-            <p className="text-muted-foreground mt-1 text-[11px] tabular-nums">
+            <p className="text-muted-foreground text-p2 mt-1 tabular-nums">
               {summary.allTime.count === 0
                 ? "Nothing here yet"
                 : `${summary.allTime.count} ${summary.allTime.count === 1 ? "item" : "items"} all-time`}
@@ -416,13 +444,13 @@ function BucketRow({ summary, active, onToggle }: BucketRowProps) {
           <div className="text-right">
             <p
               className={cn(
-                "text-display text-sm font-semibold tracking-tight tabular-nums",
+                "text-display text-p1 font-semibold tabular-nums",
                 stuck && active && "text-status-warning-fg"
               )}
             >
               {formatPesewasShort(summary.allTime.netPesewas)}
             </p>
-            <p className="text-muted-foreground text-[10px] tracking-wider uppercase">
+            <p className="text-muted-foreground text-p2 tracking-wider uppercase">
               {active ? "Counted" : "Excluded"}
             </p>
           </div>
@@ -444,7 +472,7 @@ function Checkbox({ checked }: { checked: boolean }) {
           : "border-border bg-background"
       )}
     >
-      {checked && <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={3} />}
+      {checked && <CheckCircle2 className="size-3.5" strokeWidth={3} />}
     </span>
   );
 }
@@ -461,15 +489,13 @@ function RecentList({ rows, selection }: RecentListProps) {
   return (
     <div className="mt-6">
       <header className="mb-3 flex items-end justify-between gap-3">
-        <h3 className="text-display text-sm font-semibold tracking-tight">
-          Recent activity
-        </h3>
+        <h3 className="text-display text-p1 font-semibold">Recent activity</h3>
         <Link
           href="/earnings"
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs transition-colors"
+          className="text-muted-foreground hover:text-foreground text-p2 focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 items-center gap-1 rounded-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
         >
           See all
-          <ArrowRight className="h-3 w-3" aria-hidden />
+          <ArrowRight className="size-3" aria-hidden />
         </Link>
       </header>
       <div className="space-y-1.5">
@@ -485,11 +511,11 @@ function RecentRow({ row }: { row: GqlEarningsActivityItem }) {
   return (
     <Link
       href={`/orders/${row.orderId}`}
-      className="group block focus:outline-none"
+      className="group focus-visible:ring-ring focus-visible:ring-offset-background block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
     >
       <GlassCard
         variant="solid"
-        className="ring-border group-hover:ring-copper/30 flex items-center justify-between gap-3 px-4 py-3 transition-shadow group-focus-visible:ring-2"
+        className="ring-border group-hover:ring-copper/30 flex items-center justify-between gap-3 px-4 py-3 transition-shadow"
       >
         <div className="flex min-w-0 items-center gap-3">
           <span
@@ -498,13 +524,13 @@ function RecentRow({ row }: { row: GqlEarningsActivityItem }) {
               bucketIconClasses(row.bucket)
             )}
           >
-            <BucketIcon bucket={row.bucket} className="h-3.5 w-3.5" />
+            <BucketIcon bucket={row.bucket} className="size-3.5" />
           </span>
           <div className="min-w-0">
-            <p className="text-display truncate text-sm font-semibold tracking-tight">
+            <p className="text-display text-p1 truncate font-semibold">
               {formatPesewas(row.netPesewas)}
             </p>
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-p2">
               {BUCKET_LABEL[row.bucket]} ·{" "}
               {new Date(row.dateIso).toLocaleDateString("en-GH", {
                 day: "numeric",
@@ -514,12 +540,12 @@ function RecentRow({ row }: { row: GqlEarningsActivityItem }) {
           </div>
         </div>
         {row.requiresAction ? (
-          <Button size="sm" variant="luxe-outline" asChild>
+          <Button size="sm" variant="outline" asChild>
             <span className="pointer-events-none">Review</span>
           </Button>
         ) : (
           <ArrowRight
-            className="text-muted-foreground/60 group-hover:text-foreground h-4 w-4 shrink-0 transition-colors"
+            className="text-muted-foreground/60 group-hover:text-foreground size-4 shrink-0 transition-colors"
             aria-hidden
           />
         )}

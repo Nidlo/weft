@@ -43,7 +43,8 @@ export function SocialLinksSection({ links }: SocialLinksSectionProps) {
               rel="noopener noreferrer me"
               className={cn(
                 "border-border/60 bg-card hover:border-copper/40 hover:bg-card/80",
-                "group flex items-center gap-2 rounded-2xl border px-3 py-2 text-sm",
+                "group text-p1 flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2",
+                "focus-visible:ring-ring focus-visible:ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
                 "transition-colors duration-200"
               )}
             >

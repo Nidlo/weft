@@ -53,7 +53,7 @@ describe("ImpersonationBanner", () => {
     expect(screen.getByText(/snad@nidlo.test/)).toBeInTheDocument();
   });
 
-  it("links the Stop button to the backend impersonate-stop endpoint", () => {
+  it("links the Stop button to the backend impersonation stop endpoint", () => {
     useAuthStore.setState({
       user: {
         ...baseUser,
@@ -66,8 +66,8 @@ describe("ImpersonationBanner", () => {
     render(<ImpersonationBanner />);
     const link = screen.getByRole("link", { name: /Stop impersonating/i });
     // NEXT_PUBLIC_API_URL in vitest defaults to undefined; the component
-    // gracefully degrades to a relative URL ending in /admin/impersonate-stop.
-    expect(link.getAttribute("href")).toMatch(/\/admin\/impersonate-stop$/);
+    // gracefully degrades to a relative URL ending in /impersonation/stop.
+    expect(link.getAttribute("href")).toMatch(/\/impersonation\/stop$/);
   });
 
   it("falls back to a generic message when impersonatorEmail is null", () => {

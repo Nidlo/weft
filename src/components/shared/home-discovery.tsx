@@ -49,9 +49,10 @@ export function HomeDiscovery() {
                   key={spec.id}
                   href={`/search?spec=${spec.slug}`}
                   className={cn(
-                    "group border-border bg-card inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium",
+                    "group border-border bg-card text-p1 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 font-medium",
                     "transition-colors duration-150",
-                    "hover:border-foreground/30 hover:bg-foreground hover:text-background"
+                    "hover:border-foreground/30 hover:bg-foreground hover:text-background",
+                    "focus-visible:ring-ring focus-visible:ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                   )}
                 >
                   <span className="bg-copper size-1 rounded-full" aria-hidden />
@@ -80,7 +81,7 @@ export function HomeDiscovery() {
           title="Near you"
           designers={nearby.designers}
           loading={nearby.loading}
-          browseHref="/search?sort=distance"
+          browseHref="/search?sort=nearest"
         />
       )}
 

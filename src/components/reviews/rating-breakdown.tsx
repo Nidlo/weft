@@ -28,20 +28,23 @@ export function RatingBreakdown({
     <div className="flex gap-6">
       {/* Average */}
       <div className="flex flex-col items-center justify-center">
-        <p className="text-4xl font-bold">{averageRating.toFixed(1)}</p>
+        <p className="text-display text-h0 tabular-nums">
+          {averageRating.toFixed(1)}
+        </p>
         <div className="mt-1 flex gap-0.5">
           {[1, 2, 3, 4, 5].map((s) => (
             <Star
               key={s}
-              className={`h-3.5 w-3.5 ${
+              aria-hidden
+              className={`size-3.5 ${
                 s <= Math.round(averageRating)
-                  ? "fill-yellow-400 text-yellow-400"
+                  ? "fill-copper text-copper"
                   : "text-muted-foreground/30 fill-none"
               }`}
             />
           ))}
         </div>
-        <p className="text-muted-foreground mt-1 text-xs">
+        <p className="text-muted-foreground text-p2 mt-1">
           {totalReviews} reviews
         </p>
       </div>
@@ -50,17 +53,17 @@ export function RatingBreakdown({
       <div className="flex flex-1 flex-col gap-1.5">
         {bars.map(({ stars, count }) => (
           <div key={stars} className="flex items-center gap-2">
-            <span className="text-muted-foreground w-4 text-right text-xs">
+            <span className="text-muted-foreground text-p2 w-4 text-right">
               {stars}
             </span>
-            <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+            <Star className="fill-copper text-copper size-3" aria-hidden />
             <div className="bg-muted relative h-2 flex-1 overflow-hidden rounded-full">
               <div
-                className="absolute inset-y-0 left-0 rounded-full bg-yellow-400 transition-all"
+                className="bg-copper absolute inset-y-0 left-0 rounded-full transition-all"
                 style={{ width: `${(count / max) * 100}%` }}
               />
             </div>
-            <span className="text-muted-foreground w-6 text-right text-xs">
+            <span className="text-muted-foreground text-p2 w-6 text-right tabular-nums">
               {count}
             </span>
           </div>

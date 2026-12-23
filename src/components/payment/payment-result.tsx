@@ -25,12 +25,14 @@ export function PaymentResult({
     <div className="flex flex-col items-center space-y-6 py-8 text-center">
       {status === "success" && (
         <>
-          <div className="bg-status-success-soft flex h-20 w-20 items-center justify-center rounded-full">
-            <CheckCircle2 className="text-status-success h-10 w-10" />
+          <div className="bg-status-success-soft flex size-20 items-center justify-center rounded-full">
+            <CheckCircle2 className="text-status-success size-10" aria-hidden />
           </div>
           <div className="space-y-2">
-            <h2 className="text-xl font-bold">Payment Successful</h2>
-            <p className="text-muted-foreground text-sm">
+            <h2 className="text-display text-h3 font-semibold tracking-tight">
+              Payment Successful
+            </h2>
+            <p className="text-muted-foreground text-p1">
               Your {formatPaymentType(paymentType).toLowerCase()} of{" "}
               <strong>{formatPesewas(amount)}</strong> has been received.
             </p>
@@ -40,12 +42,14 @@ export function PaymentResult({
 
       {status === "failed" && (
         <>
-          <div className="bg-status-error-soft flex h-20 w-20 items-center justify-center rounded-full">
-            <XCircle className="text-status-error h-10 w-10" />
+          <div className="bg-status-error-soft flex size-20 items-center justify-center rounded-full">
+            <XCircle className="text-status-error size-10" aria-hidden />
           </div>
           <div className="space-y-2">
-            <h2 className="text-xl font-bold">Payment Failed</h2>
-            <p className="text-muted-foreground text-sm">
+            <h2 className="text-display text-h3 font-semibold tracking-tight">
+              Payment Failed
+            </h2>
+            <p className="text-muted-foreground text-p1">
               Your {formatPaymentType(paymentType).toLowerCase()} of{" "}
               <strong>{formatPesewas(amount)}</strong> could not be processed.
               Please try again.
@@ -56,12 +60,14 @@ export function PaymentResult({
 
       {status === "timeout" && (
         <>
-          <div className="bg-status-warning-soft flex h-20 w-20 items-center justify-center rounded-full">
-            <Clock className="text-status-warning h-10 w-10" />
+          <div className="bg-status-warning-soft flex size-20 items-center justify-center rounded-full">
+            <Clock className="text-status-warning size-10" aria-hidden />
           </div>
           <div className="space-y-2">
-            <h2 className="text-xl font-bold">Payment Pending</h2>
-            <p className="text-muted-foreground text-sm">
+            <h2 className="text-display text-h3 font-semibold tracking-tight">
+              Payment Pending
+            </h2>
+            <p className="text-muted-foreground text-p1">
               We haven&apos;t received confirmation yet. If you approved the
               payment, it may take a moment to process.
             </p>
@@ -69,11 +75,14 @@ export function PaymentResult({
         </>
       )}
 
-      <div className="flex gap-3">
+      <div className="flex flex-wrap justify-center gap-3">
         {(status === "failed" || status === "timeout") && onRetry && (
-          <Button onClick={onRetry}>Try Again</Button>
+          <Button size="lg" onClick={onRetry}>
+            Try Again
+          </Button>
         )}
         <Button
+          size="lg"
           variant={status === "success" ? "default" : "outline"}
           onClick={onBackToOrder}
         >

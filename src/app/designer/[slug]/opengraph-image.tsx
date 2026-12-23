@@ -1,5 +1,11 @@
 import { ImageResponse } from "next/og";
 import { parseStringList } from "@/lib/utils/parse-list";
+import {
+  OG_COLORS,
+  boneAlpha,
+  inkAlpha,
+  loadDisplayFont,
+} from "@/lib/og/brand";
 
 export const runtime = "edge";
 export const alt = "Nidlo designer profile";
@@ -93,6 +99,7 @@ export default async function OgImage({ params }: Props) {
   const totalReviews = profile?.totalReviews ?? 0;
   const city = designer?.city ?? null;
   const background = getPortfolioBackground(profile?.portfolioImages);
+  const fonts = await loadDisplayFont();
 
   return new ImageResponse(
     <div
@@ -103,11 +110,13 @@ export default async function OgImage({ params }: Props) {
         flexDirection: "column",
         justifyContent: "flex-end",
         padding: 64,
-        backgroundColor: "#0b0b0c",
-        backgroundImage: background ? `url(${background})` : undefined,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        color: "white",
+        backgroundColor: OG_COLORS.ink,
+        ...(background && {
+          backgroundImage: `url(${background})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }),
+        color: OG_COLORS.bone,
         fontFamily: "system-ui, sans-serif",
       }}
     >
@@ -116,8 +125,7 @@ export default async function OgImage({ params }: Props) {
         style={{
           position: "absolute",
           inset: 0,
-          background:
-            "linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.45) 50%, rgba(0,0,0,0.15) 100%)",
+          background: `linear-gradient(to top, ${inkAlpha(0.85)} 0%, ${inkAlpha(0.45)} 50%, ${inkAlpha(0.15)} 100%)`,
           display: "flex",
         }}
       />
@@ -129,7 +137,8 @@ export default async function OgImage({ params }: Props) {
           top: 48,
           left: 64,
           fontSize: 28,
-          fontWeight: 600,
+          fontWeight: 700,
+          fontFamily: "Maven Pro",
           letterSpacing: 2,
           textTransform: "uppercase",
           display: "flex",
@@ -161,7 +170,7 @@ export default async function OgImage({ params }: Props) {
                 style={{
                   padding: "6px 14px",
                   borderRadius: 999,
-                  backgroundColor: "rgba(255,255,255,0.18)",
+                  backgroundColor: boneAlpha(0.18),
                   fontSize: 22,
                   display: "flex",
                 }}
@@ -174,7 +183,8 @@ export default async function OgImage({ params }: Props) {
         <div
           style={{
             fontSize: 76,
-            fontWeight: 800,
+            fontWeight: 700,
+            fontFamily: "Maven Pro",
             lineHeight: 1.05,
             display: "flex",
           }}
@@ -193,7 +203,7 @@ export default async function OgImage({ params }: Props) {
         >
           {ratingAvg > 0 && (
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ color: "#ffc94d" }}>★</span>
+              <span style={{ color: OG_COLORS.copper }}>★</span>
               <span>{ratingAvg.toFixed(1)}</span>
               <span style={{ opacity: 0.7 }}>({totalReviews})</span>
             </div>
@@ -202,6 +212,6 @@ export default async function OgImage({ params }: Props) {
         </div>
       </div>
     </div>,
-    { ...size }
+    { ...size, fonts }
   );
 }

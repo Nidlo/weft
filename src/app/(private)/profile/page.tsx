@@ -4,9 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ChevronRight,
   Coins,
-  ExternalLink,
   LifeBuoy,
   LogOut,
   Mail,
@@ -34,11 +32,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 import { GlassCard } from "@/components/ui/glass-card";
+import { MenuItem } from "@/components/ui/menu-item";
 import { StyleProfileCard } from "@/components/profile/style-profile-card";
 import { ReplayMenu } from "@/lib/tour/replay-menu";
 import { useImageThumbnail } from "@/lib/utils/imagekit";
-import { cn } from "@/lib/utils";
 
 interface QuickLink {
   href: string;
@@ -112,13 +111,10 @@ export default function ProfilePage() {
     <AppShell>
       <div className="space-y-7">
         <header>
-          <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
-            Account
-          </p>
-          <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+          <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
             My profile
-          </h1>
-          <p className="text-muted-foreground mt-2 text-sm sm:text-base">
+          </p>
+          <p className="text-muted-foreground text-p3 mt-2">
             Manage your account, contact info, and notifications.
           </p>
         </header>
@@ -148,27 +144,18 @@ export default function ProfilePage() {
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-display truncate text-xl font-semibold tracking-tight sm:text-2xl">
+              <h1 className="text-display text-h2 truncate leading-tight font-semibold tracking-tight">
                 {user.fullName || "No name set"}
-              </h2>
+              </h1>
               <div className="mt-2 flex items-center gap-2">
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase",
-                    user.isDesigner
-                      ? "bg-copper/15 text-copper-soft ring-copper/30 ring-1"
-                      : "bg-secondary text-foreground/80"
-                  )}
-                >
-                  {user.isDesigner ? (
-                    <>
-                      <Scissors className="h-3 w-3" aria-hidden />
-                      Designer
-                    </>
-                  ) : (
-                    "Client"
-                  )}
-                </span>
+                {user.isDesigner ? (
+                  <Badge>
+                    <Scissors aria-hidden />
+                    Designer
+                  </Badge>
+                ) : (
+                  <Badge variant="neutral">Client</Badge>
+                )}
               </div>
             </div>
             <Button
@@ -187,10 +174,10 @@ export default function ProfilePage() {
         {/* Contact info */}
         <section>
           <header className="mb-4">
-            <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
               Contact
             </p>
-            <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
+            <h2 className="text-display text-h3 mt-1.5 font-semibold tracking-tight">
               How to reach you
             </h2>
           </header>
@@ -212,34 +199,21 @@ export default function ProfilePage() {
         {user.isDesigner && user.designerProfile?.slug && (
           <section>
             <header className="mb-4">
-              <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+              <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
                 Designer
               </p>
-              <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
+              <h2 className="text-display text-h3 mt-1.5 font-semibold tracking-tight">
                 Your public profile
               </h2>
             </header>
             <GlassCard variant="solid" className="p-2">
-              <Link
+              <MenuItem
                 href={`/designer/${user.designerProfile.slug}`}
-                className="group hover:bg-card focus-visible:bg-card flex items-center gap-3 rounded-xl px-3 py-3 transition-colors duration-200 focus-visible:outline-none"
-              >
-                <span className="bg-secondary text-foreground ring-border group-hover:bg-foreground group-hover:text-background flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 transition-colors">
-                  <Scissors className="h-4 w-4" aria-hidden />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-display text-sm font-semibold tracking-tight">
-                    View as client
-                  </p>
-                  <p className="text-muted-foreground truncate text-xs">
-                    See exactly what clients see on your profile
-                  </p>
-                </div>
-                <ExternalLink
-                  className="text-muted-foreground group-hover:text-copper h-4 w-4 shrink-0 transition-colors"
-                  aria-hidden
-                />
-              </Link>
+                icon={Scissors}
+                label="View as client"
+                description="See exactly what clients see on your profile"
+                chevron
+              />
             </GlassCard>
           </section>
         )}
@@ -247,16 +221,23 @@ export default function ProfilePage() {
         {/* Quick links */}
         <section>
           <header className="mb-4">
-            <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
               Shortcuts
             </p>
-            <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
+            <h2 className="text-display text-h3 mt-1.5 font-semibold tracking-tight">
               Quick links
             </h2>
           </header>
-          <GlassCard variant="solid" className="divide-border/60 divide-y p-2">
+          <GlassCard variant="solid" className="space-y-1 p-2">
             {visibleLinks.map((link) => (
-              <QuickLinkRow key={link.href} link={link} />
+              <MenuItem
+                key={link.href}
+                href={link.href}
+                icon={link.icon}
+                label={link.label}
+                description={link.description}
+                chevron
+              />
             ))}
           </GlassCard>
         </section>
@@ -264,10 +245,10 @@ export default function ProfilePage() {
         {/* Show me around */}
         <section>
           <header className="mb-4">
-            <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
               Show me around
             </p>
-            <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
+            <h2 className="text-display text-h3 mt-1.5 font-semibold tracking-tight">
               Replay a tour
             </h2>
           </header>
@@ -305,10 +286,10 @@ export default function ProfilePage() {
       <Dialog open={confirmAllOpen} onOpenChange={setConfirmAllOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="text-display text-2xl font-semibold tracking-tight">
+            <DialogTitle className="text-display text-h3 font-semibold tracking-tight">
               Sign out of all devices?
             </DialogTitle>
-            <DialogDescription className="text-sm leading-relaxed">
+            <DialogDescription className="text-p1 leading-relaxed">
               This signs you out of every browser and tab where you&apos;re
               currently logged in: phone, laptop, tablet, anywhere. You&apos;ll
               need to log in again on each device.
@@ -357,37 +338,11 @@ function ContactRow({ icon: Icon, label, value }: ContactRowProps) {
         <Icon className="h-4 w-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.16em] uppercase">
+        <p className="text-muted-foreground text-p2 font-semibold tracking-[0.16em] uppercase">
           {label}
         </p>
-        <p className="truncate text-sm font-medium tabular-nums">{value}</p>
+        <p className="text-p1 truncate font-medium tabular-nums">{value}</p>
       </div>
     </div>
-  );
-}
-
-function QuickLinkRow({ link }: { link: QuickLink }) {
-  const Icon = link.icon;
-  return (
-    <Link
-      href={link.href}
-      className="group hover:bg-card focus-visible:bg-card flex items-center gap-3 rounded-xl px-3 py-3 transition-colors duration-200 focus-visible:outline-none"
-    >
-      <span className="bg-secondary text-foreground ring-border group-hover:bg-foreground group-hover:text-background flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 transition-colors">
-        <Icon className="h-4 w-4" aria-hidden />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-display text-sm font-semibold tracking-tight">
-          {link.label}
-        </p>
-        <p className="text-muted-foreground truncate text-xs">
-          {link.description}
-        </p>
-      </div>
-      <ChevronRight
-        className="text-muted-foreground group-hover:text-copper h-4 w-4 shrink-0 transition-all group-hover:translate-x-0.5"
-        aria-hidden
-      />
-    </Link>
   );
 }

@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import { useRespondToOrder } from "@/lib/hooks/use-orders";
 import { formatPesewas } from "@/lib/utils/order";
 import type { GqlOrderDetail } from "@/types/graphql";
@@ -74,7 +74,7 @@ export function DesignerResponseSheet({
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button>Respond to Order</Button>
+        <Button size="lg">Respond to Order</Button>
       </SheetTrigger>
       <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
         <SheetHeader>
@@ -87,11 +87,16 @@ export function DesignerResponseSheet({
 
         {!action ? (
           <div className="mt-6 grid gap-3">
-            <Button onClick={() => setAction("accept")} className="w-full">
+            <Button
+              size="lg"
+              onClick={() => setAction("accept")}
+              className="w-full"
+            >
               Accept at a price
             </Button>
             <Button
               variant="outline"
+              size="lg"
               onClick={() => setAction("counter")}
               className="w-full"
             >
@@ -99,6 +104,7 @@ export function DesignerResponseSheet({
             </Button>
             <Button
               variant="destructive"
+              size="lg"
               onClick={() => setAction("decline")}
               className="w-full"
             >
@@ -107,42 +113,46 @@ export function DesignerResponseSheet({
           </div>
         ) : action === "accept" ? (
           <div className="mt-6 space-y-4">
-            <div>
-              <Label htmlFor="accept-price">Confirm price (GHS)</Label>
+            <Field
+              htmlFor="accept-price"
+              label="Confirm price (GHS)"
+              required
+              hint="Starts at the budget ceiling. Adjust before confirming if you agreed on a different amount."
+            >
               <Input
-                id="accept-price"
+                className="h-11"
                 type="number"
                 step="0.01"
                 min="0"
                 value={acceptPriceGhs}
                 onChange={(e) => setAcceptPriceGhs(e.target.value)}
               />
-              <p className="text-muted-foreground mt-1 text-xs">
-                Starts at the budget ceiling. Adjust before confirming if you
-                agreed on a different amount.
-              </p>
-            </div>
+            </Field>
             <div className="flex gap-2">
               <Button
                 onClick={handleSubmit}
                 disabled={!acceptPriceGhs || parseFloat(acceptPriceGhs) <= 0}
                 loading={loading}
                 loadingLabel="Accepting..."
+                size="lg"
                 className="flex-1"
               >
                 Confirm Accept
               </Button>
-              <Button variant="outline" onClick={() => setAction(null)}>
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => setAction(null)}
+              >
                 Back
               </Button>
             </div>
           </div>
         ) : action === "counter" ? (
           <div className="mt-6 space-y-4">
-            <div>
-              <Label htmlFor="counter-price">Your Price (GHS)</Label>
+            <Field htmlFor="counter-price" label="Your Price (GHS)" required>
               <Input
-                id="counter-price"
+                className="h-11"
                 type="number"
                 step="0.01"
                 min="0"
@@ -150,53 +160,59 @@ export function DesignerResponseSheet({
                 value={counterPriceGhs}
                 onChange={(e) => setCounterPriceGhs(e.target.value)}
               />
-            </div>
-            <div>
-              <Label htmlFor="counter-message">Message (optional)</Label>
+            </Field>
+            <Field htmlFor="counter-message" label="Message">
               <Textarea
-                id="counter-message"
                 placeholder="Explain your pricing..."
                 value={counterMessage}
                 onChange={(e) => setCounterMessage(e.target.value)}
               />
-            </div>
+            </Field>
             <div className="flex gap-2">
               <Button
                 onClick={handleSubmit}
                 disabled={!counterPriceGhs}
                 loading={loading}
                 loadingLabel="Sending..."
+                size="lg"
                 className="flex-1"
               >
                 Send Counter Offer
               </Button>
-              <Button variant="outline" onClick={() => setAction(null)}>
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => setAction(null)}
+              >
                 Back
               </Button>
             </div>
           </div>
         ) : (
           <div className="mt-6 space-y-4">
-            <div>
-              <Label htmlFor="decline-reason">Reason (optional)</Label>
+            <Field htmlFor="decline-reason" label="Reason">
               <Textarea
-                id="decline-reason"
                 placeholder="Why are you declining this order?"
                 value={declineReason}
                 onChange={(e) => setDeclineReason(e.target.value)}
               />
-            </div>
+            </Field>
             <div className="flex gap-2">
               <Button
                 variant="destructive"
                 onClick={handleSubmit}
                 loading={loading}
                 loadingLabel="Declining..."
+                size="lg"
                 className="flex-1"
               >
                 Confirm Decline
               </Button>
-              <Button variant="outline" onClick={() => setAction(null)}>
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => setAction(null)}
+              >
                 Back
               </Button>
             </div>

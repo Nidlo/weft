@@ -5,6 +5,8 @@ import { Home, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 
+import { RetryButton } from "./retry-button";
+
 export const metadata: Metadata = {
   title: "You're offline",
   description: "Nidlo can't reach the network right now.",
@@ -24,22 +26,25 @@ export default function OfflinePage() {
         <div className="bg-copper/15 text-copper-soft ring-copper/30 mx-auto flex size-16 items-center justify-center rounded-2xl ring-1">
           <WifiOff className="h-7 w-7" aria-hidden />
         </div>
-        <p className="text-copper mt-6 text-[11px] font-semibold tracking-[0.18em] uppercase">
+        <p className="text-copper text-p2 mt-6 font-semibold tracking-[0.18em] uppercase">
           Connection lost
         </p>
-        <h1 className="text-display mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+        <h1 className="text-display text-h2 mt-2 font-semibold tracking-tight">
           You&apos;re offline
         </h1>
-        <p className="text-muted-foreground mt-3 text-sm">
+        <p className="text-muted-foreground text-p3 mt-3">
           Nidlo can&apos;t reach the network right now. Once your connection is
           back, you&apos;ll be able to browse designers and place orders again.
         </p>
-        <Button asChild variant="luxe" size="lg" className="mt-8 w-full gap-2">
-          <Link href="/">
-            <Home className="h-4 w-4" aria-hidden />
-            Try the home page
-          </Link>
-        </Button>
+        <div className="mt-8 flex flex-col gap-3">
+          <RetryButton />
+          <Button asChild variant="outline" size="lg" className="w-full gap-2">
+            <Link href="/">
+              <Home className="h-4 w-4" aria-hidden />
+              Try the home page
+            </Link>
+          </Button>
+        </div>
       </GlassCard>
     </main>
   );

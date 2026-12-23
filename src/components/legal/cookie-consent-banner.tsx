@@ -82,31 +82,31 @@ export function CookieConsentBanner() {
       aria-live="polite"
       // bottom-20 on mobile clears the 16px bottom-nav (h-16) plus a 16px
       // gap; on >=md the nav is hidden so we drop to bottom-4.
-      className="bg-background/95 fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-2xl flex-col gap-3 rounded-2xl border p-4 shadow-2xl backdrop-blur-sm sm:flex-row sm:items-center sm:gap-4 md:bottom-4"
+      className="bg-background/95 fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-2xl flex-col gap-3 rounded-xl border p-4 shadow-[var(--shadow-3)] backdrop-blur-sm sm:flex-row sm:items-center sm:gap-4 md:bottom-4"
       data-testid="cookie-consent-banner"
     >
       <div className="bg-copper/10 ring-copper/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-full ring-1">
         <Cookie className="text-copper h-5 w-5" aria-hidden />
       </div>
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-sm font-semibold">A quick word on cookies</p>
-        <p className="text-muted-foreground text-xs leading-relaxed">
+        <p className="text-p1 font-semibold">A quick word on cookies</p>
+        <p className="text-muted-foreground text-p2 leading-relaxed">
           We use cookies to keep you signed in and remember your preferences.
           With your okay, we&apos;d also like to use analytics cookies to
-          understand how Nidlo is used so we can improve it.{" "}
-          <Link
-            href="/cookies"
-            className="text-copper font-medium underline-offset-2 hover:underline"
-          >
-            Read our cookie policy
-          </Link>
-          .
+          understand how Nidlo is used so we can improve it.
         </p>
+        <Link
+          href="/cookies"
+          className="text-copper text-p2 focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 items-center rounded-sm font-medium underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
+        >
+          Read our cookie policy
+        </Link>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <Button
           variant="ghost"
-          size="sm"
+          size="lg"
+          className="flex-1 sm:h-10 sm:flex-none sm:px-5"
           onClick={decline}
           data-testid="cookie-consent-decline"
         >
@@ -115,7 +115,8 @@ export function CookieConsentBanner() {
         <Button
           ref={acceptButtonRef}
           variant="luxe"
-          size="sm"
+          size="lg"
+          className="flex-1 sm:h-10 sm:flex-none sm:px-5"
           onClick={accept}
           data-testid="cookie-consent-accept"
         >

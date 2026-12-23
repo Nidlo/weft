@@ -1,0 +1,64 @@
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+
+import type { GqlOrderUpdate, GqlUser } from "@/types/graphql";
+import { OrderTimeline } from "./order-timeline";
+
+function makeUpdate(
+  id: string,
+  toStatus: string,
+  overrides: Partial<GqlOrderUpdate> = {}
+): GqlOrderUpdate {
+  return {
+    id,
+    orderId: "o-1",
+    fromStatus: "confirmed",
+    toStatus,
+    notes: null,
+    photos: null,
+    updatedBy: { id: "u-2", fullName: "Kojo Atelier" } as GqlUser,
+    createdAt: "2026-12-01T10:00:00Z",
+    ...overrides,
+  };
+}
+
+describe("OrderTimeline", () => {
+  it("shows an empty state when there are no updates", () => {
+    render(<OrderTimeline updates={[]} />);
+
+    expect(screen.getByText(/no updates yet/i)).toBeInTheDocument();
+  });
+
+  it("lists the newest update first and marks only it as latest", () => {
+    const { container } = render(
+      <OrderTimeline
+        updates={[
+          makeUpdate("u1", "fabric_ready"),
+          makeUpdate("u2", "cutting"),
+          makeUpdate("u3", "sewing", { notes: "Seams pinned" }),
+        ]}
+      />
+    );
+
+    const items = screen.getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(items[0]).toHaveTextContent("Sewing");
+    expect(items[0]).toHaveTextContent("Seams pinned");
+    expect(container.querySelectorAll("[data-latest]")).toHaveLength(1);
+    expect(items[0].querySelector("[data-latest]")).not.toBeNull();
+  });
+
+  it("tags each update with its status tone", () => {
+    render(
+      <OrderTimeline
+        updates={[makeUpdate("u1", "sewing"), makeUpdate("u2", "ready")]}
+      />
+    );
+
+    expect(screen.getByText("Sewing")).toHaveAttribute("data-variant", "info");
+    expect(screen.getByText("Ready")).toHaveAttribute(
+      "data-variant",
+      "success"
+    );
+  });
+});

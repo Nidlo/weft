@@ -29,7 +29,7 @@ export function DateSeparator({ date }: DateSeparatorProps) {
         className="to-border h-px flex-1 bg-linear-to-r from-transparent"
         aria-hidden
       />
-      <span className="bg-card text-muted-foreground ring-border/60 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold tracking-[0.16em] uppercase ring-1">
+      <span className="bg-card text-muted-foreground ring-border/60 text-p2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold tracking-[0.16em] uppercase ring-1">
         <span className="bg-copper size-1 rounded-full" aria-hidden />
         {label}
       </span>

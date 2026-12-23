@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, X } from "lucide-react";
+import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 // Chromium fires `beforeinstallprompt` with a custom event that exposes a
@@ -92,31 +92,38 @@ export function PwaInstallPrompt() {
 
   return (
     <div
-      className="bg-background fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl border p-3 shadow-lg sm:bottom-4"
+      className="bg-card text-card-foreground border-border/60 fixed inset-x-3 bottom-20 z-40 mx-auto flex max-w-md flex-col gap-3 rounded-xl border p-4 shadow-[var(--shadow-3)] md:bottom-4"
       role="region"
       aria-label="Install Nidlo"
     >
-      <div className="bg-primary/10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
-        <Download className="text-primary h-5 w-5" />
+      <div className="flex items-center gap-3">
+        <div className="bg-primary/10 flex size-10 shrink-0 items-center justify-center rounded-full">
+          <Download aria-hidden="true" className="text-primary size-5" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-p3 font-semibold">Install Nidlo</p>
+          <p className="text-p2 text-muted-foreground">
+            Faster launch and push notifications.
+          </p>
+        </div>
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium">Install Nidlo</p>
-        <p className="text-muted-foreground text-xs">
-          Faster launch and push notifications.
-        </p>
+      <div className="flex justify-end gap-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="min-h-11 sm:min-h-8"
+          onClick={handleDismiss}
+        >
+          Not now
+        </Button>
+        <Button
+          size="sm"
+          className="min-h-11 sm:min-h-8"
+          onClick={handleInstall}
+        >
+          Install
+        </Button>
       </div>
-      <Button size="sm" onClick={handleInstall}>
-        Install
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="Dismiss install prompt"
-        className="h-8 w-8"
-        onClick={handleDismiss}
-      >
-        <X className="h-4 w-4" />
-      </Button>
     </div>
   );
 }

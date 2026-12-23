@@ -20,6 +20,8 @@ interface OnboardingShellProps {
   onComplete: () => void;
   /** Optional skip handler - when present, a Skip button is rendered. */
   onSkip?: () => void;
+  /** Label for the Skip button. */
+  skipLabel?: string;
   /** Disables the Next/Complete button. */
   canProceed: boolean;
   /** True while the final mutation is in flight. */
@@ -63,6 +65,7 @@ export function OnboardingShell({
   onNext,
   onComplete,
   onSkip,
+  skipLabel = "Skip",
   canProceed,
   saving = false,
   completeLabel = "Complete setup",
@@ -79,13 +82,13 @@ export function OnboardingShell({
         data-tour-id={tourPrefix ? `${tourPrefix}.header` : undefined}
         className="mb-8 text-center"
       >
-        <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+        <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
           {eyebrow}
         </p>
-        <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+        <h1 className="text-display text-h1 mt-2 leading-tight font-semibold tracking-tight">
           {title}
         </h1>
-        <p className="text-muted-foreground mt-2 text-sm">
+        <p className="text-muted-foreground text-p1 mt-2">
           Step {step + 1} of {steps.length} ·{" "}
           <span className="text-foreground font-medium">{steps[step]}</span>
         </p>
@@ -110,60 +113,57 @@ export function OnboardingShell({
           </AnimatePresence>
         </div>
 
-        <div className="border-border/60 mt-8 flex items-center justify-between gap-3 border-t pt-6">
+        <div className="border-border/60 bg-card sticky bottom-[var(--wizard-bar-bottom,0px)] z-10 -mx-6 mt-8 -mb-6 flex flex-wrap items-center gap-x-2 gap-y-3 rounded-b-xl border-t px-6 py-6 sm:-mx-8 sm:-mb-8 sm:px-8">
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="lg"
             onClick={onBack}
             disabled={isFirstStep || saving}
-            className="text-muted-foreground hover:text-foreground gap-1.5"
+            className="mr-auto gap-1.5"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden />
+            <ArrowLeft className="size-4" aria-hidden />
             Back
           </Button>
 
-          <div className="flex items-center gap-2">
-            {onSkip && !isLastStep && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="lg"
-                onClick={onSkip}
-                disabled={saving}
-              >
-                Skip
-              </Button>
-            )}
-            {isLastStep ? (
-              <Button
-                type="button"
-                variant="luxe"
-                size="lg"
-                onClick={onComplete}
-                disabled={!canProceed}
-                loading={saving}
-                loadingLabel="Saving..."
-                className="gap-1.5"
-              >
-                {completeLabel}
-                <Check className="h-4 w-4" aria-hidden />
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                variant="luxe"
-                size="lg"
-                onClick={onNext}
-                disabled={!canProceed}
-                data-tour-id={tourPrefix ? `${tourPrefix}.continue` : undefined}
-                className="gap-1.5"
-              >
-                Continue
-                <ArrowRight className="h-4 w-4" aria-hidden />
-              </Button>
-            )}
-          </div>
+          {onSkip && !isLastStep && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="lg"
+              onClick={onSkip}
+              disabled={saving}
+              className="order-last w-full sm:order-none sm:w-auto"
+            >
+              {skipLabel}
+            </Button>
+          )}
+          {isLastStep ? (
+            <Button
+              type="button"
+              size="lg"
+              onClick={onComplete}
+              disabled={!canProceed}
+              loading={saving}
+              loadingLabel="Saving..."
+              className="gap-1.5"
+            >
+              {completeLabel}
+              <Check className="size-4" aria-hidden />
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="lg"
+              onClick={onNext}
+              disabled={!canProceed}
+              data-tour-id={tourPrefix ? `${tourPrefix}.continue` : undefined}
+              className="gap-1.5"
+            >
+              Continue
+              <ArrowRight className="size-4" aria-hidden />
+            </Button>
+          )}
         </div>
       </GlassCard>
     </div>
@@ -204,7 +204,7 @@ function StepIndicator({ steps, step, onStepSelect }: StepIndicatorProps) {
       />
       {/* Animated copper thread that grows with progress */}
       <motion.div
-        className="bg-copper absolute top-4 left-0 h-px"
+        className="bg-foreground absolute top-4 left-0 h-px"
         initial={false}
         animate={{ width: `${fillPct}%` }}
         transition={
@@ -222,11 +222,12 @@ function StepIndicator({ steps, step, onStepSelect }: StepIndicatorProps) {
 
           const node = (
             <motion.span
+              data-state={state}
               className={cn(
-                "ring-background flex size-8 items-center justify-center rounded-full text-xs font-semibold tabular-nums ring-2",
-                state === "done" && "bg-copper text-background",
+                "ring-background text-p2 flex size-8 items-center justify-center rounded-full font-semibold tabular-nums ring-2",
+                state === "done" && "bg-foreground text-background",
                 state === "active" &&
-                  "bg-foreground text-background shadow-(--shadow-glow)",
+                  "bg-copper text-background shadow-(--shadow-glow)",
                 state === "upcoming" &&
                   "bg-card text-muted-foreground border-border border"
               )}
@@ -239,7 +240,7 @@ function StepIndicator({ steps, step, onStepSelect }: StepIndicatorProps) {
               transition={{ duration: 0.45 }}
             >
               {state === "done" ? (
-                <Check className="h-3.5 w-3.5" aria-hidden />
+                <Check className="size-3.5" aria-hidden />
               ) : (
                 i + 1
               )}
@@ -257,7 +258,7 @@ function StepIndicator({ steps, step, onStepSelect }: StepIndicatorProps) {
                   type="button"
                   onClick={() => onStepSelect(i)}
                   aria-label={`Go back to step ${i + 1}: ${label}`}
-                  className="focus-visible:ring-copper rounded-full focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                  className="focus-visible:ring-ring focus-visible:ring-offset-background rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                 >
                   {node}
                 </button>
@@ -269,7 +270,7 @@ function StepIndicator({ steps, step, onStepSelect }: StepIndicatorProps) {
                   mobile. */}
               <span
                 className={cn(
-                  "hidden max-w-20 truncate text-center text-[11px] font-medium tracking-[0.12em] uppercase sm:block",
+                  "text-p2 hidden max-w-20 truncate text-center font-medium tracking-[0.12em] uppercase sm:block",
                   state === "active"
                     ? "text-foreground"
                     : "text-muted-foreground"

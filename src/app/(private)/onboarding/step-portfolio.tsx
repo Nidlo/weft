@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { useAddPortfolioImage } from "@/lib/hooks/use-profile-mutations";
 import { cn } from "@/lib/utils";
+import { serverErrorMessage } from "@/lib/graphql/error-code";
 import { ImageEditor } from "@/components/shared/image-editor";
 import { useImageEditor } from "@/lib/hooks/use-image-editor";
 
@@ -61,11 +62,13 @@ export function StepPortfolio() {
         }
         return { ok: false, reason: "Server didn't return the new image." };
       } catch (err) {
-        const reason =
-          err instanceof Error
-            ? err.message
-            : "Upload failed. Check your connection and try again.";
-        return { ok: false, reason };
+        return {
+          ok: false,
+          reason: serverErrorMessage(
+            err,
+            "Upload failed. Check your connection and try again."
+          ),
+        };
       }
     },
     [addImage]
@@ -170,14 +173,14 @@ export function StepPortfolio() {
   return (
     <div className="space-y-7">
       <div className="flex items-start gap-3">
-        <span className="bg-secondary text-foreground flex size-9 shrink-0 items-center justify-center rounded-xl">
-          <Camera className="h-4 w-4" aria-hidden />
+        <span className="bg-secondary text-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
+          <Camera className="size-4" aria-hidden />
         </span>
         <div className="flex-1">
-          <h2 className="text-display text-lg font-semibold tracking-tight">
+          <h2 className="text-display text-h4 font-semibold tracking-tight">
             Show your best work.
           </h2>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="text-muted-foreground text-p1 mt-1">
             <span className="text-foreground font-medium tabular-nums">
               {images.length}
             </span>
@@ -196,24 +199,23 @@ export function StepPortfolio() {
         }}
         onDragLeave={() => setDragOver(false)}
         className={cn(
-          "relative rounded-2xl border-2 border-dashed p-8 text-center transition-all duration-200",
+          "relative rounded-xl border-2 border-dashed p-6 text-center transition-colors duration-200 sm:p-8",
           dragOver
             ? "border-copper bg-copper/5"
             : "border-border hover:border-foreground/30 hover:bg-card/40",
           isFull && "pointer-events-none opacity-60"
         )}
       >
-        <span className="bg-secondary text-foreground mx-auto flex size-14 items-center justify-center rounded-2xl">
-          <Upload className="h-6 w-6" aria-hidden />
+        <span className="bg-secondary text-foreground mx-auto flex size-14 items-center justify-center rounded-xl">
+          <Upload className="size-6" aria-hidden />
         </span>
-        <p className="mt-4 text-sm font-medium">
+        <p className="text-p1 mt-4 font-medium">
           Drag & drop images, or pick from your device
         </p>
         <Button
           type="button"
-          variant="luxe-outline"
-          size="sm"
-          className="mt-4"
+          variant="outline"
+          className="mt-4 h-11"
           disabled={isFull}
           loading={uploading}
           loadingLabel="Uploading..."
@@ -230,7 +232,7 @@ export function StepPortfolio() {
           aria-label="Upload portfolio images"
           onChange={(e) => handleFiles(e.target.files)}
         />
-        <p className="text-muted-foreground mt-2 text-xs">
+        <p className="text-muted-foreground text-p2 mt-2">
           JPEG, PNG, or WebP · max 10MB each
         </p>
       </div>
@@ -238,45 +240,50 @@ export function StepPortfolio() {
       {/* Failed uploads - persistent, with retry */}
       {failed.length > 0 && (
         <div className="space-y-2">
-          <p className="text-status-error-fg text-sm font-medium">
+          <p className="text-status-error-fg text-p1 font-medium">
             {failed.length} upload{failed.length === 1 ? "" : "s"} failed
           </p>
           <ul className="space-y-2">
             {failed.map((entry) => (
               <li
                 key={entry.id}
-                className="border-status-error-soft bg-status-error-soft/40 flex items-center gap-3 rounded-2xl border p-3"
+                className="border-status-error-soft bg-status-error-soft/40 flex items-center gap-3 rounded-xl border p-3"
               >
-                <AlertCircle className="text-status-error h-4 w-4 shrink-0" />
+                <AlertCircle
+                  className="text-status-error size-4 shrink-0"
+                  aria-hidden
+                />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">
+                  <p className="text-p1 truncate font-medium">
                     {entry.file.name}
                   </p>
-                  <p className="text-status-error-fg text-xs">{entry.reason}</p>
+                  <p className="text-status-error-fg text-p2">{entry.reason}</p>
                 </div>
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
+                  className="h-11"
                   onClick={() => handleRetry(entry)}
                   disabled={retrying === entry.id}
                 >
                   <RefreshCw
                     className={cn(
-                      "mr-1 h-3 w-3",
+                      "size-4",
                       retrying === entry.id && "animate-spin"
                     )}
+                    aria-hidden
                   />
                   Retry
                 </Button>
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
+                  className="size-11"
                   aria-label={`Dismiss ${entry.file.name}`}
                   onClick={() => handleDismissFailure(entry.id)}
                 >
-                  <X className="h-3 w-3" />
+                  <X className="size-4" aria-hidden />
                 </Button>
               </li>
             ))}
@@ -307,12 +314,12 @@ export function StepPortfolio() {
       <GlassCard variant="ghost" className="p-5">
         <div className="flex items-start gap-3">
           <Lightbulb
-            className="text-copper mt-0.5 h-4 w-4 shrink-0"
+            className="text-copper mt-0.5 size-4 shrink-0"
             aria-hidden
           />
           <div>
-            <p className="text-sm font-medium">Photo tips</p>
-            <ul className="text-muted-foreground marker:text-copper mt-2 list-disc space-y-1 pl-4 text-sm">
+            <p className="text-p1 font-medium">Photo tips</p>
+            <ul className="text-muted-foreground marker:text-copper text-p1 mt-2 list-disc space-y-1 pl-4">
               <li>Well-lit photos showing the full garment</li>
               <li>Close-ups of detailed work and stitching</li>
               <li>Garments being worn, when possible</li>

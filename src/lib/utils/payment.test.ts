@@ -65,35 +65,20 @@ describe("getPaymentMethodConfig", () => {
 });
 
 describe("getPaymentStatusConfig", () => {
-  it("uses semantic warning tokens for pending", () => {
-    const cfg = getPaymentStatusConfig("pending");
-    expect(cfg.label).toBe("Pending");
-    expect(cfg.color).toBe("text-status-warning-fg");
-    expect(cfg.bgColor).toBe("bg-status-warning-soft");
+  it.each([
+    ["pending", "Pending", "warning"],
+    ["success", "Paid", "success"],
+    ["failed", "Failed", "error"],
+    ["refunded", "Refunded", "info"],
+  ])("maps %s to the %s label and %s tone", (status, label, tone) => {
+    const cfg = getPaymentStatusConfig(status);
+    expect(cfg.label).toBe(label);
+    expect(cfg.tone).toBe(tone);
   });
 
-  it("uses semantic success tokens for paid", () => {
-    const cfg = getPaymentStatusConfig("success");
-    expect(cfg.color).toBe("text-status-success-fg");
-    expect(cfg.bgColor).toBe("bg-status-success-soft");
-  });
-
-  it("uses semantic error tokens for failed", () => {
-    const cfg = getPaymentStatusConfig("failed");
-    expect(cfg.color).toBe("text-status-error-fg");
-    expect(cfg.bgColor).toBe("bg-status-error-soft");
-  });
-
-  it("uses semantic info tokens for refunded", () => {
-    const cfg = getPaymentStatusConfig("refunded");
-    expect(cfg.color).toBe("text-status-info-fg");
-    expect(cfg.bgColor).toBe("bg-status-info-soft");
-  });
-
-  it("falls back to muted tokens for unknown statuses", () => {
+  it("falls back to the raw status and a neutral tone for unknown statuses", () => {
     const cfg = getPaymentStatusConfig("disputed");
     expect(cfg.label).toBe("disputed");
-    expect(cfg.color).toBe("text-muted-foreground");
-    expect(cfg.bgColor).toBe("bg-muted");
+    expect(cfg.tone).toBe("neutral");
   });
 });

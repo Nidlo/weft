@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@apollo/client/react";
 import { Palette, Sparkles, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { StitchLoader } from "@/components/ui/stitch-loader";
@@ -11,7 +12,6 @@ import { GENERATE_STYLE_PROFILE } from "@/lib/graphql/mutations/style";
 import { MY_STYLE_PROFILE } from "@/lib/graphql/queries/style";
 import { useMeasurements } from "@/lib/hooks/use-measurements";
 import { usePreferencesStore } from "@/lib/stores/preferences";
-import { cn } from "@/lib/utils";
 import type {
   GenerateStyleProfileData,
   MyStyleProfileData,
@@ -74,7 +74,7 @@ export function StyleProfileCard() {
         <GlassCard variant="solid" className="mt-4 p-8">
           <div className="flex flex-col items-center gap-3 py-4 text-center">
             <StitchLoader size={24} tone="copper" />
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground text-p1">
               Loading your style profile...
             </p>
           </div>
@@ -97,10 +97,10 @@ export function StyleProfileCard() {
             <Sparkles className="h-6 w-6" aria-hidden />
           </span>
           <div className="space-y-1.5">
-            <h3 className="text-display text-xl font-semibold tracking-tight">
+            <h3 className="text-display text-h3 font-semibold tracking-tight">
               Discover your style profile
             </h3>
-            <p className="text-muted-foreground mx-auto max-w-sm text-sm">
+            <p className="text-muted-foreground text-p1 mx-auto max-w-sm">
               We&apos;ll use your saved measurements + interests to suggest
               flattering silhouettes, fabrics, and a color palette tailored to
               your shape.
@@ -145,13 +145,13 @@ export function StyleProfileCard() {
         {/* Body shape headline + summary */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1">
-            <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
               Body shape
             </p>
-            <h3 className="text-display mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+            <h3 className="text-display text-h2 mt-1 font-semibold tracking-tight">
               {BODY_SHAPE_LABEL[profile.bodyShape] ?? profile.bodyShape}
             </h3>
-            <p className="text-muted-foreground mt-2 text-sm">
+            <p className="text-muted-foreground text-p1 mt-2">
               {profile.summary}
             </p>
           </div>
@@ -172,12 +172,12 @@ export function StyleProfileCard() {
 
         {/* Color palette */}
         {profile.colorPalette.length > 0 && (
-          <Field label="Color palette" icon={Palette}>
+          <Facet label="Color palette" icon={Palette}>
             <div className="mt-2 flex flex-wrap gap-2">
               {profile.colorPalette.map((color) => (
                 <span
                   key={color}
-                  className="border-border/60 bg-card/40 flex items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-xs font-medium tabular-nums"
+                  className="border-border/60 bg-card/40 text-p2 flex items-center gap-2 rounded-full border py-1 pr-3 pl-1 font-medium tabular-nums"
                 >
                   <span
                     className="ring-border size-5 rounded-full ring-1"
@@ -188,37 +188,37 @@ export function StyleProfileCard() {
                 </span>
               ))}
             </div>
-          </Field>
+          </Facet>
         )}
 
         {/* Silhouettes */}
         {profile.flatteringSilhouettes.length > 0 && (
-          <Field label="Flattering silhouettes">
+          <Facet label="Flattering silhouettes">
             <ChipRow chips={profile.flatteringSilhouettes} />
-          </Field>
+          </Facet>
         )}
 
         {/* Fabrics */}
         {profile.fabricRecommendations.length > 0 && (
-          <Field label="Fabric recommendations">
+          <Facet label="Fabric recommendations">
             <ChipRow chips={profile.fabricRecommendations} />
-          </Field>
+          </Facet>
         )}
 
         {/* Specializations */}
         {profile.recommendedSpecializations.length > 0 && (
-          <Field label="Designers to explore">
+          <Facet label="Designers to explore">
             <ChipRow
               chips={profile.recommendedSpecializations.map((slug) =>
                 slug.replace(/_/g, " ")
               )}
               tone="copper"
             />
-          </Field>
+          </Facet>
         )}
 
         {profile.fromFallback && (
-          <p className="bg-secondary text-muted-foreground rounded-xl px-3 py-2 text-xs">
+          <p className="bg-secondary text-muted-foreground text-p2 rounded-lg px-3 py-2">
             We&apos;re showing a default profile while AI analysis is
             unavailable. Try refreshing once your photo consent is granted.
           </p>
@@ -231,26 +231,27 @@ export function StyleProfileCard() {
 function Header() {
   return (
     <header className="mb-1">
-      <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+      <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
         Style
       </p>
-      <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
+      <h2 className="text-display text-h3 mt-1.5 font-semibold tracking-tight">
         Your style profile
       </h2>
     </header>
   );
 }
 
-interface FieldProps {
+interface FacetProps {
   label: string;
   icon?: React.ComponentType<{ className?: string }>;
   children: React.ReactNode;
 }
 
-function Field({ label, icon: Icon, children }: FieldProps) {
+/** A read-only label over a group of profile values; not a form field. */
+function Facet({ label, icon: Icon, children }: FacetProps) {
   return (
     <div>
-      <p className="text-muted-foreground flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.16em] uppercase">
+      <p className="text-muted-foreground text-p2 flex items-center gap-1.5 font-semibold tracking-[0.16em] uppercase">
         {Icon ? <Icon className="text-copper h-3 w-3" /> : null}
         {label}
       </p>
@@ -269,16 +270,10 @@ function ChipRow({
   return (
     <ul className="mt-2 flex flex-wrap gap-2">
       {chips.map((chip) => (
-        <li
-          key={chip}
-          className={cn(
-            "inline-flex items-center rounded-full px-3 py-1 text-xs font-medium",
-            tone === "copper"
-              ? "bg-copper/15 text-copper-soft ring-copper/30 ring-1"
-              : "bg-secondary text-foreground/80 ring-border ring-1"
-          )}
-        >
-          {chip}
+        <li key={chip}>
+          <Badge variant={tone === "copper" ? "default" : "neutral"}>
+            {chip}
+          </Badge>
         </li>
       ))}
     </ul>

@@ -105,7 +105,7 @@ export function StitchLoader({
       {label ? (
         <span
           className={cn(
-            "text-xs font-medium",
+            "text-p2 font-medium",
             tone === "copper" ? "text-copper" : "text-muted-foreground"
           )}
         >

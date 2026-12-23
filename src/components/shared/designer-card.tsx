@@ -38,34 +38,32 @@ export function DesignerCard({ designer }: Props) {
   return (
     <Link
       href={`/designer/${designer.slug}`}
-      className="group focus-visible:ring-ring focus-visible:ring-offset-background block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+      className="group focus-visible:ring-ring focus-visible:ring-offset-background block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
     >
       <GlassCard variant="solid" interactive glow="copper" className="p-5">
         <div className="flex items-start gap-4">
           <Avatar className="ring-border h-14 w-14 ring-1">
             <AvatarImage src={designerAvatar} alt={name} />
-            <AvatarFallback className="bg-secondary font-medium">
+            <AvatarFallback className="bg-secondary text-p1 font-medium">
               {getInitials(designer.displayName ?? designer.fullName)}
             </AvatarFallback>
           </Avatar>
 
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
-              <h3 className="text-display truncate text-lg font-semibold tracking-tight">
-                {name}
-              </h3>
+              <h3 className="text-display text-h3 truncate">{name}</h3>
               {!designer.isAcceptingOrders && (
                 <Badge
-                  variant="secondary"
-                  className="shrink-0 text-[10px] tracking-wider uppercase"
+                  variant="neutral"
+                  className="text-p4 shrink-0 tracking-wider uppercase"
                 >
                   Unavailable
                 </Badge>
               )}
             </div>
             {designer.city && (
-              <p className="text-muted-foreground mt-0.5 flex items-center gap-1 text-sm">
-                <MapPin className="h-3 w-3" aria-hidden />
+              <p className="text-p1 text-muted-foreground mt-0.5 flex items-center gap-1">
+                <MapPin className="size-3" aria-hidden />
                 <span className="truncate">
                   {designer.city}
                   {designer.distance != null && (
@@ -85,28 +83,26 @@ export function DesignerCard({ designer }: Props) {
             {specs.slice(0, 3).map((s: string) => (
               <Badge
                 key={s}
-                variant="outline"
-                className="border-border bg-background/50 rounded-full text-[11px] font-medium capitalize"
+                variant="neutral"
+                bordered
+                className="text-p2 capitalize"
               >
                 {s.replace(/-/g, " ")}
               </Badge>
             ))}
             {specs.length > 3 && (
-              <Badge
-                variant="outline"
-                className="border-border bg-background/50 rounded-full text-[11px] font-medium"
-              >
+              <Badge variant="neutral" bordered className="text-p2">
                 +{specs.length - 3}
               </Badge>
             )}
           </div>
         )}
 
-        <div className="border-border/60 mt-4 flex items-center justify-between border-t pt-3 text-sm">
+        <div className="border-border/60 text-p1 mt-4 flex items-center justify-between border-t pt-3">
           <div className="flex items-center gap-1.5">
             <Star
               className={cn(
-                "fill-copper text-copper h-4 w-4 transition-transform duration-300",
+                "fill-copper text-copper size-4 transition-transform duration-300",
                 "group-hover:scale-110 group-hover:rotate-12"
               )}
               aria-hidden

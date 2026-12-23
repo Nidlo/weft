@@ -172,7 +172,7 @@ export function ImageEditor({ file, onConfirm, onSkip, onCancel }: Props) {
         aria-describedby={undefined}
       >
         <DialogHeader className="px-5 pt-5">
-          <DialogTitle>Edit photo</DialogTitle>
+          <DialogTitle className="text-display text-h4">Edit photo</DialogTitle>
         </DialogHeader>
 
         <div className="bg-muted flex max-h-120 min-h-80 w-full items-center justify-center overflow-hidden p-3">
@@ -203,23 +203,25 @@ export function ImageEditor({ file, onConfirm, onSkip, onCancel }: Props) {
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
+                size="icon"
+                className="size-11"
                 onClick={rotateLeft}
                 aria-label="Rotate left"
               >
-                <RotateCcw className="h-4 w-4" aria-hidden />
+                <RotateCcw className="size-4" aria-hidden />
               </Button>
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
+                size="icon"
+                className="size-11"
                 onClick={rotateRight}
                 aria-label="Rotate right"
               >
-                <RotateCw className="h-4 w-4" aria-hidden />
+                <RotateCw className="size-4" aria-hidden />
               </Button>
             </div>
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-p2">
               Drag inside the photo to crop, or just rotate. No shape is forced
               - skip the crop to ship the full image.
             </p>
@@ -228,7 +230,7 @@ export function ImageEditor({ file, onConfirm, onSkip, onCancel }: Props) {
 
         <DialogFooter className="border-border/60 flex flex-row justify-between gap-2 border-t px-5 py-4">
           <DialogClose asChild>
-            <Button type="button" variant="ghost" size="sm">
+            <Button type="button" variant="ghost" className="h-11">
               Cancel
             </Button>
           </DialogClose>
@@ -236,7 +238,7 @@ export function ImageEditor({ file, onConfirm, onSkip, onCancel }: Props) {
             <Button
               type="button"
               variant="outline"
-              size="sm"
+              className="h-11"
               onClick={handleSkip}
               disabled={processing}
             >
@@ -244,7 +246,7 @@ export function ImageEditor({ file, onConfirm, onSkip, onCancel }: Props) {
             </Button>
             <Button
               type="button"
-              size="sm"
+              className="h-11"
               onClick={handleConfirm}
               loading={processing}
               disabled={processing}

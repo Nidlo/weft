@@ -23,6 +23,8 @@ export interface GqlUser {
   heightCm: number | null;
   phone: string | null;
   email: string | null;
+  /** Set once the email is verified. Only selected by the Me query. */
+  emailVerifiedAt?: string | null;
   avatarUrl: string | null;
   city: string | null;
   region: string | null;
@@ -38,6 +40,9 @@ export interface GqlUser {
   hasVerifiedWalletAccount: boolean;
   termsAcceptedVersion: string | null;
   tourProgress: Record<string, "completed" | "skipped"> | null;
+  /** Selected by the Me query only; true during an admin impersonation. */
+  isImpersonated?: boolean;
+  impersonatorEmail?: string | null;
 }
 
 export interface GqlLegalVersions {
@@ -79,7 +84,6 @@ export interface GqlPendingRestore {
 
 export interface VerifyOtpData {
   verifyOtp: {
-    token: string | null;
     isNew: boolean;
     /** Orphan orders (parked against this phone by a designer) that were claimed at signup. */
     claimedOrdersCount: number;
@@ -88,12 +92,13 @@ export interface VerifyOtpData {
     user: GqlUser;
     /** Populated only when the phone matches a soft-deleted account inside its recovery window. The caller has NOT been signed in. */
     pendingRestore: GqlPendingRestore | null;
+    /** True after a legacy phone sign-in by an account with no verified email: ask for one before anything else. */
+    requiresEmail?: boolean;
   };
 }
 
 export interface VerifyEmailOtpData {
   verifyEmailOtp: {
-    token: string | null;
     isNew: boolean;
     claimedOrdersCount: number;
     claimedMeasurementsCount: number;
@@ -126,9 +131,15 @@ export interface DeleteMyAccountData {
   };
 }
 
+export interface AuthOptionsData {
+  authOptions: {
+    /** Phone sign-in is still offered to existing phone-only accounts. */
+    legacyPhoneLogin: boolean;
+  };
+}
+
 export interface SocialLoginData {
   socialLogin: {
-    token: string | null;
     isNew: boolean;
     claimedOrdersCount: number;
     claimedMeasurementsCount: number;
@@ -462,18 +473,11 @@ export interface GqlMeasurement {
    */
   landmarksNormalized: Landmarks | null;
   /**
-   * Read-time URL for the AI-extracted source photo (S2.5c). The shape
-   * depends on `photoDisk`: a signed Laravel route for `'local'`, the
-   * stable CDN URL for `'imagekit'`, or a short-lived signed URL for
-   * `'s3'`. Null on manual rows or rows whose upload failed.
+   * Read-time URL for the AI-extracted source photo: a signed Laravel
+   * route, the stable CDN URL, or a short-lived signed URL depending on
+   * where the server stored it. Null on manual rows or failed uploads.
    */
   photoUrl: string | null;
-  /**
-   * Which storage backend wrote the photo. `'local'` (default) | `'imagekit'`
-   * | `'s3'`. Surfaced so callers can decide rendering strategy if
-   * needed; null on rows without a photo.
-   */
-  photoDisk: string | null;
   confirmedAt: string | null;
   source: string;
   isDefault: boolean;
@@ -569,10 +573,6 @@ export interface ExtractAiMeasurementsResult {
   landmarks: Landmarks | null;
   /** Cached URL when the disk returns one (ImageKit); null for local + s3 (those are computed at read time). */
   photoUrl: string | null;
-  /** Disk-specific identifier the storage layer needs to delete the asset. */
-  photoPublicId: string | null;
-  /** Which disk wrote the asset: `'local'` | `'imagekit'` | `'s3'`. Pass through verbatim on save. */
-  photoDisk: string | null;
   /**
    * Structured signals about the AI run (FS-NIDLO-VALID-03). Empty when
    * nothing degraded. Currently emitted: `'validators_disagree'` when
@@ -626,12 +626,8 @@ export interface CreateMeasurementInput {
   source?: string;
   /** User-corrected landmark coordinates from the editable overlay (S2.5b). */
   landmarks?: Landmarks;
-  /** Cached URL of the source photo (S2.5c). Set only for the imagekit disk; pass through verbatim from the extractAiMeasurements result. */
-  photoUrl?: string;
-  /** Disk-specific identifier (path on local, fileId on imagekit, S3 key on backblaze). */
-  photoPublicId?: string;
-  /** Which storage disk wrote the asset; pass through verbatim from extractAiMeasurements. */
-  photoDisk?: string;
+  /** Completed AI scan whose stored photo the measurement uses; the server takes the photo from it. */
+  scanJobId?: string;
 }
 
 export interface UpdateMeasurementInput {
@@ -690,6 +686,8 @@ export interface GqlOrder {
   isInternal: boolean;
   notes: string | null;
   clientPhone: string | null;
+  /** Digits for a wa.me link; only set for the order's designer. */
+  clientWhatsappNumber?: string | null;
   clientName: string | null;
   clientDisplayName: string | null;
   hasLinkedClient: boolean;
@@ -1267,6 +1265,8 @@ export interface GqlPaymentSummaryInstallment {
   stageLabel: string;
   amountPesewas: number;
   paidPesewas: number;
+  /** Still owed on this installment, computed by the server. */
+  owedPesewas: number;
   status: PaymentInstallmentStatus;
 }
 
@@ -1357,10 +1357,6 @@ export interface GqlPayout {
 
 export interface RequestPayoutData {
   requestPayout: GqlPayout;
-}
-
-export interface OrderPayoutsData {
-  orderPayouts: GqlPayout[];
 }
 
 // --- Sprint 7: Reviews & Ratings ---
@@ -1606,20 +1602,38 @@ export interface GqlNotification {
   createdAt: string;
 }
 
-export interface NotificationChannels {
-  push: boolean;
-  sms: boolean;
+export type NotificationCategoryKey =
+  | "ORDERS"
+  | "PAYMENTS"
+  | "MESSAGES"
+  | "REMINDERS"
+  | "MARKETING";
+
+export type NotificationChannelKey =
+  | "IN_APP"
+  | "PUSH"
+  | "EMAIL"
+  | "SMS"
+  | "TELEGRAM"
+  | "WHATSAPP";
+
+export interface NotificationCell {
+  channel: NotificationChannelKey;
+  enabled: boolean;
+  /** False when the channel can't reach the user yet. */
+  available: boolean;
 }
 
-export interface GqlNotificationPreferences {
-  orderCreated: NotificationChannels;
-  orderStatusChanged: NotificationChannels;
-  messageReceived: NotificationChannels;
-  paymentReceived: NotificationChannels;
-  paymentConfirmed: NotificationChannels;
-  reviewReceived: NotificationChannels;
-  payoutProcessed: NotificationChannels;
-  externalPaymentRecorded: NotificationChannels;
+export interface NotificationRow {
+  category: NotificationCategoryKey;
+  label: string;
+  /** Notification type slugs filed under this category. */
+  types: string[];
+  cells: NotificationCell[];
+}
+
+export interface NotificationMatrix {
+  rows: NotificationRow[];
   /** "HH:MM" 24h start of quiet-hours window. null when not set. */
   quietHoursStart: string | null;
   /** "HH:MM" 24h end of quiet-hours window. null when not set. */
@@ -1639,8 +1653,8 @@ export interface UnreadNotificationsCountData {
   unreadNotificationsCount: number;
 }
 
-export interface MyNotificationPreferencesData {
-  myNotificationPreferences: GqlNotificationPreferences;
+export interface NotificationMatrixData {
+  notificationMatrix: NotificationMatrix;
 }
 
 export interface MarkNotificationReadData {
@@ -1651,8 +1665,8 @@ export interface MarkAllNotificationsReadData {
   markAllNotificationsRead: boolean;
 }
 
-export interface UpdateNotificationPreferencesData {
-  updateNotificationPreferences: GqlNotificationPreferences;
+export interface SetNotificationPreferenceData {
+  setNotificationPreference: NotificationRow;
 }
 
 export interface UpdateQuietHoursData {

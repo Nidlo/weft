@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const useAuthGuardSpy = vi.fn();
 const useMeasurementsSpy = vi.fn();
+const createMeasurementSpy = vi.fn();
 
 vi.mock("@/lib/hooks/use-auth-guard", () => ({
   useAuthGuard: (...args: unknown[]) => useAuthGuardSpy(...args),
@@ -10,7 +11,10 @@ vi.mock("@/lib/hooks/use-auth-guard", () => ({
 
 vi.mock("@/lib/hooks/use-measurements", () => ({
   useMeasurements: () => useMeasurementsSpy(),
-  useCreateMeasurement: () => ({ createMeasurement: vi.fn(), loading: false }),
+  useCreateMeasurement: () => ({
+    createMeasurement: createMeasurementSpy,
+    loading: false,
+  }),
   useUpdateMeasurement: () => ({ updateMeasurement: vi.fn(), loading: false }),
   useDeleteMeasurement: () => ({ deleteMeasurement: vi.fn() }),
   useSetDefaultMeasurement: () => ({ setDefaultMeasurement: vi.fn() }),
@@ -41,7 +45,24 @@ vi.mock("./manual-form", () => ({
 }));
 
 vi.mock("./ai-flow", () => ({
-  AiFlow: () => <div data-testid="ai-flow" />,
+  AiFlow: ({
+    onComplete,
+  }: {
+    onComplete: (
+      label: string,
+      unit: string,
+      data: Record<string, unknown>,
+      landmarks: null,
+      scanJobId: string | null
+    ) => Promise<void>;
+  }) => (
+    <button
+      type="button"
+      onClick={() => onComplete("Scan", "cm", {}, null, "scan-job-1")}
+    >
+      finish scan
+    </button>
+  ),
 }));
 
 vi.mock("sonner", () => ({
@@ -55,6 +76,7 @@ const USER = { id: "u-1", isOnboarded: true };
 beforeEach(() => {
   useAuthGuardSpy.mockReset();
   useMeasurementsSpy.mockReset();
+  createMeasurementSpy.mockReset();
 });
 
 describe("MeasurementsPage", () => {
@@ -163,5 +185,26 @@ describe("MeasurementsPage", () => {
     expect(
       screen.queryByRole("button", { name: /^fitscan ai$/i })
     ).not.toBeInTheDocument();
+  });
+
+  it("saves an AI scan by its scan id, never by storage paths", async () => {
+    useAuthGuardSpy.mockReturnValue({ user: USER, isReady: true });
+    useMeasurementsSpy.mockReturnValue({
+      measurements: [],
+      loading: false,
+      refetch: vi.fn(),
+    });
+    createMeasurementSpy.mockResolvedValue({ id: "m-1" });
+    render(<MeasurementsPage />);
+
+    fireEvent.click(screen.getAllByRole("button", { name: /fitscan ai/i })[0]);
+    fireEvent.click(screen.getByRole("button", { name: /finish scan/i }));
+
+    await waitFor(() => expect(createMeasurementSpy).toHaveBeenCalledTimes(1));
+    const input = createMeasurementSpy.mock.calls[0][0];
+    expect(input.scanJobId).toBe("scan-job-1");
+    expect(input).not.toHaveProperty("photoPublicId");
+    expect(input).not.toHaveProperty("photoDisk");
+    expect(input).not.toHaveProperty("photoUrl");
   });
 });

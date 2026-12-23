@@ -60,17 +60,17 @@ export function Section({
             className={cn("min-w-0 flex-1", centered && "mx-auto max-w-2xl")}
           >
             {eyebrow && (
-              <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+              <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
                 {eyebrow}
               </p>
             )}
             {title && (
-              <h2 className="text-display mt-2 text-3xl leading-[1.1] font-semibold text-balance sm:text-4xl">
+              <h2 className="text-display text-h1 mt-2 text-balance sm:text-[2.5rem]">
                 {title}
               </h2>
             )}
             {description && (
-              <p className="text-muted-foreground mt-2 max-w-xl text-sm text-pretty sm:text-base">
+              <p className="text-p3 text-muted-foreground mt-2 max-w-xl text-pretty">
                 {description}
               </p>
             )}

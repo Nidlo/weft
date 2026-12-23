@@ -6,6 +6,7 @@ import { ArrowLeft, Check, Cookie, ShieldCheck, X } from "lucide-react";
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
 import { useConsent } from "@/lib/consent/use-consent";
 import { AppShell } from "@/components/layout/app-shell";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,19 +45,19 @@ export default function PrivacySettingsPage() {
         <div>
           <Link
             href="/settings"
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background text-p1 inline-flex items-center gap-1.5 rounded-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
             Back to settings
           </Link>
           <header className="mt-4">
-            <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
               Privacy
             </p>
-            <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+            <h1 className="text-display text-h1 mt-2 leading-tight font-semibold tracking-tight">
               Privacy &amp; data choices
             </h1>
-            <p className="text-muted-foreground mt-2 text-sm sm:text-base">
+            <p className="text-muted-foreground text-p3 mt-2">
               Control what Nidlo can track and how we handle your data.
             </p>
           </header>
@@ -69,11 +70,11 @@ export default function PrivacySettingsPage() {
               <Cookie className="text-copper h-5 w-5" aria-hidden />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-display text-base font-semibold tracking-tight">
+              <h2 className="text-display text-h4 font-semibold tracking-tight">
                 Cookies &amp; analytics
-              </p>
+              </h2>
               <p
-                className="text-muted-foreground mt-1 text-sm"
+                className="text-muted-foreground text-p1 mt-1"
                 data-testid="consent-state-copy"
               >
                 <ConsentStateCopy
@@ -85,7 +86,7 @@ export default function PrivacySettingsPage() {
             </div>
           </div>
 
-          <ul className="space-y-3 text-sm">
+          <ul className="text-p1 space-y-3">
             <CategoryRow
               allowed
               title="Strictly necessary"
@@ -109,11 +110,11 @@ export default function PrivacySettingsPage() {
           </ul>
 
           <div className="border-border/60 -mx-5 -mb-5 flex items-center justify-between gap-3 border-t px-5 py-4 sm:-mx-6 sm:-mb-6 sm:px-6">
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-p2">
               Re-opening the banner lets you change your choices.
             </p>
             <Button
-              variant="luxe-outline"
+              variant="outline"
               size="sm"
               onClick={reset}
               data-testid="consent-reset"
@@ -125,7 +126,7 @@ export default function PrivacySettingsPage() {
 
         {/* Policy links */}
         <GlassCard variant="solid" className="space-y-2 p-5 sm:p-6">
-          <p className="flex items-start gap-2 text-sm">
+          <p className="text-p1 flex items-start gap-2">
             <ShieldCheck
               className="text-copper mt-0.5 h-4 w-4 shrink-0"
               aria-hidden
@@ -200,28 +201,22 @@ function CategoryRow({
   detail: string;
 }) {
   const Icon = allowed === false ? X : Check;
-  const tone =
-    allowed === true
-      ? "bg-status-success/15 text-status-success"
-      : allowed === false
-        ? "bg-muted text-muted-foreground"
-        : "bg-copper/15 text-copper";
+  const variant =
+    allowed === true ? "success" : allowed === false ? "neutral" : "warning";
   const stateLabel =
     allowed === true ? "On" : allowed === false ? "Off" : "Pending";
   return (
     <li className="flex items-start gap-3">
-      <span
-        className={`flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${tone}`}
-        aria-label={stateLabel}
-      >
-        <Icon className="h-3.5 w-3.5" aria-hidden />
-      </span>
       <span className="flex-1">
         <span className="text-foreground font-medium">{title}</span>
-        <span className="text-muted-foreground mt-0.5 block text-xs">
+        <span className="text-muted-foreground text-p2 mt-0.5 block">
           {detail}
         </span>
       </span>
+      <Badge variant={variant}>
+        <Icon aria-hidden />
+        {stateLabel}
+      </Badge>
     </li>
   );
 }

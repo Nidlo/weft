@@ -3,7 +3,10 @@ import { persist } from "zustand/middleware";
 
 export interface BlueprintState {
   step: number;
+  /** The designer's user id, resolved from the slug in the URL. */
   designerId: string;
+  /** The slug the blueprint was started for, to notice a different designer. */
+  designerSlug: string;
   // Step 1: Garment & Occasion
   garmentType: string;
   garmentTypeOther: string;
@@ -47,6 +50,7 @@ export interface ReferenceImage {
 export type BlueprintFields = Pick<
   BlueprintState,
   | "designerId"
+  | "designerSlug"
   | "garmentType"
   | "garmentTypeOther"
   | "occasion"
@@ -70,6 +74,7 @@ export type BlueprintFields = Pick<
 
 const initialFields: BlueprintFields = {
   designerId: "",
+  designerSlug: "",
   garmentType: "",
   garmentTypeOther: "",
   occasion: "",

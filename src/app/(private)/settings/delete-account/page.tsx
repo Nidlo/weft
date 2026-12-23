@@ -22,8 +22,11 @@ import { apolloClient } from "@/lib/graphql/client";
 import { DELETE_MY_ACCOUNT } from "@/lib/graphql/mutations/auth";
 import type { DeleteMyAccountData } from "@/types/graphql";
 import { AppShell } from "@/components/layout/app-shell";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { GlassCard } from "@/components/ui/glass-card";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -78,7 +81,7 @@ export default function DeleteAccountPage() {
         toast.success("Account deactivated.");
       }
 
-      router.replace("/auth/phone");
+      router.replace("/auth");
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Could not delete account";
@@ -107,19 +110,19 @@ export default function DeleteAccountPage() {
         <div>
           <Link
             href="/settings"
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background text-p1 inline-flex items-center gap-1.5 rounded-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
             Back to settings
           </Link>
           <header className="mt-4">
-            <p className="text-status-error text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-status-error text-p2 font-semibold tracking-[0.18em] uppercase">
               Danger zone
             </p>
-            <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+            <h1 className="text-display text-h1 mt-2 leading-tight font-semibold tracking-tight">
               Delete account
             </h1>
-            <p className="text-muted-foreground mt-2 text-sm sm:text-base">
+            <p className="text-muted-foreground text-p3 mt-2">
               You can deactivate your Nidlo account now and decide for sure
               later. Read on for the details before you confirm.
             </p>
@@ -150,7 +153,7 @@ export default function DeleteAccountPage() {
             />
           </fieldset>
 
-          <div className="border-status-error/30 bg-status-error/5 text-status-error-fg rounded-xl border p-4 text-sm">
+          <div className="border-status-error/30 bg-status-error/5 text-status-error-fg text-p1 rounded-lg border p-4">
             <p className="flex items-start gap-2">
               <AlertTriangle
                 className="text-status-error mt-0.5 h-4 w-4 shrink-0"
@@ -173,32 +176,27 @@ export default function DeleteAccountPage() {
             </p>
           </div>
 
-          <div>
-            <label
-              htmlFor="confirm-delete"
-              className="text-foreground block text-sm font-medium"
-            >
-              Type <span className="font-mono">{CONFIRM_PHRASE}</span> to enable
-              the delete button
-            </label>
-            <input
-              id="confirm-delete"
+          <Field
+            htmlFor="confirm-delete"
+            required
+            label={
+              <>
+                Type <span className="font-mono">{CONFIRM_PHRASE}</span> to
+                enable the delete button
+              </>
+            }
+            hint="We ask for this so a misclick cannot delete your account."
+          >
+            <Input
               type="text"
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
               value={confirmInput}
               onChange={(e) => setConfirmInput(e.target.value)}
-              className="border-input bg-background/60 focus:border-status-error mt-2 h-11 w-full rounded-xl border-2 px-4 font-mono text-base outline-none"
-              aria-describedby="confirm-delete-help"
+              className="h-11 font-mono"
             />
-            <p
-              id="confirm-delete-help"
-              className="text-muted-foreground mt-1.5 text-xs"
-            >
-              We ask for this so a misclick cannot delete your account.
-            </p>
-          </div>
+          </Field>
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button
@@ -231,12 +229,12 @@ export default function DeleteAccountPage() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="text-display text-2xl font-semibold tracking-tight">
+            <DialogTitle className="text-display text-h3 font-semibold tracking-tight">
               {mode === "immediate"
                 ? "Delete permanently?"
                 : "Deactivate this account?"}
             </DialogTitle>
-            <DialogDescription className="text-sm leading-relaxed">
+            <DialogDescription className="text-p1 leading-relaxed">
               {mode === "immediate" ? (
                 <>
                   Your account and all the personal data we hold about you will
@@ -304,8 +302,8 @@ function DeleteModeOption({
       htmlFor={id}
       className={
         checked
-          ? "border-copper bg-copper/5 mb-3 flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition-colors last:mb-0"
-          : "border-border bg-background/40 hover:border-foreground/40 mb-3 flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition-colors last:mb-0"
+          ? "border-primary bg-primary/5 focus-within:ring-ring focus-within:ring-offset-background mb-3 flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 transition-colors last:mb-0 focus-within:ring-2 focus-within:ring-offset-2"
+          : "border-border bg-background/40 hover:border-foreground/40 focus-within:ring-ring focus-within:ring-offset-background mb-3 flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 transition-colors last:mb-0 focus-within:ring-2 focus-within:ring-offset-2"
       }
     >
       <input
@@ -314,21 +312,21 @@ function DeleteModeOption({
         name="delete-mode"
         checked={checked}
         onChange={onSelect}
-        className="accent-copper mt-1 h-4 w-4"
+        className="accent-primary mt-1 h-4 w-4"
       />
       <span className="bg-muted text-foreground ring-border flex size-9 shrink-0 items-center justify-center rounded-lg ring-1">
         <Icon className="h-4 w-4" aria-hidden />
       </span>
       <span className="flex-1">
-        <span className="text-display flex items-center gap-2 text-sm font-semibold tracking-tight">
+        <span className="text-display text-p1 flex items-center gap-2 font-semibold tracking-tight">
           {title}
           {recommended && (
-            <span className="border-copper/40 bg-copper/10 text-copper-soft rounded-full border px-1.5 py-0 text-[9px] font-semibold tracking-wider uppercase">
+            <Badge className="text-p4 tracking-wider uppercase">
               Recommended
-            </span>
+            </Badge>
           )}
         </span>
-        <span className="text-muted-foreground mt-1 block text-xs leading-relaxed">
+        <span className="text-muted-foreground text-p2 mt-1 block leading-relaxed">
           {description}
         </span>
       </span>

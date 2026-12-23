@@ -37,7 +37,14 @@ vi.mock("@/components/layout/app-shell", () => ({
 }));
 
 vi.mock("@/components/orders/garment-type-combobox", () => ({
-  GarmentTypeCombobox: () => <div data-testid="garment-type-combobox" />,
+  GarmentTypeCombobox: (props: { id?: string; "aria-invalid"?: boolean }) => (
+    <input
+      readOnly
+      id={props.id}
+      aria-invalid={props["aria-invalid"]}
+      data-testid="garment-type-combobox"
+    />
+  ),
 }));
 
 vi.mock("@/components/orders/additional-details-combobox", () => ({
@@ -147,7 +154,9 @@ describe("NewOrderPage", () => {
     });
     render(<NewOrderPage />);
     const externalPill = screen.getByRole("button", { name: /external/i });
+    expect(externalPill).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(externalPill);
+    expect(externalPill).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText(/client name/i)).toBeInTheDocument();
     expect(screen.getByText(/client phone/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/kwame mensah/i)).toBeInTheDocument();
@@ -169,13 +178,19 @@ describe("NewOrderPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("disables Create order until required fields are present", () => {
+  it("shows what is missing when Create order is pressed on an empty form", () => {
     useAuthGuardSpy.mockReturnValue({
       user: { id: "u-1", isDesigner: true, isOnboarded: true },
       isReady: true,
     });
     render(<NewOrderPage />);
-    const submit = screen.getByRole("button", { name: /create order/i });
-    expect(submit).toBeDisabled();
+    expect(screen.queryByText("Choose a garment type.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /create order/i }));
+    expect(screen.getByText("Choose a garment type.")).toBeInTheDocument();
+    expect(screen.getByText("Pick a completion deadline.")).toBeInTheDocument();
+    const garment = screen.getByTestId("garment-type-combobox");
+    expect(garment).toHaveAttribute("aria-invalid", "true");
+    expect(garment).toHaveFocus();
+    expect(createInternalOrderSpy).not.toHaveBeenCalled();
   });
 });

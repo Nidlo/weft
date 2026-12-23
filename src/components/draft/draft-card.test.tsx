@@ -45,6 +45,14 @@ describe("DraftCard", () => {
     expect(screen.getByText("Awaiting reply")).toBeInTheDocument();
   });
 
+  it("colours an awaiting-reply draft with the info tag", () => {
+    render(<DraftCard draft={makeDraft()} viewAs="client" />);
+    expect(screen.getByText("Awaiting reply")).toHaveAttribute(
+      "data-variant",
+      "info"
+    );
+  });
+
   it("shows the 'Your move' cue only when it is the viewer's turn", () => {
     const { rerender } = render(
       <DraftCard

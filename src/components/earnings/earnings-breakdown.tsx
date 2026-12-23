@@ -10,6 +10,7 @@ import {
   Receipt,
 } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { GlassCard } from "@/components/ui/glass-card";
 import { formatPesewas } from "@/lib/utils/order";
 import { cn } from "@/lib/utils";
@@ -31,17 +32,17 @@ export function EarningsBreakdown({ rows, loading }: Props) {
   return (
     <section>
       <header className="mb-4">
-        <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+        <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
           Per-order breakdown
         </p>
-        <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
+        <h2 className="text-display text-h3 mt-1.5 font-semibold tracking-tight">
           Transaction history
         </h2>
       </header>
 
       {loading && rows.length === 0 ? (
         <GlassCard variant="ghost" className="p-4">
-          <p className="text-muted-foreground text-sm">Loading...</p>
+          <p className="text-muted-foreground text-p1">Loading...</p>
         </GlassCard>
       ) : rows.length === 0 ? (
         <GlassCard
@@ -51,10 +52,10 @@ export function EarningsBreakdown({ rows, loading }: Props) {
           <span className="bg-secondary text-foreground flex size-14 items-center justify-center rounded-2xl">
             <Receipt className="h-6 w-6" aria-hidden />
           </span>
-          <h3 className="text-display mt-4 text-xl font-semibold tracking-tight">
+          <h3 className="text-display text-h3 mt-4 font-semibold tracking-tight">
             No transactions in this period.
           </h3>
-          <p className="text-muted-foreground mx-auto mt-1.5 max-w-xs text-sm">
+          <p className="text-muted-foreground text-p1 mx-auto mt-1.5 max-w-xs">
             Settled orders will appear here as soon as a client pays.
           </p>
         </GlassCard>
@@ -104,19 +105,19 @@ function BreakdownRow({ row }: { row: GqlEarningsBreakdownItem }) {
             <StatusIcon status={row.status} />
           </span>
           <div className="min-w-0">
-            <p className="text-display flex items-center gap-2 truncate text-sm font-semibold tracking-tight">
+            <p className="text-display text-p1 flex items-center gap-2 truncate font-semibold tracking-tight">
               Order · {row.orderId.slice(0, 8)}
               {row.source === "offline" && (
-                <span
-                  className="bg-copper/10 text-copper rounded-full px-1.5 py-0.5 text-[9px] font-semibold tracking-wider uppercase"
+                <Badge
+                  className="text-p4 tracking-wider uppercase"
                   data-testid="offline-pill"
                 >
                   Offline
-                </span>
+                </Badge>
               )}
             </p>
-            <p className="text-muted-foreground text-xs tabular-nums">
-              {label} ·{" "}
+            <p className="text-muted-foreground text-p2 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
+              <Badge variant={BADGE_VARIANT[tone]}>{label}</Badge>
               {new Date(
                 reachedMomo
                   ? (row.transferredAt ?? row.createdAt)
@@ -133,14 +134,14 @@ function BreakdownRow({ row }: { row: GqlEarningsBreakdownItem }) {
           <div className="text-right">
             <p
               className={cn(
-                "text-sm font-semibold tabular-nums",
+                "text-p1 font-semibold tabular-nums",
                 reachedMomo ? "text-status-success-fg" : "text-foreground"
               )}
             >
               {formatPesewas(row.netPesewas)}
             </p>
             {row.feePesewas > 0 && (
-              <p className="text-muted-foreground text-[10px] tabular-nums">
+              <p className="text-muted-foreground text-p4 tabular-nums">
                 gross {formatPesewas(row.grossPesewas)} − fee{" "}
                 {formatPesewas(row.feePesewas)}
               </p>
@@ -155,6 +156,13 @@ function BreakdownRow({ row }: { row: GqlEarningsBreakdownItem }) {
     </Link>
   );
 }
+
+const BADGE_VARIANT = {
+  success: "success",
+  warn: "warning",
+  danger: "error",
+  muted: "neutral",
+} as const;
 
 function statusLabel(status: PayoutStatusValue): string {
   switch (status) {

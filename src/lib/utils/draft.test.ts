@@ -6,10 +6,22 @@ describe("getDraftStatusConfig", () => {
   it("maps every status to a label + tone", () => {
     expect(getDraftStatusConfig("shared")).toEqual({
       label: "Awaiting reply",
-      tone: "default",
+      tone: "info",
     });
     expect(getDraftStatusConfig("converted").label).toBe("Converted to order");
-    expect(getDraftStatusConfig("declined").tone).toBe("destructive");
+    expect(getDraftStatusConfig("declined").tone).toBe("error");
+  });
+
+  it.each([
+    ["draft", "neutral"],
+    ["withdrawn", "neutral"],
+    ["shared", "info"],
+    ["revised", "info"],
+    ["accepted", "success"],
+    ["converted", "success"],
+    ["declined", "error"],
+  ] as const)("colours %s as %s", (status, tone) => {
+    expect(getDraftStatusConfig(status).tone).toBe(tone);
   });
 });
 

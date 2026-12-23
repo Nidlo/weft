@@ -17,7 +17,7 @@ export function HeroCta() {
   const user = useAuthStore((s) => s.user);
 
   if (!hasHydrated) {
-    return <div className="mt-10 h-13" aria-hidden />;
+    return <div className="mt-10 h-29 sm:h-13" aria-hidden />;
   }
 
   const authed = isAuthenticated && user;
@@ -29,28 +29,28 @@ export function HeroCta() {
     >
       {authed ? (
         <>
-          <Button variant="luxe" size="xl" asChild>
+          <Button size="lg" shape="rounded" asChild>
             <Link href="/search">
-              Browse designers <ArrowRight className="ml-1 h-4 w-4" />
+              Browse designers <ArrowRight aria-hidden="true" />
             </Link>
           </Button>
-          <Button variant="luxe-outline" size="xl" asChild>
+          <Button variant="outline" size="lg" shape="rounded" asChild>
             <Link href="/dashboard">
-              <Compass className="mr-1 h-4 w-4" />
+              <Compass aria-hidden="true" />
               My dashboard
             </Link>
           </Button>
         </>
       ) : (
         <>
-          <Button variant="luxe" size="xl" asChild>
-            <Link href="/auth/phone">
-              Get started <ArrowRight className="ml-1 h-4 w-4" />
+          <Button size="lg" shape="rounded" asChild>
+            <Link href="/auth">
+              Get started <ArrowRight aria-hidden="true" />
             </Link>
           </Button>
-          <Button variant="luxe-outline" size="xl" asChild>
+          <Button variant="outline" size="lg" shape="rounded" asChild>
             <Link href="/search">
-              <Compass className="mr-1 h-4 w-4" />
+              <Compass aria-hidden="true" />
               Browse designers
             </Link>
           </Button>

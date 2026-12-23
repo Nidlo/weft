@@ -21,7 +21,10 @@ import type { BlueprintOption } from "@/types/graphql";
 import { useCreateBlueprintOption } from "@/lib/hooks/use-orders";
 import { toast } from "sonner";
 
-interface GarmentTypeComboboxProps {
+interface GarmentTypeComboboxProps extends Pick<
+  React.ComponentProps<"button">,
+  "id" | "className" | "aria-invalid" | "aria-describedby" | "aria-required"
+> {
   options: BlueprintOption[];
   value: string;
   onChange: (value: string) => void;
@@ -31,6 +34,8 @@ export function GarmentTypeCombobox({
   options,
   value,
   onChange,
+  className,
+  ...triggerProps
 }: GarmentTypeComboboxProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -91,7 +96,8 @@ export function GarmentTypeCombobox({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-full justify-between font-normal"
+          {...triggerProps}
+          className={cn("text-p1 h-11 w-full justify-between", className)}
         >
           {value ? selectedLabel : "Select garment type..."}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />

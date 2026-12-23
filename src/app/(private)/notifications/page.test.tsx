@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 
 const useAuthGuardSpy = vi.fn();
 const useQuerySpy = vi.fn();
 const usePushPermissionSpy = vi.fn();
+const mutateSpy = vi.fn();
 
 vi.mock("@/lib/hooks/use-auth-guard", () => ({
   useAuthGuard: (...args: unknown[]) => useAuthGuardSpy(...args),
@@ -11,7 +12,7 @@ vi.mock("@/lib/hooks/use-auth-guard", () => ({
 
 vi.mock("@apollo/client/react", () => ({
   useQuery: (...args: unknown[]) => useQuerySpy(...args),
-  useMutation: () => [vi.fn(), { loading: false }],
+  useMutation: () => [mutateSpy, { loading: false }],
 }));
 
 vi.mock("@/lib/hooks/use-push-notifications", () => ({
@@ -46,6 +47,8 @@ beforeEach(() => {
   useAuthGuardSpy.mockReset();
   useQuerySpy.mockReset();
   usePushPermissionSpy.mockReset();
+  mutateSpy.mockReset();
+  mutateSpy.mockResolvedValue({});
   usePushPermissionSpy.mockReturnValue({
     shouldPromptUi: false,
     requestPermission: vi.fn(),
@@ -129,7 +132,7 @@ describe("NotificationsPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders notification rows + unread badge when notifications exist", () => {
+  function mockRows() {
     useAuthGuardSpy.mockReturnValue({ user: USER, isReady: true });
     useQuerySpy.mockReturnValue({
       data: {
@@ -160,11 +163,39 @@ describe("NotificationsPage", () => {
       loading: false,
       fetchMore: vi.fn(),
     });
+  }
+
+  it("renders notification rows + unread badge when notifications exist", () => {
+    mockRows();
     render(<NotificationsPage />);
     expect(screen.getByText(/order confirmed/i)).toBeInTheDocument();
     expect(screen.getByText(/payment received/i)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /mark all read/i })
+    ).toBeInTheDocument();
+    const unreadRow = screen.getByRole("button", { name: /order confirmed/i });
+    const readRow = screen.getByRole("button", { name: /payment received/i });
+    expect(within(unreadRow).getByText("Unread")).toBeInTheDocument();
+    expect(within(readRow).queryByText("Unread")).not.toBeInTheDocument();
+  });
+
+  it("marks an unread notification read when its row is clicked", () => {
+    mockRows();
+    render(<NotificationsPage />);
+    fireEvent.click(screen.getByRole("button", { name: /order confirmed/i }));
+    expect(mutateSpy).toHaveBeenCalledWith({ variables: { id: "n-1" } });
+  });
+
+  it("shows the heading while the auth guard resolves", () => {
+    useAuthGuardSpy.mockReturnValue({ user: null, isReady: false });
+    useQuerySpy.mockReturnValue({
+      data: undefined,
+      loading: true,
+      fetchMore: vi.fn(),
+    });
+    render(<NotificationsPage />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: /notifications/i })
     ).toBeInTheDocument();
   });
 });

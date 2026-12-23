@@ -22,8 +22,15 @@ import { StepBasicInfo } from "./step-basic-info";
 import { StepSpecializations } from "./step-specializations";
 import { StepPricing } from "./step-pricing";
 import { StepPortfolio } from "./step-portfolio";
+import { PhoneStep } from "@/components/messaging/phone-step";
 
-const STEPS = ["Basics", "Specializations", "Pricing", "Portfolio"] as const;
+const STEPS = [
+  "Basics",
+  "Specializations",
+  "Pricing",
+  "Phone",
+  "Portfolio",
+] as const;
 
 export default function OnboardingPage() {
   const { user, isReady } = useAuthGuard({
@@ -45,10 +52,11 @@ export default function OnboardingPage() {
   if (!isReady || !user) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-8">
-        <Skeleton className="mx-auto mb-3 h-3 w-48" />
-        <Skeleton className="mx-auto mb-6 h-10 w-72" />
-        <Skeleton className="mx-auto mb-8 h-2 w-full" />
-        <Skeleton className="h-125 w-full rounded-2xl" />
+        <Skeleton className="mx-auto h-4 w-40" />
+        <Skeleton className="mx-auto mt-2 h-10 w-72 max-w-full" />
+        <Skeleton className="mx-auto mt-2 h-5 w-48" />
+        <Skeleton className="mt-8 h-8 w-full rounded-full" />
+        <Skeleton className="mt-8 h-125 w-full rounded-xl" />
       </div>
     );
   }
@@ -154,6 +162,8 @@ export default function OnboardingPage() {
       case 2:
         return true; // pricing is optional
       case 3:
+        return true; // phone is optional
+      case 4:
         return store.termsAccepted;
       default:
         return false;
@@ -169,6 +179,8 @@ export default function OnboardingPage() {
       onBack={handleBack}
       onNext={handleNext}
       onComplete={handleComplete}
+      onSkip={step === 3 ? handleNext : undefined}
+      skipLabel="Skip for now"
       canProceed={canProceed()}
       saving={saving}
       completeLabel="Complete setup"
@@ -176,7 +188,8 @@ export default function OnboardingPage() {
       {step === 0 && <StepBasicInfo />}
       {step === 1 && <StepSpecializations />}
       {step === 2 && <StepPricing />}
-      {step === 3 && (
+      {step === 3 && <PhoneStep />}
+      {step === 4 && (
         <div className="space-y-6">
           <StepPortfolio />
           <GlassCard variant="ghost" className="flex items-start gap-3 p-4">
@@ -190,13 +203,13 @@ export default function OnboardingPage() {
             />
             <label
               htmlFor="designer-terms"
-              className="text-foreground/90 cursor-pointer text-sm leading-relaxed"
+              className="text-foreground/90 text-p1 cursor-pointer leading-relaxed"
             >
               I agree to the{" "}
               <a
                 href="/terms"
                 target="_blank"
-                className="text-foreground font-medium underline-offset-4 hover:underline"
+                className="text-foreground focus-visible:ring-ring focus-visible:ring-offset-background rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
               >
                 Terms of Service
               </a>{" "}
@@ -204,7 +217,7 @@ export default function OnboardingPage() {
               <a
                 href="/privacy"
                 target="_blank"
-                className="text-foreground font-medium underline-offset-4 hover:underline"
+                className="text-foreground focus-visible:ring-ring focus-visible:ring-offset-background rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-offset-2"
               >
                 Privacy Policy
               </a>

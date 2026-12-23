@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { useResumeOrder } from "@/lib/hooks/use-orders";
 import type { GqlBlueprintDraft } from "@/types/graphql";
@@ -42,18 +42,18 @@ export function ResumeOrderPanel({ draft }: ResumeOrderPanelProps) {
   // convertedOrderId; show a static note instead of the resume form.
   if (draft.status === "converted" && draft.convertedOrderId) {
     return (
-      <GlassCard className="p-5">
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          <PauseCircle className="h-4 w-4" aria-hidden />
+      <GlassCard className="rounded-xl p-5">
+        <div className="text-p1 flex items-center gap-2 font-semibold">
+          <PauseCircle className="size-4" aria-hidden />
           Resumed
         </div>
-        <p className="text-muted-foreground mt-1 text-xs">
+        <p className="text-muted-foreground text-p2 mt-1">
           This draft has been resumed into the original order.
         </p>
         <Button
-          variant="luxe-outline"
+          variant="outline"
           size="sm"
-          className="mt-3 gap-1.5"
+          className="mt-3 after:absolute after:-inset-1.5"
           onClick={() =>
             router.push(
               `/orders/${draft.convertedOrderId ?? draft.pausedFromOrderId}`
@@ -61,7 +61,7 @@ export function ResumeOrderPanel({ draft }: ResumeOrderPanelProps) {
           }
         >
           Open order
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          <ArrowRight aria-hidden />
         </Button>
       </GlassCard>
     );
@@ -88,58 +88,47 @@ export function ResumeOrderPanel({ draft }: ResumeOrderPanelProps) {
   };
 
   return (
-    <GlassCard className="p-5">
-      <div className="flex items-center gap-2 text-sm font-semibold">
-        <PauseCircle className="h-4 w-4" aria-hidden />
+    <GlassCard className="rounded-xl p-5">
+      <div className="text-p1 flex items-center gap-2 font-semibold">
+        <PauseCircle className="size-4" aria-hidden />
         Paused from an order
       </div>
-      <p className="text-muted-foreground mt-1.5 text-xs">
+      <p className="text-muted-foreground text-p2 mt-1.5">
         This draft was created when you paused an active order. The order is
         held with its deposit + history intact. Set a fresh deadline below to
         resume it. Any blueprint or budget edits you have made on the draft will
         be applied to the order.
       </p>
 
-      <div className="mt-4 space-y-3">
-        <div>
-          <Label htmlFor="resume-deadline" className="text-sm">
-            New deadline
-          </Label>
+      <div className="mt-4 space-y-4">
+        <Field htmlFor="resume-deadline" label="New deadline" required>
           <Input
-            id="resume-deadline"
             type="date"
             value={deadline}
             onChange={(e) => setDeadline(e.target.value)}
-            className="mt-1"
+            className="focus-within:border-primary focus-within:ring-ring/40 h-11 focus-within:ring-2"
           />
-        </div>
-        <div>
-          <Label htmlFor="resume-note" className="text-sm">
-            Note for the timeline (optional)
-          </Label>
+        </Field>
+        <Field htmlFor="resume-note" label="Note for the timeline">
           <Textarea
-            id="resume-note"
             placeholder="e.g. Client is ready, fabric arrives next week"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             rows={2}
-            className="mt-1"
           />
-        </div>
+        </Field>
       </div>
 
       <div className="mt-4">
         <Button
-          variant="luxe"
           size="lg"
           onClick={handleResume}
           disabled={!deadline}
           loading={loading}
           loadingLabel="Resuming..."
-          className="gap-1.5"
         >
           Resume order
-          <ArrowRight className="h-4 w-4" aria-hidden />
+          <ArrowRight aria-hidden />
         </Button>
       </div>
     </GlassCard>

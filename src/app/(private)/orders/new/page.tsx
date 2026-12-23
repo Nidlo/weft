@@ -30,7 +30,8 @@ import type { ClientSearchResult } from "@/types/graphql";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Calendar } from "@/components/ui/calendar";
@@ -49,6 +50,12 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
+import {
+  CHIP,
+  CHIP_OFF,
+  CHIP_ON,
+} from "@/app/(private)/onboarding/client/step-interests";
+import { GroupLabel } from "@/app/(private)/blueprint/step-garment";
 
 import { GarmentTypeCombobox } from "@/components/orders/garment-type-combobox";
 import { FabricTypeCombobox } from "@/components/orders/fabric-type-combobox";
@@ -60,6 +67,8 @@ import { VoiceInput } from "@/components/orders/voice-input";
 import { CountryPhoneInput } from "@/components/shared/country-phone-input";
 
 type ClientMode = "none" | "search" | "external";
+
+const EYEBROW = "text-copper text-p2 font-semibold tracking-[0.18em] uppercase";
 
 const CLIENT_MODES: { value: ClientMode; label: string; icon: typeof User }[] =
   [
@@ -118,6 +127,7 @@ export default function NewOrderPage() {
   const [measurementId, setMeasurementId] = useState<string | undefined>(
     undefined
   );
+  const [submitted, setSubmitted] = useState(false);
 
   // Idempotency: one UUID per form mount so the 419/CSRF retryLink and any
   // accidental double-submission re-hits the same row server-side instead
@@ -150,9 +160,9 @@ export default function NewOrderPage() {
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-10 w-72" />
           <Skeleton className="h-5 w-96" />
-          <Skeleton className="h-64 w-full rounded-2xl" />
-          <Skeleton className="h-48 w-full rounded-2xl" />
-          <Skeleton className="h-32 w-full rounded-2xl" />
+          <Skeleton className="h-64 w-full rounded-xl" />
+          <Skeleton className="h-48 w-full rounded-xl" />
+          <Skeleton className="h-32 w-full rounded-xl" />
         </div>
       </AppShell>
     );
@@ -172,8 +182,28 @@ export default function NewOrderPage() {
     clientName.trim() !== "" ||
     clientPhone.trim() !== "" ||
     clientEmail.trim() !== "";
-  const canSubmit =
-    garmentType && budgetValid && deadline && !submitting && externalHasHandle;
+  const errors = submitted
+    ? {
+        garment: garmentType ? undefined : "Choose a garment type.",
+        budgetMin: budgetMinValid ? undefined : "Enter a minimum budget.",
+        budgetMax: budgetMaxValid ? undefined : "Enter a maximum budget.",
+        deadline: deadline ? undefined : "Pick a completion deadline.",
+        client: externalHasHandle
+          ? undefined
+          : "Add a name, phone or email for the client.",
+      }
+    : {};
+  const firstInvalidId = !garmentType
+    ? "garment-type"
+    : !budgetMinValid
+      ? "budget-min"
+      : !budgetValid
+        ? "budget-max"
+        : !deadline
+          ? "deadline"
+          : !externalHasHandle
+            ? "clientName"
+            : null;
 
   const handleSelectClient = (client: ClientSearchResult) => {
     // Walk-in rows (id == null) are this designer's own past External
@@ -207,7 +237,12 @@ export default function NewOrderPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canSubmit) return;
+    if (submitting) return;
+    setSubmitted(true);
+    if (firstInvalidId) {
+      document.getElementById(firstInvalidId)?.focus();
+      return;
+    }
 
     const budgetMinPesewas = Math.round(parseFloat(budgetMinGhs) * 100);
     const budgetMaxPesewas = Math.round(parseFloat(budgetMaxGhs) * 100);
@@ -285,32 +320,33 @@ export default function NewOrderPage() {
         <div>
           <Link
             href="/orders"
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
+            className="text-p1 text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 items-center gap-1.5 rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden />
+            <ArrowLeft className="size-4" aria-hidden />
             Back to orders
           </Link>
-          <header className="mt-4">
-            <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
-              Studio
-            </p>
-            <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
-              New order
-            </h1>
-            <p className="text-muted-foreground mt-2 text-sm sm:text-base">
+          <header className="mt-2">
+            <p className={EYEBROW}>Studio</p>
+            <h1 className="text-display text-h1 mt-2">New order</h1>
+            <p className="text-p1 text-muted-foreground mt-2">
               Create a new order - for a walk-in client, an external customer,
               or a brief without a client yet.
             </p>
           </header>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-8">
+        <form onSubmit={handleSubmit} noValidate className="space-y-8">
           {/* Garment Details */}
           <FormSection eyebrow="Brief" title="Garment details" icon={Scissors}>
             <GlassCard variant="solid" className="space-y-5 p-5 sm:p-6">
-              <Field label="Garment type" required>
+              <Field
+                htmlFor="garment-type"
+                label="Garment type"
+                required
+                error={errors.garment}
+              >
                 {optionsLoading ? (
-                  <Skeleton className="h-11 w-full" />
+                  <Skeleton className="h-11 w-full rounded-lg" />
                 ) : (
                   <GarmentTypeCombobox
                     options={options?.garmentTypes ?? []}
@@ -320,9 +356,9 @@ export default function NewOrderPage() {
                 )}
               </Field>
 
-              <Field label="Fabric types">
+              <Field htmlFor="fabric-types" label="Fabric types">
                 {optionsLoading ? (
-                  <Skeleton className="h-11 w-full" />
+                  <Skeleton className="h-11 w-full rounded-lg" />
                 ) : (
                   <FabricTypeCombobox
                     options={options?.fabricTypes ?? []}
@@ -332,9 +368,9 @@ export default function NewOrderPage() {
                 )}
               </Field>
 
-              <Field label="Additional details">
+              <Field htmlFor="additional-details" label="Additional details">
                 {optionsLoading ? (
-                  <Skeleton className="h-16 w-full" />
+                  <Skeleton className="h-11 w-full rounded-lg" />
                 ) : (
                   <AdditionalDetailsCombobox
                     options={options?.designFields?.additional_detail ?? []}
@@ -345,33 +381,37 @@ export default function NewOrderPage() {
               </Field>
 
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="description" className="text-sm">
-                    Description
-                  </Label>
+                <Field
+                  htmlFor="description"
+                  label="Description"
+                  hint="Include any details about materials, style, or fit."
+                >
+                  <Textarea
+                    placeholder="Describe the garment in detail - fabric, style, beading, special requests... You can also dictate via the mic."
+                    rows={3}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    className="resize-none"
+                  />
+                </Field>
+                <div className="flex justify-end">
                   <VoiceInput onTranscript={handleVoiceTranscript} />
                 </div>
-                <Textarea
-                  id="description"
-                  placeholder="Describe the garment in detail - fabric, style, beading, special requests... You can also dictate via the mic."
-                  rows={3}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="resize-none"
-                />
-                <p className="text-muted-foreground text-xs">
-                  Include any details about materials, style, or fit.
-                </p>
               </div>
 
-              <Field label="Reference images">
-                <ReferenceImageUpload
-                  images={referenceImages}
-                  onChange={setReferenceImages}
-                  publicIds={referenceImagePublicIds}
-                  onPublicIdsChange={setReferenceImagePublicIds}
-                />
-              </Field>
+              <div className="space-y-2">
+                <GroupLabel id="reference-images-label">
+                  Reference images
+                </GroupLabel>
+                <div role="group" aria-labelledby="reference-images-label">
+                  <ReferenceImageUpload
+                    images={referenceImages}
+                    onChange={setReferenceImages}
+                    publicIds={referenceImagePublicIds}
+                    onPublicIdsChange={setReferenceImagePublicIds}
+                  />
+                </div>
+              </div>
             </GlassCard>
           </FormSection>
 
@@ -383,24 +423,27 @@ export default function NewOrderPage() {
                 maxGhs={budgetMaxGhs}
                 onMinChange={setBudgetMinGhs}
                 onMaxChange={setBudgetMaxGhs}
+                minError={errors.budgetMin}
+                maxError={errors.budgetMax}
               />
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Estimated start">
-                  <Popover
-                    open={deadlineStartOpen}
-                    onOpenChange={setDeadlineStartOpen}
-                  >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Popover
+                  open={deadlineStartOpen}
+                  onOpenChange={setDeadlineStartOpen}
+                >
+                  <Field htmlFor="deadline-start" label="Estimated start">
                     <PopoverTrigger asChild>
                       <Button
+                        type="button"
                         variant="outline"
                         className={cn(
-                          "h-11 w-full justify-start text-left font-medium",
+                          "text-p1 h-11 w-full justify-start text-left",
                           !deadlineStart && "text-muted-foreground"
                         )}
                       >
                         <CalendarIcon
-                          className="text-copper mr-2 h-4 w-4 shrink-0"
+                          className="text-copper size-4 shrink-0"
                           aria-hidden
                         />
                         {deadlineStart
@@ -408,32 +451,38 @@ export default function NewOrderPage() {
                           : "Pick a start date"}
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={deadlineStart}
-                        onSelect={(date) => {
-                          setDeadlineStart(date);
-                          setDeadlineStartOpen(false);
-                        }}
-                        disabled={(date) => date < today}
-                      />
-                    </PopoverContent>
-                  </Popover>
-                </Field>
+                  </Field>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={deadlineStart}
+                      onSelect={(date) => {
+                        setDeadlineStart(date);
+                        setDeadlineStartOpen(false);
+                      }}
+                      disabled={(date) => date < today}
+                    />
+                  </PopoverContent>
+                </Popover>
 
-                <Field label="Completion deadline" required>
-                  <Popover open={deadlineOpen} onOpenChange={setDeadlineOpen}>
+                <Popover open={deadlineOpen} onOpenChange={setDeadlineOpen}>
+                  <Field
+                    htmlFor="deadline"
+                    label="Completion deadline"
+                    required
+                    error={errors.deadline}
+                  >
                     <PopoverTrigger asChild>
                       <Button
+                        type="button"
                         variant="outline"
                         className={cn(
-                          "h-11 w-full justify-start text-left font-medium",
+                          "text-p1 h-11 w-full justify-start text-left",
                           !deadline && "text-muted-foreground"
                         )}
                       >
                         <CalendarIcon
-                          className="text-copper mr-2 h-4 w-4 shrink-0"
+                          className="text-copper size-4 shrink-0"
                           aria-hidden
                         />
                         {deadline
@@ -441,37 +490,33 @@ export default function NewOrderPage() {
                           : "Pick a deadline"}
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={deadline}
-                        onSelect={(date) => {
-                          setDeadline(date);
-                          setDeadlineOpen(false);
-                        }}
-                        disabled={(date) =>
-                          date < today ||
-                          (deadlineStart ? date < deadlineStart : false)
-                        }
-                      />
-                    </PopoverContent>
-                  </Popover>
-                </Field>
+                  </Field>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={deadline}
+                      onSelect={(date) => {
+                        setDeadline(date);
+                        setDeadlineOpen(false);
+                      }}
+                      disabled={(date) =>
+                        date < today ||
+                        (deadlineStart ? date < deadlineStart : false)
+                      }
+                    />
+                  </PopoverContent>
+                </Popover>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="notes" className="text-sm">
-                  Notes
-                </Label>
+              <Field htmlFor="notes" label="Notes">
                 <Textarea
-                  id="notes"
                   placeholder="Order instructions, fitting schedule, special requirements..."
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   className="resize-none"
                 />
-              </div>
+              </Field>
             </GlassCard>
           </FormSection>
 
@@ -479,7 +524,14 @@ export default function NewOrderPage() {
           <FormSection eyebrow="Recipient" title="Client" icon={User}>
             <GlassCard variant="solid" className="space-y-5 p-5 sm:p-6">
               {/* Client mode pills */}
-              <div className="flex flex-wrap gap-2">
+              <GroupLabel id="client-mode-label">
+                Who is this order for?
+              </GroupLabel>
+              <div
+                role="group"
+                aria-labelledby="client-mode-label"
+                className="-mt-3 flex flex-wrap gap-2"
+              >
                 {CLIENT_MODES.map((mode) => {
                   const Icon = mode.icon;
                   const isActive = clientMode === mode.value;
@@ -487,6 +539,7 @@ export default function NewOrderPage() {
                     <button
                       key={mode.value}
                       type="button"
+                      aria-pressed={isActive}
                       onClick={() => {
                         setClientMode(mode.value);
                         if (mode.value === "none") {
@@ -503,13 +556,12 @@ export default function NewOrderPage() {
                         }
                       }}
                       className={cn(
-                        "inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-all duration-200 hover:-translate-y-0.5",
-                        isActive
-                          ? "bg-foreground text-background shadow-(--shadow-2)"
-                          : "border-border bg-card hover:border-foreground/30 border"
+                        CHIP,
+                        "inline-flex items-center gap-1.5",
+                        isActive ? CHIP_ON : CHIP_OFF
                       )}
                     >
-                      <Icon className="h-3.5 w-3.5" aria-hidden />
+                      <Icon className="size-3.5" aria-hidden />
                       {mode.label}
                     </button>
                   );
@@ -524,13 +576,13 @@ export default function NewOrderPage() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
                           <div className="bg-secondary text-foreground ring-border flex size-10 items-center justify-center rounded-full ring-1">
-                            <User className="h-4 w-4" aria-hidden />
+                            <User className="size-4" aria-hidden />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold tracking-tight">
+                            <p className="text-p1 font-medium">
                               {selectedClient.fullName ?? "Unknown"}
                             </p>
-                            <p className="text-muted-foreground truncate text-xs">
+                            <p className="text-p2 text-muted-foreground truncate">
                               {[selectedClient.phone, selectedClient.city]
                                 .filter(Boolean)
                                 .join(" · ")}
@@ -540,11 +592,12 @@ export default function NewOrderPage() {
                         <Button
                           type="button"
                           variant="ghost"
-                          size="icon-sm"
+                          size="icon"
+                          className="size-11"
                           aria-label="Clear selected client"
                           onClick={clearSelectedClient}
                         >
-                          <X className="h-4 w-4" />
+                          <X aria-hidden />
                         </Button>
                       </div>
                     </GlassCard>
@@ -555,15 +608,13 @@ export default function NewOrderPage() {
                     >
                       <PopoverTrigger asChild>
                         <Button
+                          type="button"
                           variant="outline"
                           role="combobox"
                           aria-expanded={clientSearchOpen}
-                          className="text-muted-foreground h-11 w-full justify-start"
+                          className="text-p1 text-muted-foreground h-11 w-full justify-start"
                         >
-                          <Search
-                            className="text-copper mr-2 h-4 w-4"
-                            aria-hidden
-                          />
+                          <Search className="text-copper size-4" aria-hidden />
                           Search your existing clients...
                         </Button>
                       </PopoverTrigger>
@@ -580,17 +631,20 @@ export default function NewOrderPage() {
                           <CommandList>
                             {searchingClients && (
                               <div className="flex items-center justify-center py-4">
-                                <Loader2 className="text-muted-foreground h-4 w-4 animate-spin" />
+                                <Loader2
+                                  className="text-muted-foreground size-4 animate-spin"
+                                  aria-label="Searching"
+                                />
                               </div>
                             )}
                             {!searchingClients &&
                               clientSearchQuery.length >= 2 &&
                               clientResults.length === 0 && (
                                 <CommandEmpty>
-                                  <span className="block text-sm font-medium">
+                                  <span className="text-p1 block font-medium">
                                     No match among your clients
                                   </span>
-                                  <span className="text-muted-foreground mt-1 block text-xs">
+                                  <span className="text-p2 text-muted-foreground mt-1 block">
                                     This only searches clients you&apos;ve
                                     worked with before. For a new client, use
                                     the External tab above.
@@ -617,18 +671,24 @@ export default function NewOrderPage() {
                                     >
                                       <div className="flex items-center gap-3">
                                         <div className="bg-muted text-muted-foreground flex size-8 items-center justify-center rounded-full">
-                                          <User className="h-3.5 w-3.5" />
+                                          <User
+                                            className="size-3.5"
+                                            aria-hidden
+                                          />
                                         </div>
                                         <div className="min-w-0">
-                                          <p className="text-sm font-medium">
+                                          <p className="text-p1 font-medium">
                                             {client.fullName ?? "Unknown"}
                                             {isWalkIn && (
-                                              <span className="bg-secondary text-muted-foreground ml-2 rounded-full px-2 py-0.5 text-[10px] font-medium tracking-wide uppercase">
+                                              <Badge
+                                                variant="neutral"
+                                                className="ml-2"
+                                              >
                                                 Walk-in
-                                              </span>
+                                              </Badge>
                                             )}
                                           </p>
-                                          <p className="text-muted-foreground truncate text-xs">
+                                          <p className="text-p2 text-muted-foreground truncate">
                                             {[
                                               client.phone,
                                               client.email,
@@ -655,14 +715,17 @@ export default function NewOrderPage() {
               {/* External client manual entry */}
               {clientMode === "external" && (
                 <div className="space-y-3">
-                  <p className="text-muted-foreground text-xs">
+                  <p className="text-p2 text-muted-foreground">
                     Add at least one of name, phone, or email so we know who
                     this order is for. Either phone or email is enough on its
                     own.
                   </p>
-                  <Field label="Client name">
+                  <Field
+                    htmlFor="clientName"
+                    label="Client name"
+                    error={errors.client}
+                  >
                     <Input
-                      id="clientName"
                       placeholder="e.g. Kwame Mensah"
                       value={clientName}
                       onChange={(e) => setClientName(e.target.value)}
@@ -670,6 +733,7 @@ export default function NewOrderPage() {
                     />
                   </Field>
                   <Field
+                    htmlFor="clientPhone"
                     label="Client phone"
                     hint="Pick the country, then the local number. They receive SMS updates and auto-claim this order when they sign up with the same number."
                   >
@@ -680,11 +744,11 @@ export default function NewOrderPage() {
                     />
                   </Field>
                   <Field
+                    htmlFor="clientEmail"
                     label="Client email"
                     hint="Used when the client signed up with email instead of a phone. They auto-claim this order when they sign up with the same email."
                   >
                     <Input
-                      id="clientEmail"
                       type="email"
                       inputMode="email"
                       autoComplete="email"
@@ -698,7 +762,7 @@ export default function NewOrderPage() {
               )}
 
               {clientMode === "none" && (
-                <p className="text-muted-foreground text-sm">
+                <p className="text-p1 text-muted-foreground">
                   You can add client details later from the order page.
                 </p>
               )}
@@ -727,15 +791,13 @@ export default function NewOrderPage() {
           {/* Submit */}
           <Button
             type="submit"
-            variant="luxe"
-            size="xl"
+            size="lg"
             className="w-full gap-1.5"
-            disabled={!canSubmit}
             loading={submitting}
             loadingLabel="Creating order..."
           >
             Create order
-            <ArrowRight className="h-4 w-4" aria-hidden />
+            <ArrowRight className="size-4" aria-hidden />
           </Button>
         </form>
       </div>
@@ -759,39 +821,13 @@ function FormSection({
   return (
     <section>
       <header className="mb-4">
-        <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
-          {eyebrow}
-        </p>
-        <h2 className="text-display mt-1.5 flex items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
-          {Icon && <Icon className="text-foreground/80 h-5 w-5" aria-hidden />}
+        <p className={EYEBROW}>{eyebrow}</p>
+        <h2 className="text-display text-h3 mt-1.5 flex items-center gap-2">
+          {Icon && <Icon className="text-foreground/80 size-5" aria-hidden />}
           {title}
         </h2>
       </header>
       {children}
     </section>
-  );
-}
-
-interface FieldProps {
-  label: string;
-  required?: boolean;
-  hint?: string;
-  children: React.ReactNode;
-}
-
-function Field({ label, required, hint, children }: FieldProps) {
-  return (
-    <div className="space-y-2">
-      <Label className="flex items-center gap-1 text-sm">
-        {label}
-        {required && (
-          <span className="text-copper" aria-label="required">
-            *
-          </span>
-        )}
-      </Label>
-      {children}
-      {hint && <p className="text-muted-foreground text-xs">{hint}</p>}
-    </div>
   );
 }
