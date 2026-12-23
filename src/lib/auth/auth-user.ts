@@ -49,6 +49,7 @@ export function meToAuthUser(me: MeUser, previous?: User | null): User {
     isImpersonated: me.isImpersonated ?? previous?.isImpersonated ?? false,
     impersonatorEmail:
       me.impersonatorEmail ?? previous?.impersonatorEmail ?? null,
+    isClient: me.isClient ?? previous?.isClient,
     features: me.features ?? previous?.features ?? [],
     designerProfile:
       me.designerProfile !== undefined

@@ -43,6 +43,8 @@ export interface GqlUser {
   /** Selected by the Me query only; true during an admin impersonation. */
   isImpersonated?: boolean;
   impersonatorEmail?: string | null;
+  /** Selected by the Me query only; true when the user has a client profile. */
+  isClient?: boolean;
   /** Selected by the Me query only; keys of the features switched on for the viewer. */
   features?: string[];
 }

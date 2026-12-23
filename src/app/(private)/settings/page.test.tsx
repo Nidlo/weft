@@ -66,6 +66,30 @@ describe("SettingsPage", () => {
     ).toHaveAttribute("href", "/settings/become-designer");
   });
 
+  it("offers Set up client profile to a designer with no client profile", () => {
+    switchOn();
+    useAuthGuardSpy.mockReturnValue({
+      user: { ...DESIGNER_USER, isClient: false },
+      isReady: true,
+    });
+    render(<SettingsPage />);
+    expect(
+      screen.getByRole("link", { name: /set up client profile/i })
+    ).toHaveAttribute("href", "/onboarding/client");
+  });
+
+  it("hides Set up client profile once the designer has one", () => {
+    switchOn();
+    useAuthGuardSpy.mockReturnValue({
+      user: { ...DESIGNER_USER, isClient: true },
+      isReady: true,
+    });
+    render(<SettingsPage />);
+    expect(
+      screen.queryByRole("link", { name: /set up client profile/i })
+    ).not.toBeInTheDocument();
+  });
+
   it("never offers Become a designer to a designer", () => {
     switchOn();
     useAuthGuardSpy.mockReturnValue({ user: DESIGNER_USER, isReady: true });

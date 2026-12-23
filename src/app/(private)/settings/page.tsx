@@ -6,6 +6,7 @@ import {
   Bell,
   Info,
   Scissors,
+  Shirt,
   ShieldCheck,
   Smartphone,
   Trash2,
@@ -66,6 +67,13 @@ const BECOME_DESIGNER_TILE: Tile = {
   description: "Take orders with your invite code, same login",
 };
 
+const SET_UP_CLIENT_TILE: Tile = {
+  href: "/onboarding/client",
+  icon: Shirt,
+  label: "Set up client profile",
+  description: "Order from other designers, same login",
+};
+
 export default function SettingsPage() {
   const { user, isReady } = useAuthGuard({ requireOnboarded: true });
   const switcherOn = useFeature("account_switcher");
@@ -85,6 +93,9 @@ export default function SettingsPage() {
 
   const tiles = [
     ...(switcherOn && !user.isDesigner ? [BECOME_DESIGNER_TILE] : []),
+    ...(switcherOn && user.isDesigner && user.isClient === false
+      ? [SET_UP_CLIENT_TILE]
+      : []),
     ...TILES.filter((t) => !t.designerOnly || user.isDesigner),
   ];
 

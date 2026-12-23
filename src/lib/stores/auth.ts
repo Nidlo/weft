@@ -32,6 +32,7 @@ export interface User {
   isImpersonated?: boolean;
   impersonatorEmail?: string | null;
   termsAcceptedVersion?: string | null;
+  isClient?: boolean;
   features?: string[];
   designerProfile?: {
     slug: string | null;
