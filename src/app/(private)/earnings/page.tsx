@@ -44,13 +44,13 @@ export default function EarningsPage() {
     <AppShell>
       <div className="space-y-7">
         <header>
-          <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+          <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
             Reports
           </p>
-          <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+          <h1 className="text-display text-h1 mt-2 leading-tight font-semibold tracking-tight">
             Earnings
           </h1>
-          <p className="text-muted-foreground mt-2 max-w-2xl text-sm sm:text-base">
+          <p className="text-muted-foreground text-p3 mt-2 max-w-2xl">
             What you&apos;ve earned through Nidlo, broken down per order. Nidlo
             doesn&apos;t hold your money. Payments go straight to your MoMo as
             soon as a client pays.

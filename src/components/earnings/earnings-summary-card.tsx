@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 
 import { GlassCard } from "@/components/ui/glass-card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatPesewas } from "@/lib/utils/order";
 import { cn } from "@/lib/utils";
 import type { GqlEarningsSummary } from "@/types/graphql";
@@ -35,17 +36,21 @@ export function EarningsSummaryCard({ summary, periodLabel, loading }: Props) {
         className="via-copper/40 pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent to-transparent"
         aria-hidden
       />
-      <div className="text-copper flex items-center gap-2 text-[11px] font-semibold tracking-[0.18em] uppercase">
+      <div className="text-copper text-p2 flex items-center gap-2 font-semibold tracking-[0.18em] uppercase">
         <Coins className="h-3.5 w-3.5" aria-hidden />
         Net earned · {periodLabel}
       </div>
       <p
-        className="text-display mt-3 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl"
+        className="text-display text-h0 mt-3 font-semibold tracking-tight tabular-nums"
         aria-busy={loading}
       >
-        {formatPesewas(summary?.netPesewas ?? 0)}
+        {loading ? (
+          <Skeleton className="h-12 w-48" />
+        ) : (
+          formatPesewas(summary?.netPesewas ?? 0)
+        )}
       </p>
-      <p className="text-muted-foreground mt-2 text-sm">
+      <p className="text-muted-foreground text-p1 mt-2">
         {empty
           ? "No orders settled in this period yet."
           : `From ${summary!.ordersCount} ${summary!.ordersCount === 1 ? "order" : "orders"} after the platform fee.`}
@@ -97,7 +102,7 @@ function Stat({
     <div className="bg-background/50 ring-border rounded-xl p-3 ring-1">
       <dt
         className={cn(
-          "flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.14em] uppercase",
+          "text-p4 flex items-center gap-1.5 font-semibold tracking-[0.14em] uppercase",
           tone === "success" && "text-status-success-fg",
           tone === "warn" && "text-status-warning-fg",
           tone === "muted" && "text-muted-foreground"
@@ -106,7 +111,7 @@ function Stat({
         {icon}
         {label}
       </dt>
-      <dd className="text-display mt-1.5 text-base font-semibold tracking-tight tabular-nums sm:text-lg">
+      <dd className="text-display text-p3 mt-1.5 font-semibold tracking-tight tabular-nums">
         {value}
       </dd>
     </div>

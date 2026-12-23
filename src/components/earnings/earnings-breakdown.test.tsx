@@ -73,6 +73,31 @@ describe("EarningsBreakdown", () => {
     expect(screen.getByText(/refunded to client/i)).toBeInTheDocument();
   });
 
+  it("renders each payout status as a design system tag with its tone", () => {
+    render(
+      <EarningsBreakdown
+        rows={[
+          row({ payoutId: "po-a", status: "success" }),
+          row({ payoutId: "po-b", status: "wallet_pending" }),
+          row({ payoutId: "po-c", status: "pending" }),
+        ]}
+        loading={false}
+      />
+    );
+    expect(screen.getByText(/reached your momo/i)).toHaveAttribute(
+      "data-variant",
+      "success"
+    );
+    expect(screen.getByText(/awaiting payout setup/i)).toHaveAttribute(
+      "data-variant",
+      "warning"
+    );
+    expect(screen.getByText(/^pending$/i)).toHaveAttribute(
+      "data-variant",
+      "neutral"
+    );
+  });
+
   it("renders rows as links to the order detail page", () => {
     render(
       <EarningsBreakdown

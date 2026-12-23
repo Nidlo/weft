@@ -4,7 +4,9 @@ import { useState } from "react";
 import { CheckCircle2, Phone, Plus, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GlassCard } from "@/components/ui/glass-card";
@@ -45,8 +47,10 @@ export function PayoutAccountManager() {
   const [phone, setPhone] = useState("");
   const [network, setNetwork] = useState<MomoNetworkValue>("mtn");
   const [resolvedName, setResolvedName] = useState<string | null>(null);
+  const [lookupError, setLookupError] = useState<string | null>(null);
 
   const handleResolve = async () => {
+    setLookupError(null);
     try {
       const result = await resolve(phone, network);
       if (result) {
@@ -54,7 +58,9 @@ export function PayoutAccountManager() {
         toast.success(`Account found: ${result.accountName}`);
       }
     } catch {
-      toast.error("Could not resolve account. Check the number and try again.");
+      setLookupError(
+        "Could not resolve account. Check the number and try again."
+      );
     }
   };
 
@@ -98,10 +104,10 @@ export function PayoutAccountManager() {
     <section>
       <header className="mb-4 flex items-center justify-between">
         <div>
-          <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+          <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
             Where earnings land
           </p>
-          <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
+          <h2 className="text-display text-h3 mt-1.5 font-semibold tracking-tight">
             Payout accounts
           </h2>
         </div>
@@ -121,7 +127,7 @@ export function PayoutAccountManager() {
       <div className="space-y-3">
         {accountsLoading && accounts.length === 0 ? (
           <GlassCard variant="ghost" className="p-4">
-            <p className="text-muted-foreground text-sm">Loading...</p>
+            <p className="text-muted-foreground text-p1">Loading...</p>
           </GlassCard>
         ) : accounts.length === 0 && !showAdd ? (
           <GlassCard
@@ -131,10 +137,10 @@ export function PayoutAccountManager() {
             <span className="bg-secondary text-foreground flex size-14 items-center justify-center rounded-2xl">
               <Phone className="h-6 w-6" aria-hidden />
             </span>
-            <h3 className="text-display mt-4 text-xl font-semibold tracking-tight">
+            <h3 className="text-display text-h3 mt-4 font-semibold tracking-tight">
               No payout account yet.
             </h3>
-            <p className="text-muted-foreground mx-auto mt-1.5 max-w-xs text-sm">
+            <p className="text-muted-foreground text-p1 mx-auto mt-1.5 max-w-xs">
               Add your MoMo number so we can route earnings directly to you the
               moment an order is paid.
             </p>
@@ -160,10 +166,10 @@ export function PayoutAccountManager() {
                   <Phone className="h-4 w-4" aria-hidden />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-display truncate text-sm font-semibold tracking-tight">
+                  <p className="text-display text-p1 truncate font-semibold tracking-tight">
                     {account.accountName}
                   </p>
-                  <p className="text-muted-foreground truncate text-xs tabular-nums">
+                  <p className="text-muted-foreground text-p2 truncate tabular-nums">
                     {account.accountNumber}
                     <span className="text-muted-foreground/60"> · </span>
                     {account.networkLabel}
@@ -172,10 +178,10 @@ export function PayoutAccountManager() {
               </div>
               <div className="flex items-center gap-1">
                 {account.isPrimary ? (
-                  <span className="bg-copper/15 text-copper-soft ring-copper/30 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase ring-1">
-                    <CheckCircle2 className="h-3 w-3" aria-hidden />
+                  <Badge>
+                    <CheckCircle2 aria-hidden />
                     Primary
-                  </span>
+                  </Badge>
                 ) : (
                   <Button
                     variant="ghost"
@@ -206,21 +212,22 @@ export function PayoutAccountManager() {
 
         {showAdd && (
           <GlassCard variant="ghost" className="space-y-4 p-5">
-            <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.16em] uppercase">
+            <p className="text-muted-foreground text-p2 font-semibold tracking-[0.16em] uppercase">
               {accounts.length === 0
                 ? "Add your first MoMo account"
                 : "Add another MoMo account"}
             </p>
             <div className="space-y-2">
-              <Label className="text-sm">Network</Label>
+              <Label htmlFor="payout-network">Network</Label>
               <Select
                 value={network}
                 onValueChange={(v) => {
                   setNetwork(v as MomoNetworkValue);
                   setResolvedName(null);
+                  setLookupError(null);
                 }}
               >
-                <SelectTrigger className="h-11">
+                <SelectTrigger id="payout-network" className="h-11">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -232,26 +239,26 @@ export function PayoutAccountManager() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label className="text-sm">Phone number</Label>
-              <div className="relative">
-                <Phone
-                  className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
-                  aria-hidden
-                />
-                <Input
-                  placeholder="+233 24 123 4567"
-                  value={phone}
-                  onChange={(e) => {
-                    setPhone(e.target.value);
-                    setResolvedName(null);
-                  }}
-                  autoComplete="tel"
-                  inputMode="numeric"
-                  className="h-11 pl-9 tabular-nums"
-                />
-              </div>
-            </div>
+            <Field
+              htmlFor="payout-phone"
+              label="Phone number"
+              required
+              prefix={<Phone className="size-4" />}
+              error={lookupError}
+            >
+              <Input
+                placeholder="+233 24 123 4567"
+                value={phone}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  setResolvedName(null);
+                  setLookupError(null);
+                }}
+                autoComplete="tel"
+                inputMode="numeric"
+                className="h-11 tabular-nums"
+              />
+            </Field>
 
             {!resolvedName ? (
               <div className="flex flex-col gap-2 sm:flex-row-reverse">
@@ -286,10 +293,10 @@ export function PayoutAccountManager() {
                     aria-hidden
                   />
                   <div>
-                    <p className="text-status-success-fg text-[11px] font-semibold tracking-[0.16em] uppercase">
+                    <p className="text-status-success-fg text-p2 font-semibold tracking-[0.16em] uppercase">
                       Account verified
                     </p>
-                    <p className="text-display mt-0.5 text-base font-semibold tracking-tight">
+                    <p className="text-display text-p3 mt-0.5 font-semibold tracking-tight">
                       {resolvedName}
                     </p>
                   </div>
