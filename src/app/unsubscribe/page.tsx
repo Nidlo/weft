@@ -68,7 +68,7 @@ export default async function UnsubscribePage({
             Manage all preferences
           </Link>
         </Button>
-        <Button asChild variant="link" className="mt-3">
+        <Button asChild variant="link" className="mt-3 min-h-11">
           <Link href="/">Back to Nidlo</Link>
         </Button>
       </GlassCard>
