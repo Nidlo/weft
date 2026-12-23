@@ -28,6 +28,7 @@ export const ME_QUERY = gql`
       impersonatorEmail
       termsAcceptedVersion
       tourProgress
+      features
       designerProfile {
         slug
         profileViewsCount
