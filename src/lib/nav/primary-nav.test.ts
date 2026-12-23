@@ -29,9 +29,15 @@ describe("primary-nav items", () => {
     }
   });
 
-  it("navItemsForUser returns designer items only when isDesigner is true", () => {
-    expect(navItemsForUser(true)).toBe(designerNavItems);
-    expect(navItemsForUser(false)).toBe(clientNavItems);
+  it("navItemsForUser returns designer items only when the user acts as a designer", () => {
+    expect(navItemsForUser({ isDesigner: true })).toBe(designerNavItems);
+    expect(navItemsForUser({ isDesigner: false })).toBe(clientNavItems);
     expect(navItemsForUser(undefined)).toBe(clientNavItems);
+    expect(navItemsForUser({ isDesigner: true, activeContext: "client" })).toBe(
+      clientNavItems
+    );
+    expect(
+      navItemsForUser({ isDesigner: true, activeContext: "organization:a1" })
+    ).toBe(designerNavItems);
   });
 });

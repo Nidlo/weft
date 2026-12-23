@@ -29,6 +29,7 @@ export const ME_QUERY = gql`
       termsAcceptedVersion
       tourProgress
       isClient
+      activeContext
       features
       designerProfile {
         slug
@@ -56,6 +57,17 @@ export const AUTH_OPTIONS = gql`
   query AuthOptions {
     authOptions {
       legacyPhoneLogin
+    }
+  }
+`;
+
+export const MY_CONTEXTS = gql`
+  query MyContexts {
+    myContexts {
+      kind
+      id
+      name
+      logoUrl
     }
   }
 `;

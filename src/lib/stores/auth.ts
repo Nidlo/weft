@@ -33,6 +33,7 @@ export interface User {
   impersonatorEmail?: string | null;
   termsAcceptedVersion?: string | null;
   isClient?: boolean;
+  activeContext?: string | null;
   features?: string[];
   designerProfile?: {
     slug: string | null;

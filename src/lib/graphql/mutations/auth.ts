@@ -198,3 +198,9 @@ export const ACCEPT_UPDATED_TERMS = gql`
     }
   }
 `;
+
+export const SWITCH_CONTEXT = gql`
+  mutation SwitchContext($kind: String!, $id: ID) {
+    switchContext(kind: $kind, id: $id)
+  }
+`;

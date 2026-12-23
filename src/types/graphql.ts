@@ -45,6 +45,8 @@ export interface GqlUser {
   impersonatorEmail?: string | null;
   /** Selected by the Me query only; true when the user has a client profile. */
   isClient?: boolean;
+  /** Selected by the Me query only: client, designer or organization:<id>. */
+  activeContext?: string | null;
   /** Selected by the Me query only; keys of the features switched on for the viewer. */
   features?: string[];
 }
@@ -1845,4 +1847,15 @@ export interface ConvertBlueprintDraftToOrderData {
 
 export interface CloseBlueprintDraftData {
   closeBlueprintDraft: { id: string; status: BlueprintDraftStatus };
+}
+
+export interface GqlContextOption {
+  kind: "client" | "designer" | "organization";
+  id: string | null;
+  name: string;
+  logoUrl: string | null;
+}
+
+export interface MyContextsData {
+  myContexts: GqlContextOption[];
 }
