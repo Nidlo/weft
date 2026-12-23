@@ -71,7 +71,7 @@ export function NidloMark({
         <text
           x="56"
           y="32"
-          fontFamily="var(--font-fraunces, var(--font-geist-sans))"
+          fontFamily="var(--font-maven-pro, var(--font-open-sans))"
           fontWeight="600"
           fontSize="26"
           fill="currentColor"
@@ -83,7 +83,7 @@ export function NidloMark({
           <text
             x="56"
             y="44"
-            fontFamily="var(--font-geist-sans)"
+            fontFamily="var(--font-open-sans)"
             fontWeight="500"
             fontSize="8"
             fill="var(--muted-foreground)"

@@ -21,3 +21,13 @@ export function buildSmsShareUrl(payUrl: string, amountLabel: string): string {
   // next step on both.
   return `sms:?body=${encodeURIComponent(message)}`;
 }
+
+/**
+ * A wa.me link that opens a chat with one number and the text typed in.
+ * Empty when the number isn't 8 to 15 digits, so callers never open a
+ * malformed link.
+ */
+export function buildWhatsAppDirectUrl(digits: string, text: string): string {
+  if (!/^\d{8,15}$/.test(digits)) return "";
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+}

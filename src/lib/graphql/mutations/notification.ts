@@ -21,44 +21,32 @@ export const MARK_ALL_NOTIFICATIONS_READ = gql`
   }
 `;
 
-export const UPDATE_NOTIFICATION_PREFERENCES = gql`
-  mutation UpdateNotificationPreferences(
-    $input: NotificationPreferencesInput!
+export const SET_NOTIFICATION_PREFERENCE = gql`
+  mutation SetNotificationPreference(
+    $category: NotificationCategoryKey!
+    $channel: NotificationChannelKey!
+    $enabled: Boolean!
   ) {
-    updateNotificationPreferences(input: $input) {
-      orderCreated {
-        push
-        sms
-      }
-      orderStatusChanged {
-        push
-        sms
-      }
-      messageReceived {
-        push
-        sms
-      }
-      paymentReceived {
-        push
-        sms
-      }
-      paymentConfirmed {
-        push
-        sms
-      }
-      reviewReceived {
-        push
-        sms
-      }
-      payoutProcessed {
-        push
-        sms
-      }
-      externalPaymentRecorded {
-        push
-        sms
+    setNotificationPreference(
+      category: $category
+      channel: $channel
+      enabled: $enabled
+    ) {
+      category
+      label
+      types
+      cells {
+        channel
+        enabled
+        available
       }
     }
+  }
+`;
+
+export const SEND_TEST_MESSAGE = gql`
+  mutation SendTestMessage($channel: NotificationChannelKey!) {
+    sendTestMessage(channel: $channel)
   }
 `;
 

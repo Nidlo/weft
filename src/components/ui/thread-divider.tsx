@@ -63,7 +63,7 @@ export function ThreadDivider({
             x={half}
             y="11"
             textAnchor="middle"
-            fontFamily="var(--font-geist-sans)"
+            fontFamily="var(--font-open-sans)"
             fontSize="9"
             fontWeight="600"
             letterSpacing="0.18em"

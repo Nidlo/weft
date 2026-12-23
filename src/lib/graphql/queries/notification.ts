@@ -30,43 +30,21 @@ export const UNREAD_NOTIFICATIONS_COUNT = gql`
   }
 `;
 
-export const MY_NOTIFICATION_PREFERENCES = gql`
-  query MyNotificationPreferences {
-    myNotificationPreferences {
-      orderCreated {
-        push
-        sms
-      }
-      orderStatusChanged {
-        push
-        sms
-      }
-      messageReceived {
-        push
-        sms
-      }
-      paymentReceived {
-        push
-        sms
-      }
-      paymentConfirmed {
-        push
-        sms
-      }
-      reviewReceived {
-        push
-        sms
-      }
-      payoutProcessed {
-        push
-        sms
-      }
-      externalPaymentRecorded {
-        push
-        sms
-      }
+export const NOTIFICATION_MATRIX = gql`
+  query NotificationMatrix {
+    notificationMatrix {
       quietHoursStart
       quietHoursEnd
+      rows {
+        category
+        label
+        types
+        cells {
+          channel
+          enabled
+          available
+        }
+      }
     }
   }
 `;

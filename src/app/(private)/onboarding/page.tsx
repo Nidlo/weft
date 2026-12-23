@@ -22,8 +22,15 @@ import { StepBasicInfo } from "./step-basic-info";
 import { StepSpecializations } from "./step-specializations";
 import { StepPricing } from "./step-pricing";
 import { StepPortfolio } from "./step-portfolio";
+import { PhoneStep } from "@/components/messaging/phone-step";
 
-const STEPS = ["Basics", "Specializations", "Pricing", "Portfolio"] as const;
+const STEPS = [
+  "Basics",
+  "Specializations",
+  "Pricing",
+  "Phone",
+  "Portfolio",
+] as const;
 
 export default function OnboardingPage() {
   const { user, isReady } = useAuthGuard({
@@ -154,6 +161,8 @@ export default function OnboardingPage() {
       case 2:
         return true; // pricing is optional
       case 3:
+        return true; // phone is optional
+      case 4:
         return store.termsAccepted;
       default:
         return false;
@@ -169,6 +178,8 @@ export default function OnboardingPage() {
       onBack={handleBack}
       onNext={handleNext}
       onComplete={handleComplete}
+      onSkip={step === 3 ? handleNext : undefined}
+      skipLabel="Skip for now"
       canProceed={canProceed()}
       saving={saving}
       completeLabel="Complete setup"
@@ -176,7 +187,8 @@ export default function OnboardingPage() {
       {step === 0 && <StepBasicInfo />}
       {step === 1 && <StepSpecializations />}
       {step === 2 && <StepPricing />}
-      {step === 3 && (
+      {step === 3 && <PhoneStep />}
+      {step === 4 && (
         <div className="space-y-6">
           <StepPortfolio />
           <GlassCard variant="ghost" className="flex items-start gap-3 p-4">
