@@ -82,11 +82,23 @@ describe("ProfilePage", () => {
   it("renders the editorial header + hero card with the user's name", () => {
     useAuthGuardSpy.mockReturnValue({ user: CLIENT_USER, isReady: true });
     render(<ProfilePage />);
+    expect(screen.getByText(/^my profile$/i)).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { level: 1, name: /my profile/i })
+      screen.getByRole("heading", { level: 1, name: "Adwoa Mensah" })
     ).toBeInTheDocument();
-    expect(screen.getByText("Adwoa Mensah")).toBeInTheDocument();
     expect(screen.getByText(/^client$/i)).toBeInTheDocument();
+  });
+
+  it("links the design system menu rows to Edit profile and Settings", () => {
+    useAuthGuardSpy.mockReturnValue({ user: CLIENT_USER, isReady: true });
+    render(<ProfilePage />);
+    expect(
+      screen.getByRole("link", { name: /^edit profile.*name, contact/i })
+    ).toHaveAttribute("href", "/profile/edit");
+    expect(screen.getByRole("link", { name: /^settings/i })).toHaveAttribute(
+      "href",
+      "/settings"
+    );
   });
 
   it("renders the Designer pill when the user is a designer", () => {
