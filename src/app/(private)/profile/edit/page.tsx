@@ -27,6 +27,7 @@ import { useAuthStore } from "@/lib/stores/auth";
 import { useSpecializations } from "@/lib/hooks/use-specializations";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -603,7 +604,7 @@ export default function ProfileEditPage() {
       if (data?.addPortfolioImage) return { ok: true };
       return { ok: false, reason: "Server didn't return the updated profile." };
     } catch (err) {
-      // S-13: never surface raw GraphQL / Apollo error strings to the user.
+      // Never surface raw GraphQL / Apollo error strings to the user.
       // They contain SDL field names ("Cannot query field workshopName on
       // type DesignerProfile") that are alarming and useless to a designer.
       // Keep technical detail in dev console only.
@@ -917,16 +918,16 @@ export default function ProfileEditPage() {
         <div>
           <Link
             href="/profile"
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background text-p1 inline-flex items-center gap-1.5 rounded-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
             Back to profile
           </Link>
           <header data-tour-id="profileEdit.header" className="mt-4">
-            <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
               Account
             </p>
-            <h1 className="text-display mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+            <h1 className="text-display text-h1 mt-2 leading-tight font-semibold tracking-tight">
               Edit profile
             </h1>
           </header>
@@ -982,7 +983,7 @@ export default function ProfileEditPage() {
           />
           <p
             className={cn(
-              "text-xs",
+              "text-p2",
               avatarRecentlySaved
                 ? "text-status-success font-medium"
                 : "text-muted-foreground"
@@ -995,60 +996,47 @@ export default function ProfileEditPage() {
         {/* Account basics */}
         <section data-tour-id="profileEdit.identity">
           <header className="mb-4">
-            <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+            <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
               Identity
             </p>
-            <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
+            <h2 className="text-display text-h3 mt-1.5 font-semibold tracking-tight">
               Personal information
             </h2>
-            <p className="text-muted-foreground mt-1 text-xs">
+            <p className="text-muted-foreground text-p2 mt-1">
               Your private contact + delivery address. Saves with the button at
               the bottom of this section.
             </p>
           </header>
           <GlassCard variant="solid" className="space-y-5 p-5 sm:p-6">
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="firstName" className="text-sm">
-                  First name <span className="text-status-error">*</span>
-                </Label>
+              <Field htmlFor="firstName" label="First name" required>
                 <Input
-                  id="firstName"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   placeholder="Adwoa"
                   className="h-11"
                   required
                 />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="lastName" className="text-sm">
-                  Last name <span className="text-status-error">*</span>
-                </Label>
+              </Field>
+              <Field htmlFor="lastName" label="Last name" required>
                 <Input
-                  id="lastName"
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   placeholder="Mensah"
                   className="h-11"
                   required
                 />
-              </div>
+              </Field>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="otherNames" className="text-sm">
-                Other names{" "}
-                <span className="text-muted-foreground">(optional)</span>
-              </Label>
+            <Field htmlFor="otherNames" label="Other names">
               <Input
-                id="otherNames"
                 value={otherNames}
                 onChange={(e) => setOtherNames(e.target.value)}
                 placeholder="Middle name or other names"
                 className="h-11"
               />
-            </div>
+            </Field>
 
             <VerifiedContactField
               channel="EMAIL"
@@ -1103,10 +1091,10 @@ export default function ProfileEditPage() {
                 aria-hidden
               />
               <div>
-                <p className="text-display text-base font-semibold tracking-tight">
+                <p className="text-display text-p3 font-semibold tracking-tight">
                   Couldn&apos;t load your designer profile
                 </p>
-                <p className="text-muted-foreground mt-1 text-sm">
+                <p className="text-muted-foreground text-p1 mt-1">
                   Your saved details are safe - this is just a loading hiccup.
                   Try again.
                 </p>
@@ -1130,16 +1118,16 @@ export default function ProfileEditPage() {
         {user.isDesigner && (
           <section>
             <header className="mb-4">
-              <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+              <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
                 Shop
               </p>
-              <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
+              <h2 className="text-display text-h3 mt-1.5 font-semibold tracking-tight">
                 <span className="inline-flex items-center gap-2">
                   <Scissors className="text-copper h-5 w-5" aria-hidden />
                   Designer profile
                 </span>
               </h2>
-              <p className="text-muted-foreground mt-1 text-sm">
+              <p className="text-muted-foreground text-p1 mt-1">
                 What clients see on your public profile. Saves with the button
                 at the bottom of this section.
               </p>
@@ -1153,12 +1141,12 @@ export default function ProfileEditPage() {
                 </div>
               ) : (
                 <>
-                  <div className="space-y-2">
-                    <Label htmlFor="displayName" className="text-sm">
-                      Shop name
-                    </Label>
+                  <Field
+                    htmlFor="displayName"
+                    label="Shop name"
+                    hint="Public business name. Used in your shareable profile link."
+                  >
                     <Input
-                      id="displayName"
                       value={designer.displayName}
                       onChange={(e) =>
                         setDesigner((d) => ({
@@ -1169,17 +1157,14 @@ export default function ProfileEditPage() {
                       placeholder="Adwoa Couture"
                       className="h-11"
                     />
-                    <p className="text-muted-foreground text-xs">
-                      Public business name. Used in your shareable profile link.
-                    </p>
-                  </div>
+                  </Field>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="bio" className="text-sm">
-                      Bio
-                    </Label>
+                  <Field
+                    htmlFor="bio"
+                    label="Bio"
+                    hint={`${designer.bio.length}/500`}
+                  >
                     <Textarea
-                      id="bio"
                       value={designer.bio}
                       onChange={(e) =>
                         setDesigner((d) => ({ ...d, bio: e.target.value }))
@@ -1189,14 +1174,11 @@ export default function ProfileEditPage() {
                       rows={4}
                       className="min-h-24"
                     />
-                    <p className="text-muted-foreground text-right text-xs">
-                      {designer.bio.length}/500
-                    </p>
-                  </div>
+                  </Field>
 
                   <div className="space-y-2">
-                    <Label className="text-sm">Specializations</Label>
-                    <p className="text-muted-foreground text-xs">
+                    <Label className="text-p1">Specializations</Label>
+                    <p className="text-muted-foreground text-p2">
                       Clients filter by these. Pick everything you actively
                       make.
                     </p>
@@ -1218,7 +1200,7 @@ export default function ProfileEditPage() {
                               type="button"
                               onClick={() => toggleSpec(spec.slug)}
                               className={cn(
-                                "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-all duration-200",
+                                "focus-visible:ring-ring focus-visible:ring-offset-background text-p1 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-medium transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
                                 selected
                                   ? "bg-foreground text-background hover:bg-foreground/85"
                                   : "border-border bg-card hover:border-foreground/30 border hover:-translate-y-0.5 hover:shadow-(--shadow-1)"
@@ -1242,7 +1224,7 @@ export default function ProfileEditPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-sm">Typical price range (GHS)</Label>
+                    <Label className="text-p1">Typical price range (GHS)</Label>
                     <div className="grid grid-cols-2 gap-3">
                       <Input
                         type="number"
@@ -1275,7 +1257,7 @@ export default function ProfileEditPage() {
                         aria-label="Maximum price in GHS"
                       />
                     </div>
-                    <p className="text-muted-foreground text-xs">
+                    <p className="text-muted-foreground text-p2">
                       A rough guide. Final quotes are still per-order.
                     </p>
                   </div>
@@ -1284,11 +1266,11 @@ export default function ProfileEditPage() {
                     <div className="min-w-0 flex-1">
                       <Label
                         htmlFor="isAcceptingOrders"
-                        className="cursor-pointer text-sm font-medium"
+                        className="text-p1 cursor-pointer font-medium"
                       >
                         Accepting new orders
                       </Label>
-                      <p className="text-muted-foreground mt-0.5 text-xs">
+                      <p className="text-muted-foreground text-p2 mt-0.5">
                         Switch off when you&apos;re fully booked. Your profile
                         stays visible.
                       </p>
@@ -1325,16 +1307,16 @@ export default function ProfileEditPage() {
         {user.isDesigner && (
           <section>
             <header className="mb-4">
-              <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+              <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
                 Studio
               </p>
-              <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
+              <h2 className="text-display text-h3 mt-1.5 font-semibold tracking-tight">
                 <span className="inline-flex items-center gap-2">
                   <MapPin className="text-copper h-5 w-5" aria-hidden />
                   Studio location
                 </span>
               </h2>
-              <p className="text-muted-foreground mt-1 text-sm">
+              <p className="text-muted-foreground text-p1 mt-1">
                 Where clients find your shop. Used by &ldquo;designers near
                 me&rdquo; - keep it accurate, leave personal address private
                 above.
@@ -1348,13 +1330,12 @@ export default function ProfileEditPage() {
                 </div>
               ) : (
                 <>
-                  <div className="space-y-2">
-                    <Label htmlFor="workshopName" className="text-sm">
-                      Studio name{" "}
-                      <span className="text-muted-foreground">(optional)</span>
-                    </Label>
+                  <Field
+                    htmlFor="workshopName"
+                    label="Studio name"
+                    hint="Shown on your public profile near your address."
+                  >
                     <Input
-                      id="workshopName"
                       value={designer.workshopName}
                       onChange={(e) =>
                         setDesigner((d) => ({
@@ -1365,10 +1346,7 @@ export default function ProfileEditPage() {
                       placeholder="e.g. Adwoa Atelier · Osu"
                       className="h-11"
                     />
-                    <p className="text-muted-foreground text-xs">
-                      Shown on your public profile near your address.
-                    </p>
-                  </div>
+                  </Field>
 
                   <div className="space-y-2">
                     <LocationPicker
@@ -1403,13 +1381,13 @@ export default function ProfileEditPage() {
         {user.isDesigner && (
           <section>
             <header className="mb-4">
-              <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+              <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
                 Privacy
               </p>
-              <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
+              <h2 className="text-display text-h3 mt-1.5 font-semibold tracking-tight">
                 What clients can see
               </h2>
-              <p className="text-muted-foreground mt-1 text-sm">
+              <p className="text-muted-foreground text-p1 mt-1">
                 You decide what shows on your public profile. Your phone and
                 email are never shown publicly. Turn anything off and visitors
                 simply won&apos;t see that section.
@@ -1432,11 +1410,11 @@ export default function ProfileEditPage() {
                       <div className="min-w-0">
                         <Label
                           htmlFor={`vis-${key}`}
-                          className="text-sm font-medium"
+                          className="text-p1 font-medium"
                         >
                           {label}
                         </Label>
-                        <p className="text-muted-foreground mt-0.5 text-xs">
+                        <p className="text-muted-foreground text-p2 mt-0.5">
                           {description}
                         </p>
                       </div>
@@ -1473,13 +1451,13 @@ export default function ProfileEditPage() {
         {user.isDesigner && (
           <section>
             <header className="mb-4">
-              <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+              <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
                 Off platform
               </p>
-              <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
+              <h2 className="text-display text-h3 mt-1.5 font-semibold tracking-tight">
                 Where to find you online
               </h2>
-              <p className="text-muted-foreground mt-1 text-sm">
+              <p className="text-muted-foreground text-p1 mt-1">
                 Optional. Add any platform you want clients to see and flip its
                 switch to Public when you&apos;re ready to share.
               </p>
@@ -1516,20 +1494,20 @@ export default function ProfileEditPage() {
         {user.isDesigner && (
           <section>
             <header className="mb-4">
-              <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+              <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
                 Portfolio
               </p>
-              <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
+              <h2 className="text-display text-h3 mt-1.5 font-semibold tracking-tight">
                 Your work
               </h2>
-              <p className="text-muted-foreground mt-1 text-sm">
+              <p className="text-muted-foreground text-p1 mt-1">
                 3+ photos unlock search visibility and get 5× more inquiries.{" "}
                 <span className="font-medium">Each photo saves on upload.</span>
               </p>
             </header>
             <GlassCard variant="solid" className="space-y-5 p-5 sm:p-6">
               {/* Counter */}
-              <p className="text-sm">
+              <p className="text-p1">
                 <span className="font-semibold tabular-nums">
                   {currentImages.length}
                 </span>
@@ -1619,7 +1597,7 @@ export default function ProfileEditPage() {
                   <span className="bg-secondary text-foreground mx-auto flex size-12 items-center justify-center rounded-2xl">
                     <Upload className="h-5 w-5" aria-hidden />
                   </span>
-                  <p className="mt-3 text-sm font-medium">
+                  <p className="text-p1 mt-3 font-medium">
                     Drag &amp; drop, or pick from your device
                   </p>
                   <Button
@@ -1643,7 +1621,7 @@ export default function ProfileEditPage() {
                     aria-label="Upload portfolio images"
                     onChange={(e) => void handlePortfolioFiles(e.target.files)}
                   />
-                  <p className="text-muted-foreground mt-2 text-xs">
+                  <p className="text-muted-foreground text-p2 mt-2">
                     JPEG, PNG, or WebP · max 10 MB each
                   </p>
                 </div>
@@ -1652,7 +1630,7 @@ export default function ProfileEditPage() {
               {/* Failed uploads */}
               {portfolioFailed.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-status-error-fg text-sm font-medium">
+                  <p className="text-status-error-fg text-p1 font-medium">
                     {portfolioFailed.length} upload
                     {portfolioFailed.length === 1 ? "" : "s"} failed
                   </p>
@@ -1664,10 +1642,10 @@ export default function ProfileEditPage() {
                       >
                         <AlertCircle className="text-status-error h-4 w-4 shrink-0" />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium">
+                          <p className="text-p1 truncate font-medium">
                             {entry.file.name}
                           </p>
-                          <p className="text-status-error-fg text-xs">
+                          <p className="text-status-error-fg text-p2">
                             {entry.reason}
                           </p>
                         </div>
@@ -1706,10 +1684,10 @@ export default function ProfileEditPage() {
         {user.isDesigner && designerHydrated && (
           <section>
             <header className="mb-4">
-              <p className="text-copper text-[11px] font-semibold tracking-[0.18em] uppercase">
+              <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
                 Visibility
               </p>
-              <h2 className="text-display mt-1.5 text-xl font-semibold tracking-tight sm:text-2xl">
+              <h2 className="text-display text-h3 mt-1.5 font-semibold tracking-tight">
                 Profile completeness
               </h2>
             </header>
@@ -1721,14 +1699,14 @@ export default function ProfileEditPage() {
                 return (
                   <>
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium">
+                      <span className="text-p1 font-medium">
                         {score >= 70
                           ? "You appear in search"
                           : "Complete to unlock search"}
                       </span>
                       <span
                         className={cn(
-                          "text-sm font-semibold tabular-nums",
+                          "text-p1 font-semibold tabular-nums",
                           score >= 70 ? "text-status-success" : "text-copper"
                         )}
                       >
@@ -1739,7 +1717,7 @@ export default function ProfileEditPage() {
                       score={score}
                       label={`Profile ${score}% complete`}
                     />
-                    <ul className="space-y-2 text-sm">
+                    <ul className="text-p1 space-y-2">
                       {[
                         {
                           done: !!u.avatarUrl,
@@ -1778,7 +1756,7 @@ export default function ProfileEditPage() {
                         >
                           <span
                             className={cn(
-                              "flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
+                              "text-p4 flex size-5 shrink-0 items-center justify-center rounded-full font-bold",
                               done
                                 ? "bg-status-success/15 text-status-success"
                                 : "bg-border text-muted-foreground"
@@ -1807,14 +1785,14 @@ export default function ProfileEditPage() {
           {user?.isDesigner && publicSlug && (
             <Link
               href={`/designer/${publicSlug}`}
-              className="text-copper text-sm font-medium underline-offset-4 hover:underline"
+              className="text-copper text-p1 font-medium underline-offset-4 hover:underline"
             >
               View my public profile →
             </Link>
           )}
           <Link
             href="/profile"
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background text-p1 inline-flex items-center gap-1.5 rounded-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
             Done - back to profile
@@ -1863,7 +1841,7 @@ function SectionSaveBar({
     <div className="border-border/60 -mx-5 -mb-5 flex items-center justify-between gap-3 border-t bg-transparent px-5 py-4 sm:-mx-6 sm:-mb-6 sm:px-6">
       <p
         className={cn(
-          "text-xs",
+          "text-p2",
           recentlySaved
             ? "text-status-success font-medium"
             : "text-muted-foreground"

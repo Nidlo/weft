@@ -52,7 +52,7 @@ export function SocialLinksEditor({
 
   return (
     <div className="space-y-3">
-      <p className="text-muted-foreground text-xs leading-relaxed">
+      <p className="text-muted-foreground text-p2 leading-relaxed">
         Add the links you want clients to find you on. Each one is hidden by
         default. Flip Public on the ones you&apos;re happy to share from your
         profile. Leave the rest blank.
@@ -75,7 +75,7 @@ export function SocialLinksEditor({
                 />
                 <Label
                   htmlFor={inputId}
-                  className="w-28 shrink-0 text-sm font-medium"
+                  className="text-p1 w-28 shrink-0 font-medium"
                 >
                   {meta.label}
                 </Label>
@@ -84,13 +84,13 @@ export function SocialLinksEditor({
                   value={entry?.value ?? ""}
                   onChange={(e) => handleValueChange(meta.key, e.target.value)}
                   placeholder={meta.placeholder}
-                  className="bg-card h-9 flex-1"
+                  className="bg-card h-11 flex-1"
                 />
               </div>
               <div className="mt-2 flex items-center justify-end gap-2 pl-7">
                 <span
                   className={cn(
-                    "text-xs",
+                    "text-p2",
                     entry?.public ? "text-foreground" : "text-muted-foreground"
                   )}
                 >

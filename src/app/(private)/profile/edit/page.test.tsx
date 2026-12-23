@@ -371,13 +371,20 @@ describe("ProfileEditPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("marks first name + last name with the required-field asterisk", () => {
+  it("marks first name + last name as mandatory fields", () => {
     useAuthGuardSpy.mockReturnValue({ user: CLIENT_USER, isReady: true });
     render(<ProfileEditPage />);
     const firstName = screen.getByLabelText(/first name/i);
     const lastName = screen.getByLabelText(/last name/i);
     expect(firstName).toBeRequired();
     expect(lastName).toBeRequired();
+    expect(firstName).toHaveAttribute("aria-required", "true");
+    expect(firstName.closest("[data-slot=field]")).toHaveTextContent(
+      /mandatory/i
+    );
+    expect(
+      screen.getByLabelText(/other names/i).closest("[data-slot=field]")
+    ).toHaveTextContent(/optional/i);
   });
 
   it("hides the 'What clients can see' section for clients", () => {
