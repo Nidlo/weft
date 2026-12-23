@@ -127,7 +127,7 @@ function ClientDashboard({ firstName }: { firstName: string | null }) {
                   <span className="bg-secondary text-foreground flex size-10 items-center justify-center rounded-lg">
                     <Icon className="size-4.5" aria-hidden />
                   </span>
-                  <span className="text-display text-muted-foreground/70 text-h3 font-semibold tabular-nums">
+                  <span className="text-display text-muted-foreground text-h3 font-semibold tabular-nums">
                     {String(i + 1).padStart(2, "0")}
                   </span>
                 </div>
