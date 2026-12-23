@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "@apollo/client/react";
 import { CircleCheck, Loader2, MessageCircle, Send } from "lucide-react";
 import { toast } from "sonner";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { VerifiedContactField } from "@/components/shared/verified-contact-field";
 import {
@@ -109,13 +110,19 @@ export function PhoneVerifyOptions() {
 
   return (
     <div className="space-y-5">
-      <ul className="space-y-2 text-sm">
-        <StatusRow label="Phone" value={phone} empty="Not verified yet" />
+      <ul className="text-p1 space-y-2">
+        <StatusRow
+          label="Phone"
+          value={phone}
+          done="Verified"
+          empty="Not verified yet"
+        />
         {(["TELEGRAM", "WHATSAPP"] as const).map((app) => (
           <StatusRow
             key={app}
             label={APP_LABEL[app]}
             value={connected(app)?.displayHandle ?? null}
+            done="Connected"
             empty="Not connected"
           />
         ))}
@@ -152,7 +159,7 @@ export function PhoneVerifyOptions() {
       )}
 
       {timedOut && (
-        <p className="text-status-error text-sm" role="alert">
+        <p className="text-status-error text-p1" role="alert">
           Didn&apos;t work? Try again.
         </p>
       )}
@@ -170,7 +177,7 @@ export function PhoneVerifyOptions() {
       ) : (
         <button
           type="button"
-          className="text-muted-foreground text-sm underline"
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring text-p1 rounded-sm underline outline-none focus-visible:ring-2"
           onClick={() => setShowCode(true)}
         >
           Get a code instead
@@ -204,13 +211,13 @@ function WaitingForConfirmation({
   return (
     <div
       role="status"
-      className="bg-secondary flex items-center gap-3 rounded-xl px-4 py-3 text-sm"
+      className="bg-secondary text-p1 flex items-center gap-3 rounded-lg px-4 py-3"
     >
       <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
       <span className="flex-1">Waiting for confirmation...</span>
       <button
         type="button"
-        className="text-muted-foreground text-xs underline"
+        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring text-p2 rounded-sm underline outline-none focus-visible:ring-2"
         onClick={onCancel}
       >
         Cancel
@@ -222,26 +229,27 @@ function WaitingForConfirmation({
 function StatusRow({
   label,
   value,
+  done,
   empty,
 }: {
   label: string;
   value: string | null;
+  done: string;
   empty: string;
 }) {
   return (
     <li className="flex items-center justify-between gap-3">
       <span className="font-medium">{label}</span>
       {value ? (
-        <span className="text-muted-foreground flex min-w-0 items-center gap-1.5">
-          <CircleCheck
-            className="text-status-success size-4 shrink-0"
-            aria-hidden
-          />
+        <span className="text-muted-foreground flex min-w-0 items-center gap-2">
           <span className="truncate">{value}</span>
-          <span className="sr-only">Verified</span>
+          <Badge variant="success">
+            <CircleCheck aria-hidden />
+            {done}
+          </Badge>
         </span>
       ) : (
-        <span className="text-muted-foreground">{empty}</span>
+        <Badge variant="neutral">{empty}</Badge>
       )}
     </li>
   );

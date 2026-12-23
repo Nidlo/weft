@@ -13,10 +13,10 @@ export function PhoneStep() {
           <Smartphone className="h-4 w-4" aria-hidden />
         </span>
         <div>
-          <h2 className="text-display text-lg font-semibold tracking-tight">
+          <h2 className="text-display text-h4 font-semibold tracking-tight">
             Add your phone (optional)
           </h2>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="text-muted-foreground text-p1 mt-1">
             Get order updates on Telegram or WhatsApp. Verifying there is free.
           </p>
         </div>
