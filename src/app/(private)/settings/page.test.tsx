@@ -90,7 +90,7 @@ describe("SettingsPage", () => {
     expect(screen.getByText(/danger zone/i)).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /delete account/i })
-    ).toBeInTheDocument();
+    ).toHaveAttribute("href", "/settings/delete-account");
   });
 
   it("links to Phone & messaging apps instead of a coming-soon phone tile", () => {
@@ -121,6 +121,10 @@ describe("SettingsPage", () => {
       "aria-checked",
       "false"
     );
+    expect(standardOption).toHaveAttribute("data-active", "true");
+    expect(
+      screen.getByRole("radio", { name: /data saver/i })
+    ).not.toHaveAttribute("data-active");
   });
 
   it("updates the store when a different quality option is picked", () => {
