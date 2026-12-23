@@ -36,15 +36,15 @@ export default async function UnsubscribePage({
         <div className="bg-copper/15 text-copper-soft ring-copper/30 mx-auto flex size-16 items-center justify-center rounded-2xl ring-1">
           <BellOff className="h-7 w-7" aria-hidden />
         </div>
-        <p className="text-copper mt-6 text-[11px] font-semibold tracking-[0.18em] uppercase">
+        <p className="text-copper text-p2 mt-6 font-semibold tracking-[0.18em] uppercase">
           Email preferences
         </p>
         {hasToken ? (
           <>
-            <h1 className="text-display mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+            <h1 className="text-display text-h2 mt-2 font-semibold tracking-tight">
               You&apos;re unsubscribing
             </h1>
-            <p className="text-muted-foreground mt-3 text-sm">
+            <p className="text-muted-foreground text-p3 mt-3">
               We&apos;ve received your request. While we finish the one-click
               flow, sign in to fine-tune which emails you receive - including
               the option to turn them all off.
@@ -52,21 +52,24 @@ export default async function UnsubscribePage({
           </>
         ) : (
           <>
-            <h1 className="text-display mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+            <h1 className="text-display text-h2 mt-2 font-semibold tracking-tight">
               Manage email preferences
             </h1>
-            <p className="text-muted-foreground mt-3 text-sm">
+            <p className="text-muted-foreground text-p3 mt-3">
               We didn&apos;t find an unsubscribe token in this link. Sign in and
               adjust which emails you receive from Nidlo on the preferences
               page.
             </p>
           </>
         )}
-        <Button asChild variant="luxe" size="lg" className="mt-8 w-full gap-2">
+        <Button asChild size="lg" className="mt-8 w-full gap-2">
           <Link href="/notifications/preferences">
             <Settings className="h-4 w-4" aria-hidden />
             Manage all preferences
           </Link>
+        </Button>
+        <Button asChild variant="link" className="mt-3">
+          <Link href="/">Back to Nidlo</Link>
         </Button>
       </GlassCard>
     </main>
