@@ -7,7 +7,10 @@ let legacyPhoneLogin = true;
 
 const docText = (doc: unknown) =>
   typeof doc === "object" && doc !== null && "loc" in doc
-    ? String((doc as { loc?: { source?: { body?: string } } }).loc?.source?.body ?? "")
+    ? String(
+        (doc as { loc?: { source?: { body?: string } } }).loc?.source?.body ??
+          ""
+      )
     : "";
 
 vi.mock("@apollo/client/react", () => ({
@@ -62,21 +65,31 @@ describe("PhoneAuthPage", () => {
   it("explains it is for accounts created with a phone number", () => {
     render(<PhoneAuthPage />);
     expect(screen.getByLabelText(/phone number/i)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /sign in with your phone/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /use google, apple or email/i })).toHaveAttribute("href", "/auth");
+    expect(
+      screen.getByRole("heading", { name: /sign in with your phone/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /use google, apple or email/i })
+    ).toHaveAttribute("href", "/auth");
   });
 
   it("disables submit until a valid Ghana number is entered", () => {
     render(<PhoneAuthPage />);
-    const submit = screen.getByRole("button", { name: /send verification code/i });
+    const submit = screen.getByRole("button", {
+      name: /send verification code/i,
+    });
     expect(submit).toBeDisabled();
-    fireEvent.change(screen.getByLabelText(/phone number/i), { target: { value: "0241234567" } });
+    fireEvent.change(screen.getByLabelText(/phone number/i), {
+      target: { value: "0241234567" },
+    });
     expect(submit).not.toBeDisabled();
   });
 
   it("offers no social sign-in here", () => {
     render(<PhoneAuthPage />);
-    expect(screen.queryByRole("button", { name: /continue with (google|apple)/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /continue with (google|apple)/i })
+    ).not.toBeInTheDocument();
   });
 
   it("sends visitors to /auth once phone sign-in has ended", () => {

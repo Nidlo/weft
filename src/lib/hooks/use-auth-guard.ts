@@ -53,7 +53,8 @@ export function useAuthGuard(options: UseAuthGuardOptions = {}) {
       // (SMS / email / push) lands back on the intended page after
       // login. Skipped when we're already on an auth page (would loop)
       // or when redirectTo is non-default (caller already specified).
-      const isAuthPath = (path: string) => path === "/auth" || path.startsWith("/auth/");
+      const isAuthPath = (path: string) =>
+        path === "/auth" || path.startsWith("/auth/");
       const isAuthRedirect = isAuthPath(redirectTo);
       // Read at redirect time rather than through useSearchParams, which
       // would force every guarded page out of server rendering.

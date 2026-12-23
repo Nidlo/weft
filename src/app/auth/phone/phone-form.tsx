@@ -166,7 +166,9 @@ function PhoneAuthContent() {
         toast.error(result?.requestOtp.message || "Failed to send code");
       }
     } catch (error) {
-      toast.error(serverErrorMessage(error, "We couldn't send the code. Try again."));
+      toast.error(
+        serverErrorMessage(error, "We couldn't send the code. Try again.")
+      );
     }
   };
 

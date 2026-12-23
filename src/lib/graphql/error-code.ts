@@ -62,5 +62,7 @@ export function extractErrorMessage(
  * runtime error never reaches the screen.
  */
 export function serverErrorMessage(error: unknown, fallback: string): string {
-  return CombinedGraphQLErrors.is(error) ? extractErrorMessage(error, fallback) : fallback;
+  return CombinedGraphQLErrors.is(error)
+    ? extractErrorMessage(error, fallback)
+    : fallback;
 }

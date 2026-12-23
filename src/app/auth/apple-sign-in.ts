@@ -41,7 +41,10 @@ export async function requestAppleIdToken(
         : error instanceof Error
           ? error.message
           : "";
-    if (reason === "popup_closed_by_user" || reason === "user_cancelled_authorize") {
+    if (
+      reason === "popup_closed_by_user" ||
+      reason === "user_cancelled_authorize"
+    ) {
       return null;
     }
     throw error;

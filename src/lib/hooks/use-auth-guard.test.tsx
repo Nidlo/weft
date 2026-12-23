@@ -98,7 +98,12 @@ describe("useAuthGuard", () => {
     mockAuthState = {
       ...mockAuthState,
       isAuthenticated: true,
-      user: { isOnboarded: true, isDesigner: false, phone: "+233241234567", emailVerifiedAt: null },
+      user: {
+        isOnboarded: true,
+        isDesigner: false,
+        phone: "+233241234567",
+        emailVerifiedAt: null,
+      },
     };
 
     const { result } = renderHook(() => useAuthGuard());
@@ -112,7 +117,12 @@ describe("useAuthGuard", () => {
     mockAuthState = {
       ...mockAuthState,
       isAuthenticated: true,
-      user: { isOnboarded: true, isDesigner: false, phone: "+233241234567", emailVerifiedAt: null },
+      user: {
+        isOnboarded: true,
+        isDesigner: false,
+        phone: "+233241234567",
+        emailVerifiedAt: null,
+      },
     };
 
     const { result } = renderHook(() => useAuthGuard());
@@ -127,7 +137,12 @@ describe("useAuthGuard", () => {
       mockAuthState = {
         ...mockAuthState,
         isAuthenticated: true,
-        user: { isOnboarded: true, isDesigner: false, phone: "+233241234567", emailVerifiedAt },
+        user: {
+          isOnboarded: true,
+          isDesigner: false,
+          phone: "+233241234567",
+          emailVerifiedAt,
+        },
       };
 
       renderHook(() => useAuthGuard());
