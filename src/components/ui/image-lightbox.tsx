@@ -20,6 +20,8 @@ interface ImageLightboxProps {
   index: number | null;
   onIndexChange: (index: number) => void;
   onClose: () => void;
+  /** Extra controls for the image on show, such as share buttons. */
+  actions?: (index: number) => React.ReactNode;
 }
 
 /**
@@ -37,6 +39,7 @@ export function ImageLightbox({
   index,
   onIndexChange,
   onClose,
+  actions,
 }: ImageLightboxProps) {
   const reduced = useReducedMotion();
   const open = index !== null && images.length > 0;
@@ -124,6 +127,12 @@ export function ImageLightbox({
             <p className="border-border/60 text-foreground/80 border-t px-5 pt-4 text-sm">
               {caption}
             </p>
+          )}
+
+          {actions && (
+            <div className="border-border/60 flex flex-wrap justify-center border-t px-5 py-4">
+              {actions(safeIndex)}
+            </div>
           )}
 
           {total > 1 && (

@@ -95,7 +95,10 @@ export function PhoneVerifyOptions() {
         toast.error(`We couldn't open ${APP_LABEL[app]}. Try again.`);
         return;
       }
-      if (!window.open(url, "_blank", "noopener,noreferrer")) {
+      const opened = window.open(url, "_blank");
+      if (opened) {
+        opened.opener = null;
+      } else {
         window.location.assign(url);
       }
       setWaitingFor(app);

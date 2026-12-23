@@ -10,6 +10,8 @@ interface ShareButtonsProps {
   title: string;
   description?: string;
   specializations?: string[];
+  /** Replaces the default designer pitch in the WhatsApp and share-sheet text. */
+  message?: string;
 }
 
 function WhatsAppIcon({ className }: { className?: string }) {
@@ -25,6 +27,7 @@ export function ShareButtons({
   title,
   description,
   specializations = [],
+  message,
 }: ShareButtonsProps) {
   const [copied, setCopied] = useState(false);
 
@@ -36,7 +39,9 @@ export function ShareButtons({
           .join(", ")}`
       : "";
 
-  const whatsappMessage = `Check out ${title} on Nidlo${specsText}. View their portfolio: ${url}`;
+  const whatsappMessage =
+    message ??
+    `Check out ${title} on Nidlo${specsText}. View their portfolio: ${url}`;
 
   const handleCopy = async () => {
     try {
