@@ -1439,7 +1439,8 @@ export type MomoNetworkValue = "mtn" | "telecel" | "at";
 
 export interface GqlWalletAccount {
   id: string;
-  userId: string;
+  /** Null for an atelier's payout account. */
+  userId: string | null;
   type: string;
   accountNumber: string;
   accountName: string;

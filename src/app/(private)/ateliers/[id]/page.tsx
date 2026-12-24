@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { ShieldCheck } from "lucide-react";
@@ -8,6 +9,8 @@ import { toast } from "sonner";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
 import { useFeature } from "@/lib/features";
+import { activeAtelierId } from "@/lib/context";
+import { switchContextAndReload } from "@/lib/context-switch";
 import { apolloClient } from "@/lib/graphql/client";
 import { ATELIER } from "@/lib/graphql/queries/atelier";
 import {
@@ -33,6 +36,14 @@ import {
 } from "@/components/ui/dialog";
 
 const SAVE_FAILED = "Couldn't save the atelier. Try again.";
+
+const PayoutAccountManager = dynamic(
+  () =>
+    import("@/components/earnings/payout-account-manager").then(
+      (m) => m.PayoutAccountManager
+    ),
+  { loading: () => <Skeleton className="h-40 w-full rounded-2xl" /> }
+);
 
 export default function AtelierSettingsPage() {
   const { id } = useParams<{ id: string }>();
@@ -169,6 +180,40 @@ export default function AtelierSettingsPage() {
                 {atelier.city && <p>{atelier.city}</p>}
                 {atelier.description && <p>{atelier.description}</p>}
               </GlassCard>
+            )}
+
+            {atelier.isOwner && (
+              <section aria-labelledby="atelier-payouts">
+                <h2
+                  id="atelier-payouts"
+                  className="text-copper text-p2 mb-3 font-semibold tracking-[0.18em] uppercase"
+                >
+                  Payout account
+                </h2>
+                {activeAtelierId(user) === atelier.id ? (
+                  <PayoutAccountManager />
+                ) : (
+                  <GlassCard variant="solid" className="space-y-4 p-6">
+                    <p className="text-p1">
+                      Payments for {atelier.name}&apos;s orders go to the
+                      atelier&apos;s own MoMo account. Switch to the atelier to
+                      set it up.
+                    </p>
+                    <Button
+                      variant="outline"
+                      onClick={() =>
+                        void switchContextAndReload(
+                          "organization",
+                          atelier.id,
+                          `/ateliers/${atelier.id}`
+                        )
+                      }
+                    >
+                      Switch to {atelier.name}
+                    </Button>
+                  </GlassCard>
+                )}
+              </section>
             )}
 
             {atelier.isOwner && (

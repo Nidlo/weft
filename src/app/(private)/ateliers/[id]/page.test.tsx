@@ -3,12 +3,15 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 import { useAuthStore, type User } from "@/lib/stores/auth";
 
-const { queryResult, mutateSpy, clearStore, guardSpy } = vi.hoisted(() => ({
-  queryResult: { current: {} as Record<string, unknown> },
-  mutateSpy: vi.fn<(options?: unknown) => Promise<unknown>>(),
-  clearStore: vi.fn<() => Promise<unknown>>(),
-  guardSpy: vi.fn(),
-}));
+const { queryResult, mutateSpy, clearStore, guardSpy, switchSpy } = vi.hoisted(
+  () => ({
+    queryResult: { current: {} as Record<string, unknown> },
+    mutateSpy: vi.fn<(options?: unknown) => Promise<unknown>>(),
+    clearStore: vi.fn<() => Promise<unknown>>(),
+    guardSpy: vi.fn(),
+    switchSpy: vi.fn<(...args: unknown[]) => Promise<void>>(),
+  })
+);
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -26,6 +29,12 @@ vi.mock("@/components/layout/app-shell", () => ({
   AppShell: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   ),
+}));
+vi.mock("@/lib/context-switch", () => ({
+  switchContextAndReload: switchSpy,
+}));
+vi.mock("@/components/earnings/payout-account-manager", () => ({
+  PayoutAccountManager: () => <div>Payout accounts list</div>,
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -61,6 +70,7 @@ const assign = vi.fn<(url: string) => void>();
 beforeEach(() => {
   useAuthStore.setState({ user });
   guardSpy.mockReturnValue({ user, isReady: true });
+  switchSpy.mockReset().mockResolvedValue();
   mutateSpy.mockReset().mockResolvedValue({});
   clearStore.mockReset().mockResolvedValue([]);
   assign.mockReset();
@@ -132,5 +142,40 @@ describe("AtelierSettingsPage", () => {
     };
     render(<AtelierSettingsPage />);
     expect(screen.getByRole("alert")).toHaveTextContent(/couldn't load/i);
+  });
+
+  it("manages the atelier payout account while acting inside the atelier", async () => {
+    const inside = { ...user, activeContext: "organization:a1" };
+    guardSpy.mockReturnValue({ user: inside, isReady: true });
+    queryResult.current = { data: { atelier }, loading: false };
+    render(<AtelierSettingsPage />);
+
+    expect(await screen.findByText("Payout accounts list")).toBeInTheDocument();
+  });
+
+  it("asks the owner to switch into the atelier before managing its payout account", () => {
+    queryResult.current = { data: { atelier }, loading: false };
+    render(<AtelierSettingsPage />);
+
+    expect(screen.queryByText("Payout accounts list")).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: /switch to kente house/i })
+    );
+    expect(switchSpy).toHaveBeenCalledWith(
+      "organization",
+      "a1",
+      "/ateliers/a1"
+    );
+  });
+
+  it("hides the payout account from members", () => {
+    queryResult.current = {
+      data: { atelier: { ...atelier, isOwner: false } },
+      loading: false,
+    };
+    render(<AtelierSettingsPage />);
+    expect(
+      screen.queryByRole("heading", { name: /payout account/i })
+    ).not.toBeInTheDocument();
   });
 });
