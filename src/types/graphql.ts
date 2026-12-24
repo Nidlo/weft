@@ -1877,3 +1877,10 @@ export interface AtelierInput {
   city?: string | null;
   countryCode?: string | null;
 }
+
+export interface GqlAtelierRole {
+  id: string;
+  name: string;
+  permissions: string[];
+  isDefault: boolean;
+}

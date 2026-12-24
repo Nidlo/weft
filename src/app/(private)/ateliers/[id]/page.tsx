@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@apollo/client/react";
+import { ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
@@ -21,6 +22,7 @@ import { AtelierForm } from "@/components/atelier/atelier-form";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MenuItem } from "@/components/ui/menu-item";
 import {
   Dialog,
   DialogContent,
@@ -137,6 +139,16 @@ export default function AtelierSettingsPage() {
                   </Button>
                 </>
               )}
+            </GlassCard>
+
+            <GlassCard variant="solid" className="p-2">
+              <MenuItem
+                href={`/ateliers/${atelier.id}/roles`}
+                icon={ShieldCheck}
+                label="Roles"
+                description="What each person can see and do"
+                chevron
+              />
             </GlassCard>
 
             {atelier.isOwner ? (

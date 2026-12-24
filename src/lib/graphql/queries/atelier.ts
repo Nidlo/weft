@@ -21,3 +21,14 @@ export const ATELIER = gql`
   }
   ${ATELIER_FIELDS}
 `;
+
+export const ATELIER_ROLES = gql`
+  query AtelierRoles($atelierId: ID!) {
+    atelierRoles(atelierId: $atelierId) {
+      id
+      name
+      permissions
+      isDefault
+    }
+  }
+`;
