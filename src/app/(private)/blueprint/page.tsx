@@ -72,6 +72,7 @@ function BlueprintWizard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const designerSlug = searchParams.get("designer");
+  const atelierId = searchParams.get("atelier");
   // When a designer pitches a design TO a client, the wizard is opened
   // with ?pitchClient=<userId>. That flips the draft's initiator role to
   // "designer" and the counterparty to that client.
@@ -346,6 +347,7 @@ function BlueprintWizard() {
         variables: {
           input: {
             designerId: store.designerId,
+            atelierId: atelierId ?? undefined,
             measurementId: store.measurementId || undefined,
             blueprint,
             budgetMin: budgetMinPesewas,

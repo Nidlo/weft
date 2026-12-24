@@ -917,6 +917,8 @@ export interface OrderConnection {
 
 export interface CreateOrderInput {
   designerId: string;
+  /** Order from this atelier; the order then belongs to the atelier. */
+  atelierId?: string;
   measurementId?: string;
   blueprint: BlueprintData;
   budgetMin: number;
@@ -1884,4 +1886,30 @@ export interface GqlAtelierRole {
   name: string;
   permissions: string[];
   isDefault: boolean;
+}
+
+/** An atelier's public page: only what anyone may see. */
+export interface GqlAtelierShowroom {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  logoUrl: string | null;
+  city: string | null;
+  countryCode: string;
+  isAcceptingOrders: boolean;
+  members: {
+    displayName: string;
+    avatarUrl: string | null;
+    designerSlug: string;
+    isOwner: boolean;
+  }[];
+  portfolio: {
+    url: string;
+    thumbnailUrl: string | null;
+    caption: string | null;
+  }[];
+  ratingAvg: number;
+  totalReviews: number;
+  reviews: GqlReview[];
 }

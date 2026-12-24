@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const useAuthGuardSpy = vi.fn();
 const useBlueprintStoreSpy = vi.fn();
@@ -15,8 +15,11 @@ vi.mock("@/lib/stores/blueprint", () => ({
 const useQuerySpy = vi.fn<
   () => { data?: unknown; error?: unknown; loading?: boolean }
 >(() => ({ data: undefined }));
+const mutateSpy = vi.fn<(options?: unknown) => Promise<unknown>>(() =>
+  Promise.resolve({ data: undefined })
+);
 vi.mock("@apollo/client/react", () => ({
-  useMutation: () => [vi.fn(), { loading: false }],
+  useMutation: () => [mutateSpy, { loading: false }],
   useQuery: () => useQuerySpy(),
 }));
 
@@ -295,5 +298,41 @@ describe("BlueprintPage", () => {
     expect(
       screen.getByText(/couldn't load this designer/i)
     ).toBeInTheDocument();
+  });
+
+  it("orders from the atelier named in the link", async () => {
+    useAuthGuardSpy.mockReturnValue({ user: USER, isReady: true });
+    useBlueprintStoreSpy.mockReturnValue(
+      makeStore({
+        step: 6,
+        designerSlug: "ama",
+        garmentType: "dress",
+        budgetMin: "150",
+        budgetMax: "500",
+        deadline: "2027-02-01",
+      })
+    );
+    searchParamsSpy.mockImplementation((k: string) =>
+      k === "designer" ? "ama" : k === "atelier" ? "atelier-1" : null
+    );
+    useQuerySpy.mockReturnValue({
+      data: { designer: { id: "designer-1" } },
+    });
+
+    render(<BlueprintPage />);
+    fireEvent.click(screen.getByRole("button", { name: /confirm & submit/i }));
+
+    await waitFor(() =>
+      expect(mutateSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variables: {
+            input: expect.objectContaining({
+              designerId: "designer-1",
+              atelierId: "atelier-1",
+            }),
+          },
+        })
+      )
+    );
   });
 });
