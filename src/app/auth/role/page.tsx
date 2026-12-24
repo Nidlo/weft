@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
 import { useFeature } from "@/lib/features";
 import { Button } from "@/components/ui/button";
-import { DesignerInviteForm } from "@/components/profile/designer-invite-form";
+import { useBecomeDesigner } from "@/components/profile/become-designer";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -60,9 +60,7 @@ export default function RoleSelectionPage() {
   // (FE-NIDLO-AUTH-18 / audit H6)
   const { isReady } = useAuthGuard({ redirectOnboardedTo: "/dashboard" });
   const [role, setRole] = useState<Role | null>(null);
-  // Designer signup is invite-only: picking "Designer" asks for the code
-  // an admin sent before the account becomes a designer.
-  const [askingInvite, setAskingInvite] = useState(false);
+  const { becomeDesigner, loading, error } = useBecomeDesigner();
   const ateliersOn = useFeature("ateliers");
   const roles = ROLES.filter(
     (option) => option.key !== "ATELIER" || ateliersOn
@@ -89,7 +87,9 @@ export default function RoleSelectionPage() {
   const handleContinue = (event: React.FormEvent) => {
     event.preventDefault();
     if (role === "DESIGNER" || role === "ATELIER") {
-      setAskingInvite(true);
+      void becomeDesigner(
+        role === "ATELIER" ? ATELIER_ONBOARDING : "/onboarding"
+      );
       return;
     }
     if (role === "CLIENT") {
@@ -97,15 +97,6 @@ export default function RoleSelectionPage() {
       router.push("/onboarding/client");
     }
   };
-
-  if (askingInvite) {
-    return (
-      <DesignerInviteForm
-        onBack={() => setAskingInvite(false)}
-        destination={role === "ATELIER" ? ATELIER_ONBOARDING : undefined}
-      />
-    );
-  }
 
   return (
     <GlassCard variant="solid" className="p-6 sm:p-8">
@@ -163,11 +154,18 @@ export default function RoleSelectionPage() {
           })}
         </fieldset>
 
+        {error && (
+          <p role="alert" className="text-destructive text-p2 mt-4">
+            {error}
+          </p>
+        )}
         <Button
           type="submit"
           size="lg"
           className="mt-6 w-full"
           disabled={!role}
+          loading={loading}
+          loadingLabel="Setting up..."
         >
           Continue
         </Button>

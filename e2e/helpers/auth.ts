@@ -32,7 +32,12 @@ const AUTH_STORE_KEY = "stitchhub-auth";
  */
 export async function loginDirectly(
   page: Page,
-  options: { email?: string; phone?: string; role?: TestRole; onboarded?: boolean },
+  options: {
+    email?: string;
+    phone?: string;
+    role?: TestRole;
+    onboarded?: boolean;
+  }
 ): Promise<TestingLogin> {
   const response = await page.request.post(`${API_URL}/__testing/login`, {
     data: {
@@ -53,7 +58,10 @@ export async function loginDirectly(
  * Seeds a minimal user into the persisted auth store so the PWA validates
  * it with `me` on the next navigation, as it does after a real sign-in.
  */
-async function seedSignedInUser(page: Page, login: TestingLogin): Promise<void> {
+async function seedSignedInUser(
+  page: Page,
+  login: TestingLogin
+): Promise<void> {
   const persisted = JSON.stringify({
     state: {
       user: {
@@ -74,12 +82,15 @@ async function seedSignedInUser(page: Page, login: TestingLogin): Promise<void> 
   });
   await page.addInitScript(
     ([key, value]) => window.localStorage.setItem(key, value),
-    [AUTH_STORE_KEY, persisted] as const,
+    [AUTH_STORE_KEY, persisted] as const
   );
 }
 
 /** Types a 6-digit code into the verify page's digit boxes. */
-export async function enterCode(page: Page, code = TEST_OTP_CODE): Promise<void> {
+export async function enterCode(
+  page: Page,
+  code = TEST_OTP_CODE
+): Promise<void> {
   await page.getByLabel("Digit 1 of 6").click();
   await page.keyboard.type(code);
 }
@@ -102,12 +113,15 @@ export async function loginWithEmail(page: Page, email: string): Promise<void> {
  * token, which warp accepts only in its testing environment. The Google
  * popup itself is covered by the sign-in page's unit tests.
  */
-export async function loginWithGoogle(page: Page, email: string): Promise<TestingLogin> {
+export async function loginWithGoogle(
+  page: Page,
+  email: string
+): Promise<TestingLogin> {
   const response = await page.request.post(`${API_URL}/graphql`, {
     headers: { Origin: BASE_URL, Referer: `${BASE_URL}/` },
     data: {
       query:
-        "mutation ($t: String!) { socialLogin(provider: \"google\", token: $t) { user { id email phone emailVerifiedAt isDesigner isOnboarded } } }",
+        'mutation ($t: String!) { socialLogin(provider: "google", token: $t) { user { id email phone emailVerifiedAt isDesigner isOnboarded } } }',
       variables: { t: `test:${email}` },
     },
   });
@@ -121,14 +135,6 @@ export async function loginWithGoogle(page: Page, email: string): Promise<Testin
   await seedSignedInUser(page, user);
 
   return user;
-}
-
-/** Issues a one-time designer invite code through warp's testing route. */
-export async function designerInviteCode(page: Page): Promise<string> {
-  const response = await page.request.post(`${API_URL}/__testing/designer-invite`);
-  expect(response.ok(), await response.text()).toBeTruthy();
-
-  return ((await response.json()) as { code: string }).code;
 }
 
 /** A unique address on the test domain, so runs never share a user. */
