@@ -24,16 +24,19 @@ vi.mock("@/lib/hooks/use-auth-guard", () => ({
 }));
 
 const setUserSpy = vi.fn<(...args: unknown[]) => void>();
+const storeUser: { current: { id: string; features?: string[] } } = {
+  current: { id: "u-1" },
+};
 
 vi.mock("@/lib/stores/auth", () => ({
   useAuthStore: <T,>(
     selector: (s: {
-      user: { id: string } | null;
+      user: { id: string; features?: string[] } | null;
       setUser: typeof setUserSpy;
     }) => T
   ) =>
     selector({
-      user: { id: "u-1" },
+      user: storeUser.current,
       setUser: setUserSpy,
     }),
 }));
@@ -51,6 +54,7 @@ vi.mock("sonner", () => ({
 import RoleSelectionPage from "./page";
 
 beforeEach(() => {
+  storeUser.current = { id: "u-1" };
   becomeDesignerSpy.mockReset();
   routerPushSpy.mockReset();
   routerReplaceSpy.mockReset();
@@ -87,6 +91,25 @@ describe("RoleSelectionPage", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/I run a workshop/i)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+  });
+
+  it("adds I run an atelier while ateliers are on, and sends it through onboarding to the create-atelier step", async () => {
+    storeUser.current = { id: "u-1", features: ["ateliers"] };
+    becomeDesignerSpy.mockResolvedValue({
+      data: { becomeDesigner: { id: "d-1" } },
+    });
+    render(<RoleSelectionPage />);
+
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("radio", { name: /I run an atelier/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    submitInvite("abcd2345efgh");
+
+    await waitFor(() => {
+      expect(routerPushSpy).toHaveBeenCalledWith(
+        "/onboarding?next=/ateliers/new"
+      );
+    });
   });
 
   it("selects a card from the keyboard and enables Continue", () => {

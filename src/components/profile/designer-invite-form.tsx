@@ -19,9 +19,16 @@ const INVITE_FAILED = "Couldn't check your invite code. Try again.";
 
 /**
  * Designer signup is invite-only: this asks for the code an admin sent,
- * adds the designer profile, then opens designer onboarding.
+ * adds the designer profile, then opens designer onboarding (or the
+ * given destination).
  */
-export function DesignerInviteForm({ onBack }: { onBack: () => void }) {
+export function DesignerInviteForm({
+  onBack,
+  destination = "/onboarding",
+}: {
+  onBack: () => void;
+  destination?: string;
+}) {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
@@ -46,7 +53,7 @@ export function DesignerInviteForm({ onBack }: { onBack: () => void }) {
         // Pull the new designer profile (slug) into the store now.
         void refreshAuthUser().catch(() => undefined);
         toast.success("Welcome to Nidlo!");
-        router.push("/onboarding");
+        router.push(destination);
       }
     } catch (error) {
       setInviteError(serverErrorMessage(error, INVITE_FAILED));
