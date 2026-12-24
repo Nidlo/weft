@@ -62,3 +62,17 @@ export const ATELIER_INVITE = gql`
     }
   }
 `;
+
+export const ATELIER_MEMBERS = gql`
+  query AtelierMembers($atelierId: ID!) {
+    atelierMembers(atelierId: $atelierId) {
+      userId
+      name
+      avatarUrl
+      roleName
+      isOwner
+      isYou
+      joinedAt
+    }
+  }
+`;

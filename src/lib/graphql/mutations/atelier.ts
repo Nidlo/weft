@@ -66,3 +66,24 @@ export const ACCEPT_ATELIER_INVITE = gql`
     }
   }
 `;
+
+export const LEAVE_ATELIER = gql`
+  mutation LeaveAtelier($atelierId: ID!) {
+    leaveAtelier(atelierId: $atelierId)
+  }
+`;
+
+export const REMOVE_ATELIER_MEMBER = gql`
+  mutation RemoveAtelierMember($atelierId: ID!, $userId: ID!) {
+    removeAtelierMember(atelierId: $atelierId, userId: $userId)
+  }
+`;
+
+export const TRANSFER_ATELIER = gql`
+  mutation TransferAtelier($id: ID!, $newOwnerId: ID!) {
+    transferAtelier(id: $id, newOwnerId: $newOwnerId) {
+      ...AtelierFields
+    }
+  }
+  ${ATELIER_FIELDS}
+`;

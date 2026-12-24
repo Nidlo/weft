@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@apollo/client/react";
-import { ShieldCheck, UserPlus } from "lucide-react";
+import { ShieldCheck, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
@@ -153,6 +153,13 @@ export default function AtelierSettingsPage() {
             </GlassCard>
 
             <GlassCard variant="solid" className="p-2">
+              <MenuItem
+                href={`/ateliers/${atelier.id}/members`}
+                icon={Users}
+                label="Members"
+                description="Who is in the atelier, and leaving it"
+                chevron
+              />
               <MenuItem
                 href={`/ateliers/${atelier.id}/roles`}
                 icon={ShieldCheck}

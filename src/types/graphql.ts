@@ -1888,6 +1888,17 @@ export interface GqlAtelierRole {
   isDefault: boolean;
 }
 
+/** A person in an atelier, as the other members see them. */
+export interface GqlAtelierMember {
+  userId: string;
+  name: string;
+  avatarUrl: string | null;
+  roleName: string | null;
+  isOwner: boolean;
+  isYou: boolean;
+  joinedAt: string | null;
+}
+
 export type AtelierInvitationStatus =
   | "pending"
   | "used"
