@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@apollo/client/react";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
@@ -158,6 +158,13 @@ export default function AtelierSettingsPage() {
                 icon={ShieldCheck}
                 label="Roles"
                 description="What each person can see and do"
+                chevron
+              />
+              <MenuItem
+                href={`/ateliers/${atelier.id}/invites`}
+                icon={UserPlus}
+                label="Invite people"
+                description="Send a link to join with a role"
                 chevron
               />
             </GlassCard>

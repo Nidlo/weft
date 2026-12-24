@@ -32,3 +32,33 @@ export const ATELIER_ROLES = gql`
     }
   }
 `;
+
+export const ATELIER_INVITATION_FIELDS = gql`
+  fragment AtelierInvitationFields on AtelierInvitation {
+    id
+    contact
+    roleName
+    status
+    createdAt
+    expiresAt
+  }
+`;
+
+export const ATELIER_INVITATIONS = gql`
+  query AtelierInvitations($atelierId: ID!) {
+    atelierInvitations(atelierId: $atelierId) {
+      ...AtelierInvitationFields
+    }
+  }
+  ${ATELIER_INVITATION_FIELDS}
+`;
+
+export const ATELIER_INVITE = gql`
+  query AtelierInvite($token: String!) {
+    atelierInvite(token: $token) {
+      atelierName
+      atelierLogoUrl
+      roleName
+    }
+  }
+`;

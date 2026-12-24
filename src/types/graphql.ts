@@ -1888,6 +1888,28 @@ export interface GqlAtelierRole {
   isDefault: boolean;
 }
 
+export type AtelierInvitationStatus =
+  | "pending"
+  | "used"
+  | "revoked"
+  | "expired";
+
+export interface GqlAtelierInvitation {
+  id: string;
+  /** The email or phone it was sent to; null for an open link. */
+  contact: string | null;
+  roleName: string;
+  status: AtelierInvitationStatus;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface GqlAtelierInvitePreview {
+  atelierName: string;
+  atelierLogoUrl: string | null;
+  roleName: string;
+}
+
 /** An atelier's public page: only what anyone may see. */
 export interface GqlAtelierShowroom {
   id: string;

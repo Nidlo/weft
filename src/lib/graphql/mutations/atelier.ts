@@ -1,5 +1,8 @@
 import { gql } from "@apollo/client/core";
-import { ATELIER_FIELDS } from "@/lib/graphql/queries/atelier";
+import {
+  ATELIER_FIELDS,
+  ATELIER_INVITATION_FIELDS,
+} from "@/lib/graphql/queries/atelier";
 
 export const CREATE_ATELIER = gql`
   mutation CreateAtelier($input: AtelierInput!) {
@@ -31,5 +34,35 @@ export const UPDATE_ATELIER_LOGO = gql`
 export const CLOSE_ATELIER = gql`
   mutation CloseAtelier($id: ID!) {
     closeAtelier(id: $id)
+  }
+`;
+
+export const INVITE_TO_ATELIER = gql`
+  mutation InviteToAtelier($atelierId: ID!, $roleId: ID!, $contact: String) {
+    inviteToAtelier(atelierId: $atelierId, roleId: $roleId, contact: $contact) {
+      link
+      invitation {
+        ...AtelierInvitationFields
+      }
+    }
+  }
+  ${ATELIER_INVITATION_FIELDS}
+`;
+
+export const REVOKE_ATELIER_INVITATION = gql`
+  mutation RevokeAtelierInvitation($id: ID!) {
+    revokeAtelierInvitation(id: $id) {
+      ...AtelierInvitationFields
+    }
+  }
+  ${ATELIER_INVITATION_FIELDS}
+`;
+
+export const ACCEPT_ATELIER_INVITE = gql`
+  mutation AcceptAtelierInvite($token: String!) {
+    acceptAtelierInvite(token: $token) {
+      id
+      name
+    }
   }
 `;
