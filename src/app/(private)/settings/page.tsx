@@ -5,6 +5,8 @@ import {
   ArrowLeft,
   Bell,
   Info,
+  Scissors,
+  Shirt,
   ShieldCheck,
   Smartphone,
   Trash2,
@@ -12,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
+import { useFeature } from "@/lib/features";
 import { AppShell } from "@/components/layout/app-shell";
 import { GlassCard } from "@/components/ui/glass-card";
 import { MenuItem } from "@/components/ui/menu-item";
@@ -57,8 +60,23 @@ const TILES: Tile[] = [
   },
 ];
 
+const BECOME_DESIGNER_TILE: Tile = {
+  href: "/settings/become-designer",
+  icon: Scissors,
+  label: "Become a designer",
+  description: "Take orders with your invite code, same login",
+};
+
+const SET_UP_CLIENT_TILE: Tile = {
+  href: "/onboarding/client",
+  icon: Shirt,
+  label: "Set up client profile",
+  description: "Order from other designers, same login",
+};
+
 export default function SettingsPage() {
   const { user, isReady } = useAuthGuard({ requireOnboarded: true });
+  const switcherOn = useFeature("account_switcher");
 
   if (!isReady || !user) {
     return (
@@ -73,7 +91,13 @@ export default function SettingsPage() {
     );
   }
 
-  const tiles = TILES.filter((t) => !t.designerOnly || user.isDesigner);
+  const tiles = [
+    ...(switcherOn && !user.isDesigner ? [BECOME_DESIGNER_TILE] : []),
+    ...(switcherOn && user.isDesigner && user.isClient === false
+      ? [SET_UP_CLIENT_TILE]
+      : []),
+    ...TILES.filter((t) => !t.designerOnly || user.isDesigner),
+  ];
 
   return (
     <AppShell>

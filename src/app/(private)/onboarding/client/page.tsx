@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { COMPLETE_CLIENT_ONBOARDING } from "@/lib/graphql/mutations/auth";
 import type { CompleteClientOnboardingData } from "@/types/graphql";
 import { useAuthStore } from "@/lib/stores/auth";
+import { useFeature } from "@/lib/features";
 import { useClientOnboardingStore } from "@/lib/stores/client-onboarding";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OnboardingShell } from "@/components/shared/onboarding-shell";
@@ -22,6 +23,10 @@ const STEPS = ["Name", "Style", "Location", "Phone", "Finish"] as const;
 export default function ClientOnboardingPage() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
+  const switcherOn = useFeature("account_switcher");
+  const addingClientProfile =
+    switcherOn && !!user?.isDesigner && user.isClient === false;
+  const done = !!user?.isOnboarded && !addingClientProfile;
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const isLoading = useAuthStore((s) => s.isLoading);
   const _hasHydrated = useAuthStore((s) => s._hasHydrated);
@@ -44,12 +49,12 @@ export default function ClientOnboardingPage() {
       router.replace("/auth");
       return;
     }
-    if (user?.isOnboarded) {
+    if (done) {
       router.replace("/dashboard");
     }
-  }, [isAuthenticated, isLoading, _hasHydrated, user, router]);
+  }, [isAuthenticated, isLoading, _hasHydrated, done, router]);
 
-  if (isLoading || !_hasHydrated || !isAuthenticated || user?.isOnboarded) {
+  if (isLoading || !_hasHydrated || !isAuthenticated || done) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-8">
         <Skeleton className="mx-auto h-4 w-40" />
@@ -129,6 +134,7 @@ export default function ClientOnboardingPage() {
           email: result.completeClientOnboarding.email ?? user!.email,
           city: result.completeClientOnboarding.city ?? user!.city,
           isOnboarded: true,
+          isClient: true,
         });
         reset();
         toast.success("Welcome to Nidlo! Let's find you a designer.");

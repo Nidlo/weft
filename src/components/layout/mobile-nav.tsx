@@ -13,7 +13,7 @@ export function MobileNav() {
   const user = useAuthStore((s) => s.user);
   const unreadCount = useMessagesStore((s) => s.unreadCount);
 
-  const navItems = navItemsForUser(user?.isDesigner);
+  const navItems = navItemsForUser(user);
 
   return (
     <nav

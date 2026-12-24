@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import {
   Bell,
@@ -39,6 +40,11 @@ import { ReplayMenu } from "@/lib/tour/replay-menu";
 import { navItemsForUser, type PrimaryNavItem } from "@/lib/nav/primary-nav";
 import { cn } from "@/lib/utils";
 
+const ContextSwitcher = dynamic(
+  () => import("./context-switcher").then((m) => m.ContextSwitcher),
+  { ssr: false }
+);
+
 export function Header() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
@@ -51,7 +57,7 @@ export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
 
-  const primaryNavItems = navItemsForUser(user?.isDesigner);
+  const primaryNavItems = navItemsForUser(user);
 
   return (
     <header className="sticky top-0 z-50 w-full px-1.5 pt-2 sm:px-4">
@@ -79,6 +85,7 @@ export function Header() {
           <div className="h-9 w-32" aria-hidden />
         ) : isAuthenticated ? (
           <div className="flex items-center gap-1 sm:gap-2">
+            <ContextSwitcher />
             {/* Desktop actions */}
             <Button
               variant="ghost"

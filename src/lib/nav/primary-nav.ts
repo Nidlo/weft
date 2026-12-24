@@ -7,6 +7,8 @@ import {
   PencilRuler,
   type LucideIcon,
 } from "lucide-react";
+import type { User as AuthUser } from "@/lib/stores/auth";
+import { actsAsDesigner } from "@/lib/context";
 
 export interface PrimaryNavItem {
   href: string;
@@ -35,7 +37,7 @@ export const designerNavItems: PrimaryNavItem[] = [
 ];
 
 export function navItemsForUser(
-  isDesigner: boolean | undefined
+  user: Pick<AuthUser, "isDesigner" | "activeContext"> | null | undefined
 ): PrimaryNavItem[] {
-  return isDesigner ? designerNavItems : clientNavItems;
+  return actsAsDesigner(user) ? designerNavItems : clientNavItems;
 }

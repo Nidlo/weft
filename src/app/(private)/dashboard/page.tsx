@@ -31,6 +31,7 @@ import { DesignerEarningsPanel } from "@/components/earnings/designer-earnings-p
 import { ACTIVE_STATUSES } from "@/lib/utils/order";
 import { cn } from "@/lib/utils";
 import type { User as AuthUser } from "@/lib/stores/auth";
+import { actsAsDesigner } from "@/lib/context";
 
 interface QuickAction {
   href: string;
@@ -585,7 +586,7 @@ export default function DashboardPage() {
 
   return (
     <AppShell>
-      {user.isDesigner ? (
+      {actsAsDesigner(user) ? (
         <DesignerDashboard user={user} />
       ) : (
         <ClientDashboard firstName={user.firstName} />
