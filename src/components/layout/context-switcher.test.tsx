@@ -3,9 +3,8 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 import { useAuthStore, type User } from "@/lib/stores/auth";
 
-const { switchSpy, clearStoreSpy, toastError, queryState } = vi.hoisted(() => ({
-  switchSpy: vi.fn<(options?: unknown) => Promise<unknown>>(),
-  clearStoreSpy: vi.fn<() => Promise<unknown>>(),
+const { switchSpy, toastError, queryState } = vi.hoisted(() => ({
+  switchSpy: vi.fn<(...args: unknown[]) => Promise<void>>(),
   toastError: vi.fn<(msg: string) => void>(),
   queryState: { skip: [] as boolean[] },
 }));
@@ -21,11 +20,10 @@ vi.mock("@apollo/client/react", () => ({
     queryState.skip.push(!!options.skip);
     return { data: options.skip ? undefined : { myContexts: contexts } };
   },
-  useMutation: () => [switchSpy, { loading: false }],
 }));
 
-vi.mock("@/lib/graphql/client", () => ({
-  apolloClient: { clearStore: clearStoreSpy },
+vi.mock("@/lib/context-switch", () => ({
+  switchContextAndReload: (...args: unknown[]) => switchSpy(...args),
 }));
 
 vi.mock("sonner", () => ({ toast: { error: toastError } }));
@@ -48,19 +46,11 @@ const user: User = {
   features: ["account_switcher"],
 };
 
-const assignSpy = vi.fn<(url: string) => void>();
-
 beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
   switchSpy.mockReset();
-  clearStoreSpy.mockReset();
   toastError.mockReset();
-  assignSpy.mockReset();
   queryState.skip = [];
-  Object.defineProperty(window, "location", {
-    value: { ...window.location, assign: assignSpy },
-    writable: true,
-  });
 });
 
 function renderAs(overrides: Partial<User> = {}) {
@@ -104,26 +94,46 @@ describe("ContextSwitcher", () => {
     ).not.toHaveAttribute("aria-current");
   });
 
-  it("switches, clears every cached query and reloads on the dashboard", async () => {
-    switchSpy.mockResolvedValue({ data: { switchContext: "organization:a1" } });
+  it("switches to the picked context", async () => {
+    switchSpy.mockResolvedValue();
     renderAs();
     fireEvent.click(screen.getByRole("button"));
     fireEvent.click(screen.getByRole("option", { name: /kente house/i }));
 
-    await waitFor(() => expect(assignSpy).toHaveBeenCalledWith("/dashboard"));
-    expect(switchSpy).toHaveBeenCalledWith({
-      variables: { kind: "organization", id: "a1" },
-    });
-    expect(clearStoreSpy).toHaveBeenCalled();
+    await waitFor(() =>
+      expect(switchSpy).toHaveBeenCalledWith("organization", "a1")
+    );
   });
 
-  it("shows the server message and stays put when a switch is refused", async () => {
+  it("shows the server message when a switch is refused", async () => {
     switchSpy.mockRejectedValue(new Error("boom"));
     renderAs();
     fireEvent.click(screen.getByRole("button"));
     fireEvent.click(screen.getByRole("option", { name: /client/i }));
 
     await waitFor(() => expect(toastError).toHaveBeenCalled());
-    expect(assignSpy).not.toHaveBeenCalled();
+  });
+
+  it("offers Create an atelier while ateliers are on, and the settings of the current atelier", () => {
+    renderAs({
+      activeContext: "organization:a1",
+      features: ["account_switcher", "ateliers"],
+    });
+    fireEvent.click(screen.getByRole("button"));
+
+    expect(
+      screen.getByRole("link", { name: /create an atelier/i })
+    ).toHaveAttribute("href", "/ateliers/new");
+    expect(
+      screen.getByRole("link", { name: /atelier settings/i })
+    ).toHaveAttribute("href", "/ateliers/a1");
+  });
+
+  it("hides Create an atelier while ateliers are off", () => {
+    renderAs();
+    fireEvent.click(screen.getByRole("button"));
+    expect(
+      screen.queryByRole("link", { name: /create an atelier/i })
+    ).not.toBeInTheDocument();
   });
 });

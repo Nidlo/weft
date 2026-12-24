@@ -1859,3 +1859,21 @@ export interface GqlContextOption {
 export interface MyContextsData {
   myContexts: GqlContextOption[];
 }
+
+export interface GqlAtelier {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  logoUrl: string | null;
+  city: string | null;
+  countryCode: string;
+  isOwner: boolean;
+}
+
+export interface AtelierInput {
+  name: string;
+  description?: string | null;
+  city?: string | null;
+  countryCode?: string | null;
+}

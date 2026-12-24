@@ -1,0 +1,209 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { useMutation, useQuery } from "@apollo/client/react";
+import { toast } from "sonner";
+
+import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
+import { useFeature } from "@/lib/features";
+import { apolloClient } from "@/lib/graphql/client";
+import { ATELIER } from "@/lib/graphql/queries/atelier";
+import {
+  CLOSE_ATELIER,
+  UPDATE_ATELIER,
+  UPDATE_ATELIER_LOGO,
+} from "@/lib/graphql/mutations/atelier";
+import { serverErrorMessage } from "@/lib/graphql/error-code";
+import type { AtelierInput, GqlAtelier } from "@/types/graphql";
+import { AppShell } from "@/components/layout/app-shell";
+import { AtelierForm } from "@/components/atelier/atelier-form";
+import { Button } from "@/components/ui/button";
+import { GlassCard } from "@/components/ui/glass-card";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+const SAVE_FAILED = "Couldn't save the atelier. Try again.";
+
+export default function AtelierSettingsPage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const { user, isReady } = useAuthGuard({ requireOnboarded: true });
+  const enabled = useFeature("ateliers");
+  const { data, loading, error } = useQuery<{ atelier: GqlAtelier }>(ATELIER, {
+    variables: { id },
+    skip: !isReady || !enabled,
+  });
+  const [updateAtelier, { loading: saving }] = useMutation(UPDATE_ATELIER);
+  const [updateLogo, { loading: uploading }] = useMutation(UPDATE_ATELIER_LOGO);
+  const [closeAtelier, { loading: closing }] = useMutation(CLOSE_ATELIER);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (isReady && user && !enabled) router.replace("/dashboard");
+  }, [isReady, user, enabled, router]);
+
+  const atelier = data?.atelier;
+
+  const save = async (input: AtelierInput) => {
+    try {
+      await updateAtelier({ variables: { id, input } });
+      toast.success("Atelier saved");
+    } catch (e) {
+      toast.error(serverErrorMessage(e, SAVE_FAILED));
+    }
+  };
+
+  const uploadLogo = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      await updateLogo({ variables: { id, file } });
+      toast.success("Logo updated");
+    } catch (e) {
+      toast.error(serverErrorMessage(e, SAVE_FAILED));
+    } finally {
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
+
+  const close = async () => {
+    try {
+      await closeAtelier({ variables: { id } });
+      await apolloClient.clearStore();
+      window.location.assign("/dashboard");
+    } catch (e) {
+      toast.error(serverErrorMessage(e, SAVE_FAILED));
+    }
+  };
+
+  return (
+    <AppShell>
+      <div className="mx-auto max-w-lg space-y-6">
+        {loading || !atelier ? (
+          error ? (
+            <GlassCard variant="solid" className="p-6" role="alert">
+              {serverErrorMessage(error, "Couldn't load this atelier.")}
+            </GlassCard>
+          ) : (
+            <Skeleton className="h-96 w-full rounded-2xl" />
+          )
+        ) : (
+          <>
+            <header>
+              <p className="text-copper text-p2 font-semibold tracking-[0.18em] uppercase">
+                Atelier
+              </p>
+              <h1 className="text-display text-h1 mt-2 leading-tight font-semibold tracking-tight">
+                {atelier.name}
+              </h1>
+            </header>
+
+            <GlassCard variant="solid" className="flex items-center gap-4 p-5">
+              {atelier.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- ImageKit URL, already sized by the CDN
+                <img
+                  src={atelier.logoUrl}
+                  alt={`${atelier.name} logo`}
+                  className="size-16 rounded-xl object-cover"
+                />
+              ) : (
+                <div className="bg-secondary size-16 rounded-xl" aria-hidden />
+              )}
+              {atelier.isOwner && (
+                <>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    id="atelier-logo"
+                    onChange={(e) => void uploadLogo(e.target.files?.[0])}
+                  />
+                  <Button
+                    variant="outline"
+                    onClick={() => fileRef.current?.click()}
+                    loading={uploading}
+                    loadingLabel="Uploading..."
+                  >
+                    {atelier.logoUrl ? "Change logo" : "Add a logo"}
+                  </Button>
+                </>
+              )}
+            </GlassCard>
+
+            {atelier.isOwner ? (
+              <GlassCard variant="solid" className="p-6">
+                <AtelierForm
+                  initial={{
+                    name: atelier.name,
+                    city: atelier.city,
+                    description: atelier.description,
+                  }}
+                  submitLabel="Save changes"
+                  saving={saving}
+                  onSubmit={(input) => void save(input)}
+                />
+              </GlassCard>
+            ) : (
+              <GlassCard variant="solid" className="text-p1 space-y-2 p-6">
+                {atelier.city && <p>{atelier.city}</p>}
+                {atelier.description && <p>{atelier.description}</p>}
+              </GlassCard>
+            )}
+
+            {atelier.isOwner && (
+              <section>
+                <p className="text-status-error text-p2 mb-3 font-semibold tracking-[0.18em] uppercase">
+                  Danger zone
+                </p>
+                <Button
+                  variant="outline"
+                  className="text-status-error-fg w-full"
+                  onClick={() => setConfirmClose(true)}
+                >
+                  Close atelier
+                </Button>
+              </section>
+            )}
+
+            <Dialog open={confirmClose} onOpenChange={setConfirmClose}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Close {atelier.name}?</DialogTitle>
+                  <DialogDescription>
+                    Every member loses access and the atelier leaves their
+                    switcher.
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <Button
+                    variant="outline"
+                    onClick={() => setConfirmClose(false)}
+                  >
+                    Keep it
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    onClick={() => void close()}
+                    loading={closing}
+                    loadingLabel="Closing..."
+                  >
+                    Close atelier
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </>
+        )}
+      </div>
+    </AppShell>
+  );
+}
