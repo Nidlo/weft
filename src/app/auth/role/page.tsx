@@ -2,17 +2,24 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Scissors, Shirt, type LucideIcon } from "lucide-react";
+import {
+  Building2,
+  Check,
+  Scissors,
+  Shirt,
+  type LucideIcon,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
+import { useFeature } from "@/lib/features";
 import { Button } from "@/components/ui/button";
-import { DesignerInviteForm } from "@/components/profile/designer-invite-form";
+import { useBecomeDesigner } from "@/components/profile/become-designer";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-type Role = "CLIENT" | "DESIGNER";
+type Role = "CLIENT" | "DESIGNER" | "ATELIER";
 
 interface RoleOption {
   key: Role;
@@ -34,7 +41,16 @@ const ROLES: RoleOption[] = [
     description: "Get clients, manage orders, and grow your fashion business.",
     icon: Scissors,
   },
+  {
+    key: "ATELIER",
+    title: "I run an atelier",
+    description:
+      "Set up your team, invite your people and take orders together.",
+    icon: Building2,
+  },
 ];
+
+const ATELIER_ONBOARDING = "/onboarding?next=/ateliers/new";
 
 export default function RoleSelectionPage() {
   const router = useRouter();
@@ -44,9 +60,11 @@ export default function RoleSelectionPage() {
   // (FE-NIDLO-AUTH-18 / audit H6)
   const { isReady } = useAuthGuard({ redirectOnboardedTo: "/dashboard" });
   const [role, setRole] = useState<Role | null>(null);
-  // Designer signup is invite-only: picking "Designer" asks for the code
-  // an admin sent before the account becomes a designer.
-  const [askingInvite, setAskingInvite] = useState(false);
+  const { becomeDesigner, loading, error } = useBecomeDesigner();
+  const ateliersOn = useFeature("ateliers");
+  const roles = ROLES.filter(
+    (option) => option.key !== "ATELIER" || ateliersOn
+  );
 
   if (!isReady) {
     return (
@@ -54,7 +72,7 @@ export default function RoleSelectionPage() {
         <Skeleton className="h-8 w-56" />
         <Skeleton className="mt-2 h-5 w-72 max-w-full" />
         <div className="mt-7 space-y-3">
-          {ROLES.map((option) => (
+          {roles.map((option) => (
             <Skeleton
               key={option.key}
               className="h-41 w-full rounded-xl sm:h-28"
@@ -68,8 +86,10 @@ export default function RoleSelectionPage() {
 
   const handleContinue = (event: React.FormEvent) => {
     event.preventDefault();
-    if (role === "DESIGNER") {
-      setAskingInvite(true);
+    if (role === "DESIGNER" || role === "ATELIER") {
+      void becomeDesigner(
+        role === "ATELIER" ? ATELIER_ONBOARDING : "/onboarding"
+      );
       return;
     }
     if (role === "CLIENT") {
@@ -77,10 +97,6 @@ export default function RoleSelectionPage() {
       router.push("/onboarding/client");
     }
   };
-
-  if (askingInvite) {
-    return <DesignerInviteForm onBack={() => setAskingInvite(false)} />;
-  }
 
   return (
     <GlassCard variant="solid" className="p-6 sm:p-8">
@@ -96,7 +112,7 @@ export default function RoleSelectionPage() {
       <form onSubmit={handleContinue}>
         <fieldset className="space-y-3">
           <legend className="sr-only">How will you use Nidlo?</legend>
-          {ROLES.map((option) => {
+          {roles.map((option) => {
             const Icon = option.icon;
             return (
               <label
@@ -138,11 +154,18 @@ export default function RoleSelectionPage() {
           })}
         </fieldset>
 
+        {error && (
+          <p role="alert" className="text-destructive text-p2 mt-4">
+            {error}
+          </p>
+        )}
         <Button
           type="submit"
           size="lg"
           className="mt-6 w-full"
           disabled={!role}
+          loading={loading}
+          loadingLabel="Setting up..."
         >
           Continue
         </Button>

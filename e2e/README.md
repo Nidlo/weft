@@ -41,7 +41,6 @@ Environment variables read by the helpers:
 - `loginDirectly(page, { email | phone, role, onboarded })` signs the browser in without a code; with `phone`, as a phone-only account.
 - `loginWithEmail(page, email)` signs in through `/auth` > "Continue with email" and the test code.
 - `loginWithGoogle(page, email)` signs in through warp's Google sign-in with a `test:` token (testing environment only).
-- `designerInviteCode(page)` issues a one-time designer invite.
 - `enterCode(page, code?)` types a code into the verify page.
 - `testEmail(prefix)` returns a unique address on the test domain.
 

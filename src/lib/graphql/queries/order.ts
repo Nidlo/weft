@@ -287,6 +287,17 @@ export const GET_ORDER = gql`
           avatarUrl
         }
       }
+      viewerCan
+      memberAccess {
+        userId
+        name
+        roleName
+        permissions
+        overrides {
+          permission
+          allowed
+        }
+      }
     }
   }
 `;

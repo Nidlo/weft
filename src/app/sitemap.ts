@@ -7,7 +7,9 @@ interface SlugEntry {
   updatedAt: string;
 }
 
-async function fetchDesignerSlugs(): Promise<SlugEntry[]> {
+async function fetchSlugs(
+  field: "designerSlugs" | "atelierSlugs"
+): Promise<SlugEntry[]> {
   if (!API_URL) return [];
 
   try {
@@ -15,20 +17,23 @@ async function fetchDesignerSlugs(): Promise<SlugEntry[]> {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        query: `query { designerSlugs { slug updatedAt } }`,
+        query: `query { ${field} { slug updatedAt } }`,
       }),
       next: { revalidate: 3600 },
     });
 
     const json = await res.json();
-    return json?.data?.designerSlugs ?? [];
+    return json?.data?.[field] ?? [];
   } catch {
     return [];
   }
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const slugs = await fetchDesignerSlugs();
+  const [slugs, atelierSlugs] = await Promise.all([
+    fetchSlugs("designerSlugs"),
+    fetchSlugs("atelierSlugs"),
+  ]);
 
   const staticPages: MetadataRoute.Sitemap = [
     {
@@ -82,5 +87,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  return [...staticPages, ...designerPages];
+  const atelierPages: MetadataRoute.Sitemap = atelierSlugs.map((entry) => ({
+    url: `${APP_URL}/a/${entry.slug}`,
+    lastModified: new Date(entry.updatedAt),
+    changeFrequency: "weekly" as const,
+    priority: 0.8,
+  }));
+
+  return [...staticPages, ...designerPages, ...atelierPages];
 }

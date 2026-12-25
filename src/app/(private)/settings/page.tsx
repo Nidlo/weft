@@ -64,7 +64,7 @@ const BECOME_DESIGNER_TILE: Tile = {
   href: "/settings/become-designer",
   icon: Scissors,
   label: "Become a designer",
-  description: "Take orders with your invite code, same login",
+  description: "Take orders, same login",
 };
 
 const SET_UP_CLIENT_TILE: Tile = {

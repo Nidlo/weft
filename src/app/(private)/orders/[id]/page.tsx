@@ -54,6 +54,7 @@ import { ResponseCountdown } from "@/components/order/response-countdown";
 import { DesignerResponseSheet } from "@/components/order/designer-response-sheet";
 import { PriceProposalSheet } from "@/components/order/price-proposal-sheet";
 import { CostBookPanel } from "@/components/order/cost-book-panel";
+import { MemberAccessSheet } from "@/components/order/member-access-sheet";
 import { OrderEditSheet } from "@/components/orders/order-edit-sheet";
 import { GarmentEaseEditor } from "@/components/orders/garment-ease-editor";
 import { MeasurementSummary } from "@/components/shared/measurement-summary";
@@ -164,6 +165,7 @@ export default function OrderDetailPage({
 
   const isClient = order.clientId !== null && order.clientId === user.id;
   const isDesigner = order.designerId === user.id;
+  const canSeePrice = order.viewerCan?.includes("see_price") ?? true;
   const statusConfig = getStatusConfig(order.status);
   const garmentType = order.blueprint?.garment_type ?? "Garment";
   const isActive = !["delivered", "cancelled", "declined"].includes(
@@ -333,42 +335,43 @@ export default function OrderDetailPage({
           </div>
         )}
 
-        {/* Price + budget */}
-        <SectionBlock eyebrow="Pricing" title="Budget & price">
-          <GlassCard
-            variant="solid"
-            className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-4 sm:p-6"
-          >
-            <PriceCell
-              label="Budget"
-              value={`${formatPesewas(order.budgetMin)} - ${formatPesewas(order.budgetMax)}`}
-            />
-            {order.confirmedPrice && (
+        {canSeePrice && (
+          <SectionBlock eyebrow="Pricing" title="Budget & price">
+            <GlassCard
+              variant="solid"
+              className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-4 sm:p-6"
+            >
               <PriceCell
-                label="Confirmed"
-                value={formatPesewas(order.confirmedPrice)}
-                emphasized
+                label="Budget"
+                value={`${formatPesewas(order.budgetMin ?? 0)} - ${formatPesewas(order.budgetMax ?? 0)}`}
               />
-            )}
-            {order.counterPrice && !order.confirmedPrice && (
-              <PriceCell
-                label="Counter offer"
-                value={formatPesewas(order.counterPrice)}
-                tone="warning"
-              />
-            )}
-            {order.isRush && (
-              <div>
-                <p className="text-muted-foreground text-p2 font-semibold tracking-[0.16em] uppercase">
-                  Priority
-                </p>
-                <Badge variant="warning" className="mt-2">
-                  Rush order
-                </Badge>
-              </div>
-            )}
-          </GlassCard>
-        </SectionBlock>
+              {order.confirmedPrice && (
+                <PriceCell
+                  label="Confirmed"
+                  value={formatPesewas(order.confirmedPrice)}
+                  emphasized
+                />
+              )}
+              {order.counterPrice && !order.confirmedPrice && (
+                <PriceCell
+                  label="Counter offer"
+                  value={formatPesewas(order.counterPrice)}
+                  tone="warning"
+                />
+              )}
+              {order.isRush && (
+                <div>
+                  <p className="text-muted-foreground text-p2 font-semibold tracking-[0.16em] uppercase">
+                    Priority
+                  </p>
+                  <Badge variant="warning" className="mt-2">
+                    Rush order
+                  </Badge>
+                </div>
+              )}
+            </GlassCard>
+          </SectionBlock>
+        )}
 
         {/* Internal-order client metadata */}
         {order.isInternal &&
@@ -511,7 +514,8 @@ export default function OrderDetailPage({
                     "ready",
                   ];
                   if (!proposableStatuses.includes(order.status)) return null;
-                  const anchorPesewas = order.confirmedPrice ?? order.budgetMax;
+                  const anchorPesewas =
+                    order.confirmedPrice ?? order.budgetMax ?? 0;
                   return (
                     <PriceProposalSheet
                       order={order}
@@ -527,6 +531,14 @@ export default function OrderDetailPage({
                 })()}
 
                 {isDesigner && <WhatsappUpdateButton order={order} />}
+
+                {(order.memberAccess?.length ?? 0) > 0 && (
+                  <MemberAccessSheet
+                    orderId={order.id}
+                    members={order.memberAccess ?? []}
+                    onChanged={() => refetch()}
+                  />
+                )}
 
                 {isDesigner && nextStage && nextStage !== "delivered" && (
                   <>

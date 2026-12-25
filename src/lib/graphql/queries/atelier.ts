@@ -1,0 +1,80 @@
+import { gql } from "@apollo/client/core";
+
+export const ATELIER_FIELDS = gql`
+  fragment AtelierFields on Atelier {
+    id
+    name
+    slug
+    description
+    logoUrl
+    city
+    countryCode
+    isOwner
+  }
+`;
+
+export const ATELIER = gql`
+  query Atelier($id: ID!) {
+    atelier(id: $id) {
+      ...AtelierFields
+      viewerPermissions
+    }
+  }
+  ${ATELIER_FIELDS}
+`;
+
+export const ATELIER_ROLES = gql`
+  query AtelierRoles($atelierId: ID!) {
+    atelierRoles(atelierId: $atelierId) {
+      id
+      name
+      permissions
+      isDefault
+    }
+  }
+`;
+
+export const ATELIER_INVITATION_FIELDS = gql`
+  fragment AtelierInvitationFields on AtelierInvitation {
+    id
+    contact
+    roleName
+    status
+    createdAt
+    expiresAt
+  }
+`;
+
+export const ATELIER_INVITATIONS = gql`
+  query AtelierInvitations($atelierId: ID!) {
+    atelierInvitations(atelierId: $atelierId) {
+      ...AtelierInvitationFields
+    }
+  }
+  ${ATELIER_INVITATION_FIELDS}
+`;
+
+export const ATELIER_INVITE = gql`
+  query AtelierInvite($token: String!) {
+    atelierInvite(token: $token) {
+      atelierName
+      atelierLogoUrl
+      roleName
+    }
+  }
+`;
+
+export const ATELIER_MEMBERS = gql`
+  query AtelierMembers($atelierId: ID!) {
+    atelierMembers(atelierId: $atelierId) {
+      userId
+      name
+      avatarUrl
+      roleId
+      roleName
+      isOwner
+      isYou
+      joinedAt
+    }
+  }
+`;

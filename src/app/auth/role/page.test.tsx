@@ -24,16 +24,19 @@ vi.mock("@/lib/hooks/use-auth-guard", () => ({
 }));
 
 const setUserSpy = vi.fn<(...args: unknown[]) => void>();
+const storeUser: { current: { id: string; features?: string[] } } = {
+  current: { id: "u-1" },
+};
 
 vi.mock("@/lib/stores/auth", () => ({
   useAuthStore: <T,>(
     selector: (s: {
-      user: { id: string } | null;
+      user: { id: string; features?: string[] } | null;
       setUser: typeof setUserSpy;
     }) => T
   ) =>
     selector({
-      user: { id: "u-1" },
+      user: storeUser.current,
       setUser: setUserSpy,
     }),
 }));
@@ -51,6 +54,7 @@ vi.mock("sonner", () => ({
 import RoleSelectionPage from "./page";
 
 beforeEach(() => {
+  storeUser.current = { id: "u-1" };
   becomeDesignerSpy.mockReset();
   routerPushSpy.mockReset();
   routerReplaceSpy.mockReset();
@@ -63,15 +67,6 @@ beforeEach(() => {
 function chooseDesigner(): void {
   fireEvent.click(screen.getByRole("radio", { name: /I'm a designer/i }));
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-}
-
-function submitInvite(code: string): void {
-  fireEvent.change(screen.getByLabelText(/invite code/i), {
-    target: { value: code },
-  });
-  fireEvent.click(
-    screen.getByRole("button", { name: /continue as designer/i })
-  );
 }
 
 describe("RoleSelectionPage", () => {
@@ -87,6 +82,24 @@ describe("RoleSelectionPage", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/I run a workshop/i)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+  });
+
+  it("adds I run an atelier while ateliers are on, and sends it through onboarding to the create-atelier step", async () => {
+    storeUser.current = { id: "u-1", features: ["ateliers"] };
+    becomeDesignerSpy.mockResolvedValue({
+      data: { becomeDesigner: { id: "d-1" } },
+    });
+    render(<RoleSelectionPage />);
+
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("radio", { name: /I run an atelier/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    await waitFor(() => {
+      expect(routerPushSpy).toHaveBeenCalledWith(
+        "/onboarding?next=/ateliers/new"
+      );
+    });
   });
 
   it("selects a card from the keyboard and enables Continue", () => {
@@ -114,21 +127,16 @@ describe("RoleSelectionPage", () => {
     expect(becomeDesignerSpy).not.toHaveBeenCalled();
   });
 
-  it("asks for the invite code, then becomes a designer and routes to /onboarding", async () => {
+  it("becomes a designer on Continue, with no code, and routes to /onboarding", async () => {
     becomeDesignerSpy.mockResolvedValue({
       data: { becomeDesigner: { id: "d-1" } },
     });
 
     render(<RoleSelectionPage />);
     chooseDesigner();
-    expect(becomeDesignerSpy).not.toHaveBeenCalled();
-
-    submitInvite(" abcd2345efgh ");
 
     await waitFor(() => {
-      expect(becomeDesignerSpy).toHaveBeenCalledWith({
-        variables: { inviteCode: "abcd2345efgh" },
-      });
+      expect(becomeDesignerSpy).toHaveBeenCalledWith();
     });
     await waitFor(() => {
       expect(routerPushSpy).toHaveBeenCalledWith("/onboarding");
@@ -136,47 +144,36 @@ describe("RoleSelectionPage", () => {
     expect(setUserSpy).toHaveBeenCalledWith(
       expect.objectContaining({ isDesigner: true })
     );
+    expect(screen.queryByLabelText(/invite code/i)).not.toBeInTheDocument();
   });
 
-  it("shows the server's message inline when the invite code is refused", async () => {
+  it("shows the server's message and stays on the page when it is refused", async () => {
     becomeDesignerSpy.mockRejectedValue(
       new CombinedGraphQLErrors({
-        errors: [
-          { message: "That invite code isn't valid or has already been used." },
-        ],
+        errors: [{ message: "Too many attempts. Try again in a minute." }],
       })
     );
 
     render(<RoleSelectionPage />);
     chooseDesigner();
-    submitInvite("WRONG");
 
     expect(
-      await screen.findByText(
-        "That invite code isn't valid or has already been used."
-      )
+      await screen.findByText("Too many attempts. Try again in a minute.")
     ).toBeInTheDocument();
-    const input = screen.getByLabelText(/invite code/i);
-    expect(input).toHaveAttribute("aria-invalid", "true");
-    expect(input).toHaveFocus();
     expect(toastError).not.toHaveBeenCalled();
     expect(routerPushSpy).not.toHaveBeenCalled();
-
-    fireEvent.change(input, { target: { value: "WRONG2" } });
-    expect(
-      screen.queryByText(/isn't valid or has already been used/)
-    ).not.toBeInTheDocument();
   });
 
-  it("shows a friendly message when the invite check fails on the network", async () => {
+  it("shows a friendly message when the network fails", async () => {
     becomeDesignerSpy.mockRejectedValue(new TypeError("fetch failed"));
 
     render(<RoleSelectionPage />);
     chooseDesigner();
-    submitInvite("ABCD");
 
     expect(
-      await screen.findByText("Couldn't check your invite code. Try again.")
+      await screen.findByText(
+        "Couldn't set up your designer profile. Try again."
+      )
     ).toBeInTheDocument();
     expect(screen.queryByText(/fetch failed/)).not.toBeInTheDocument();
   });

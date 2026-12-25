@@ -285,6 +285,11 @@ export interface FashionInterest {
   isDefault: boolean;
 }
 
+export interface AtelierRoleInput {
+  name: string;
+  permissions: string[];
+}
+
 export interface GqlCountry {
   id: string;
   name: string;
@@ -673,8 +678,9 @@ export interface GqlOrder {
   measurementId: string | null;
   blueprint: BlueprintData;
   status: string;
-  budgetMin: number;
-  budgetMax: number;
+  /** Null when the viewer's atelier role hides the price. */
+  budgetMin: number | null;
+  budgetMax: number | null;
   counterPrice: number | null;
   counterMessage: string | null;
   counterPriceBy?: {
@@ -703,6 +709,24 @@ export interface GqlOrder {
   createdAt: string;
   paymentSummary?: GqlPaymentSummary | null;
   paymentSchedule?: GqlPaymentScheduleItem[];
+  /** Which of see_price, see_cost_book, see_materials, see_comments the viewer holds. */
+  viewerCan?: OrderViewerKey[];
+  /** Per-member access on an atelier order; empty unless the viewer manages roles. */
+  memberAccess?: GqlOrderMemberAccess[];
+}
+
+export type OrderViewerKey =
+  | "see_price"
+  | "see_cost_book"
+  | "see_materials"
+  | "see_comments";
+
+export interface GqlOrderMemberAccess {
+  userId: string;
+  name: string;
+  roleName: string | null;
+  permissions: OrderViewerKey[];
+  overrides: { permission: OrderViewerKey; allowed: boolean }[];
 }
 
 export type PaymentScheduleStage =
@@ -882,9 +906,10 @@ export interface GqlOrderItem {
   name: string;
   description: string | null;
   metadata: GqlOrderItemMetadata[] | null;
-  unitCost: number;
+  /** Null when the viewer's atelier role hides the cost book. */
+  unitCost: number | null;
   quantity: number;
-  totalCost: number;
+  totalCost: number | null;
   isPurchased: boolean;
   createdAt: string;
 }
@@ -917,6 +942,8 @@ export interface OrderConnection {
 
 export interface CreateOrderInput {
   designerId: string;
+  /** Order from this atelier; the order then belongs to the atelier. */
+  atelierId?: string;
   measurementId?: string;
   blueprint: BlueprintData;
   budgetMin: number;
@@ -1439,7 +1466,8 @@ export type MomoNetworkValue = "mtn" | "telecel" | "at";
 
 export interface GqlWalletAccount {
   id: string;
-  userId: string;
+  /** Null for an atelier's payout account. */
+  userId: string | null;
   type: string;
   accountNumber: string;
   accountName: string;
@@ -1858,4 +1886,91 @@ export interface GqlContextOption {
 
 export interface MyContextsData {
   myContexts: GqlContextOption[];
+}
+
+export interface GqlAtelier {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  logoUrl: string | null;
+  city: string | null;
+  countryCode: string;
+  isOwner: boolean;
+  /** Permission keys the viewer holds; only the single-atelier query asks for it. */
+  viewerPermissions?: string[];
+}
+
+export interface AtelierInput {
+  name: string;
+  description?: string | null;
+  city?: string | null;
+  countryCode?: string | null;
+}
+
+export interface GqlAtelierRole {
+  id: string;
+  name: string;
+  permissions: string[];
+  isDefault: boolean;
+}
+
+/** A person in an atelier, as the other members see them. */
+export interface GqlAtelierMember {
+  userId: string;
+  name: string;
+  avatarUrl: string | null;
+  roleId: string | null;
+  roleName: string | null;
+  isOwner: boolean;
+  isYou: boolean;
+  joinedAt: string | null;
+}
+
+export type AtelierInvitationStatus =
+  | "pending"
+  | "used"
+  | "revoked"
+  | "expired";
+
+export interface GqlAtelierInvitation {
+  id: string;
+  /** The email or phone it was sent to; null for an open link. */
+  contact: string | null;
+  roleName: string;
+  status: AtelierInvitationStatus;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface GqlAtelierInvitePreview {
+  atelierName: string;
+  atelierLogoUrl: string | null;
+  roleName: string;
+}
+
+/** An atelier's public page: only what anyone may see. */
+export interface GqlAtelierShowroom {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  logoUrl: string | null;
+  city: string | null;
+  countryCode: string;
+  isAcceptingOrders: boolean;
+  members: {
+    displayName: string;
+    avatarUrl: string | null;
+    designerSlug: string;
+    isOwner: boolean;
+  }[];
+  portfolio: {
+    url: string;
+    thumbnailUrl: string | null;
+    caption: string | null;
+  }[];
+  ratingAvg: number;
+  totalReviews: number;
+  reviews: GqlReview[];
 }
