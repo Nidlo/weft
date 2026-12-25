@@ -39,7 +39,7 @@ export function DesignerResponseSheet({
     null
   );
   const [acceptPriceGhs, setAcceptPriceGhs] = useState(
-    (order.budgetMax / 100).toFixed(2)
+    ((order.budgetMax ?? 0) / 100).toFixed(2)
   );
   const [counterPriceGhs, setCounterPriceGhs] = useState("");
   const [counterMessage, setCounterMessage] = useState("");
@@ -80,8 +80,8 @@ export function DesignerResponseSheet({
         <SheetHeader>
           <SheetTitle>Respond to Order</SheetTitle>
           <SheetDescription>
-            Budget: {formatPesewas(order.budgetMin)} -{" "}
-            {formatPesewas(order.budgetMax)}
+            Budget: {formatPesewas(order.budgetMin ?? 0)} -{" "}
+            {formatPesewas(order.budgetMax ?? 0)}
           </SheetDescription>
         </SheetHeader>
 

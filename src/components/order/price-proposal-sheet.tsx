@@ -79,8 +79,8 @@ export function PriceProposalSheet({
         <SheetHeader>
           <SheetTitle>Propose a price</SheetTitle>
           <SheetDescription>
-            Budget: {formatPesewas(order.budgetMin)} -{" "}
-            {formatPesewas(order.budgetMax)}
+            Budget: {formatPesewas(order.budgetMin ?? 0)} -{" "}
+            {formatPesewas(order.budgetMax ?? 0)}
             {order.confirmedPrice != null && (
               <> · Current agreed: {formatPesewas(order.confirmedPrice)}</>
             )}

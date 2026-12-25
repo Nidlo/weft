@@ -130,3 +130,19 @@ export const SET_ATELIER_MEMBER_ROLE = gql`
     )
   }
 `;
+
+export const SET_ORDER_MEMBER_PERMISSION = gql`
+  mutation SetOrderMemberPermission(
+    $orderId: ID!
+    $userId: ID!
+    $permission: String!
+    $allowed: Boolean
+  ) {
+    setOrderMemberPermission(
+      orderId: $orderId
+      userId: $userId
+      permission: $permission
+      allowed: $allowed
+    )
+  }
+`;

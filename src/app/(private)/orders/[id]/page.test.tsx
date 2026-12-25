@@ -79,6 +79,9 @@ vi.mock("@/components/order/cost-book-panel", () => ({
   CostBookPanel: () => <div data-testid="cost-book" />,
 }));
 
+vi.mock("@/components/order/member-access-sheet", () => ({
+  MemberAccessSheet: () => <button type="button">Who sees what</button>,
+}));
 vi.mock("@/components/orders/order-edit-sheet", () => ({
   OrderEditSheet: () => <div data-testid="order-edit-sheet" />,
 }));
@@ -237,5 +240,68 @@ describe("OrderDetailPage", () => {
     await screen.findByRole("heading", { level: 1, name: /kaba and slit/i });
     expect(screen.getAllByText(/budget/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/confirmed/i).length).toBeGreaterThan(0);
+  });
+
+  it("hides the price from an atelier member whose role can't see it", async () => {
+    useAuthGuardSpy.mockReturnValue({
+      user: { id: "u-member", isOnboarded: true },
+      isReady: true,
+    });
+    useOrderSpy.mockReturnValue({
+      order: {
+        ...ORDER_FIXTURE,
+        budgetMin: null,
+        budgetMax: null,
+        viewerCan: ["see_materials", "see_comments"],
+        memberAccess: [],
+      },
+      loading: false,
+      refetch: vi.fn(),
+    });
+    renderWithSuspense(
+      <OrderDetailPage params={makePromise({ id: "order-abcdef12" })} />
+    );
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: /kaba and slit/i })
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Budget & price")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Who sees what" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers the owner who sees what on an atelier order", async () => {
+    useAuthGuardSpy.mockReturnValue({ user: CLIENT_USER, isReady: true });
+    useOrderSpy.mockReturnValue({
+      order: {
+        ...ORDER_FIXTURE,
+        viewerCan: [
+          "see_price",
+          "see_cost_book",
+          "see_materials",
+          "see_comments",
+        ],
+        memberAccess: [
+          {
+            userId: "u-kojo",
+            name: "Kojo",
+            roleName: "Designer",
+            permissions: ["see_materials"],
+            overrides: [],
+          },
+        ],
+      },
+      loading: false,
+      refetch: vi.fn(),
+    });
+    renderWithSuspense(
+      <OrderDetailPage params={makePromise({ id: "order-abcdef12" })} />
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Who sees what" })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Budget & price")).toBeInTheDocument();
   });
 });

@@ -678,8 +678,9 @@ export interface GqlOrder {
   measurementId: string | null;
   blueprint: BlueprintData;
   status: string;
-  budgetMin: number;
-  budgetMax: number;
+  /** Null when the viewer's atelier role hides the price. */
+  budgetMin: number | null;
+  budgetMax: number | null;
   counterPrice: number | null;
   counterMessage: string | null;
   counterPriceBy?: {
@@ -708,6 +709,24 @@ export interface GqlOrder {
   createdAt: string;
   paymentSummary?: GqlPaymentSummary | null;
   paymentSchedule?: GqlPaymentScheduleItem[];
+  /** Which of see_price, see_cost_book, see_materials, see_comments the viewer holds. */
+  viewerCan?: OrderViewerKey[];
+  /** Per-member access on an atelier order; empty unless the viewer manages roles. */
+  memberAccess?: GqlOrderMemberAccess[];
+}
+
+export type OrderViewerKey =
+  | "see_price"
+  | "see_cost_book"
+  | "see_materials"
+  | "see_comments";
+
+export interface GqlOrderMemberAccess {
+  userId: string;
+  name: string;
+  roleName: string | null;
+  permissions: OrderViewerKey[];
+  overrides: { permission: OrderViewerKey; allowed: boolean }[];
 }
 
 export type PaymentScheduleStage =
@@ -887,9 +906,10 @@ export interface GqlOrderItem {
   name: string;
   description: string | null;
   metadata: GqlOrderItemMetadata[] | null;
-  unitCost: number;
+  /** Null when the viewer's atelier role hides the cost book. */
+  unitCost: number | null;
   quantity: number;
-  totalCost: number;
+  totalCost: number | null;
   isPurchased: boolean;
   createdAt: string;
 }
