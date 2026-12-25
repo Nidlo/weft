@@ -285,6 +285,11 @@ export interface FashionInterest {
   isDefault: boolean;
 }
 
+export interface AtelierRoleInput {
+  name: string;
+  permissions: string[];
+}
+
 export interface GqlCountry {
   id: string;
   name: string;
@@ -1872,6 +1877,8 @@ export interface GqlAtelier {
   city: string | null;
   countryCode: string;
   isOwner: boolean;
+  /** Permission keys the viewer holds; only the single-atelier query asks for it. */
+  viewerPermissions?: string[];
 }
 
 export interface AtelierInput {
@@ -1893,6 +1900,7 @@ export interface GqlAtelierMember {
   userId: string;
   name: string;
   avatarUrl: string | null;
+  roleId: string | null;
   roleName: string | null;
   isOwner: boolean;
   isYou: boolean;

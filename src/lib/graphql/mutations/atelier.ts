@@ -87,3 +87,46 @@ export const TRANSFER_ATELIER = gql`
   }
   ${ATELIER_FIELDS}
 `;
+
+const ATELIER_ROLE_FIELDS = gql`
+  fragment AtelierRoleFields on AtelierRole {
+    id
+    name
+    permissions
+    isDefault
+  }
+`;
+
+export const CREATE_ATELIER_ROLE = gql`
+  mutation CreateAtelierRole($atelierId: ID!, $input: AtelierRoleInput!) {
+    createAtelierRole(atelierId: $atelierId, input: $input) {
+      ...AtelierRoleFields
+    }
+  }
+  ${ATELIER_ROLE_FIELDS}
+`;
+
+export const UPDATE_ATELIER_ROLE = gql`
+  mutation UpdateAtelierRole($id: ID!, $input: AtelierRoleInput!) {
+    updateAtelierRole(id: $id, input: $input) {
+      ...AtelierRoleFields
+    }
+  }
+  ${ATELIER_ROLE_FIELDS}
+`;
+
+export const DELETE_ATELIER_ROLE = gql`
+  mutation DeleteAtelierRole($id: ID!) {
+    deleteAtelierRole(id: $id)
+  }
+`;
+
+export const SET_ATELIER_MEMBER_ROLE = gql`
+  mutation SetAtelierMemberRole($atelierId: ID!, $userId: ID!, $roleId: ID!) {
+    setAtelierMemberRole(
+      atelierId: $atelierId
+      userId: $userId
+      roleId: $roleId
+    )
+  }
+`;

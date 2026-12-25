@@ -1,14 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
-const { atelierResult, membersResult, mutateSpy, clearStore } = vi.hoisted(
-  () => ({
+const { atelierResult, membersResult, rolesResult, mutateSpy, clearStore } =
+  vi.hoisted(() => ({
     atelierResult: { current: {} as Record<string, unknown> },
     membersResult: { current: {} as Record<string, unknown> },
+    rolesResult: { current: {} as Record<string, unknown> },
     mutateSpy: vi.fn<(options?: unknown) => Promise<unknown>>(),
     clearStore: vi.fn<() => Promise<unknown>>(),
-  })
-);
+  }));
 
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "a1" }) }));
 vi.mock("@apollo/client/react", async () => {
@@ -19,7 +19,9 @@ vi.mock("@apollo/client/react", async () => {
     useQuery: (doc: unknown) =>
       doc === atelierDocs.ATELIER
         ? atelierResult.current
-        : membersResult.current,
+        : doc === atelierDocs.ATELIER_ROLES
+          ? rolesResult.current
+          : membersResult.current,
     useMutation: () => [mutateSpy, { loading: false }],
   };
 });
@@ -34,6 +36,37 @@ vi.mock("@/components/layout/app-shell", () => ({
   ),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/components/ui/select", () => ({
+  Select: ({
+    value,
+    onValueChange,
+    children,
+  }: {
+    value?: string;
+    onValueChange: (value: string) => void;
+    children: React.ReactNode;
+  }) => (
+    <select
+      aria-label="Role"
+      value={value}
+      onChange={(e) => onValueChange(e.target.value)}
+    >
+      {children}
+    </select>
+  ),
+  SelectTrigger: () => null,
+  SelectValue: () => null,
+  SelectContent: ({ children }: { children: React.ReactNode }) => (
+    <>{children}</>
+  ),
+  SelectItem: ({
+    value,
+    children,
+  }: {
+    value: string;
+    children: React.ReactNode;
+  }) => <option value={value}>{children}</option>,
+}));
 
 import AtelierMembersPage from "./page";
 
@@ -46,11 +79,13 @@ const atelier = {
   city: null,
   countryCode: "GH",
   isOwner: true,
+  viewerPermissions: ["manage_members", "manage_roles"],
 };
 const owner = {
   userId: "u-owner",
   name: "Ama Owusu",
   avatarUrl: null,
+  roleId: "r-owner",
   roleName: "Owner",
   isOwner: true,
   isYou: true,
@@ -60,6 +95,7 @@ const kojo = {
   userId: "u-kojo",
   name: "Kojo",
   avatarUrl: null,
+  roleId: "r-designer",
   roleName: "Designer",
   isOwner: false,
   isYou: false,
@@ -71,6 +107,20 @@ const assign = vi.fn<(url: string) => void>();
 beforeEach(() => {
   atelierResult.current = { data: { atelier } };
   membersResult.current = { data: { atelierMembers: [owner, kojo] } };
+  rolesResult.current = {
+    data: {
+      atelierRoles: [
+        { id: "r-owner", name: "Owner", permissions: [], isDefault: true },
+        {
+          id: "r-designer",
+          name: "Designer",
+          permissions: [],
+          isDefault: true,
+        },
+        { id: "r-cutter", name: "Cutter", permissions: [], isDefault: false },
+      ],
+    },
+  };
   mutateSpy.mockReset().mockResolvedValue({});
   clearStore.mockReset().mockResolvedValue([]);
   assign.mockReset();
@@ -135,6 +185,34 @@ describe("AtelierMembersPage", () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/dashboard"));
     expect(mutateSpy).toHaveBeenCalledWith({ variables: { atelierId: "a1" } });
     expect(clearStore).toHaveBeenCalled();
+  });
+
+  it("gives a member another role from the picker, never the owner role", async () => {
+    render(<AtelierMembersPage />);
+
+    const picker = screen.getByRole("combobox", { name: "Role" });
+    expect(picker).toHaveValue("r-designer");
+    expect(
+      screen.queryByRole("option", { name: "Owner" })
+    ).not.toBeInTheDocument();
+
+    fireEvent.change(picker, { target: { value: "r-cutter" } });
+
+    await waitFor(() =>
+      expect(mutateSpy).toHaveBeenCalledWith({
+        variables: { atelierId: "a1", userId: "u-kojo", roleId: "r-cutter" },
+      })
+    );
+  });
+
+  it("shows roles as plain tags without the manage-members permission", () => {
+    atelierResult.current = {
+      data: { atelier: { ...atelier, viewerPermissions: ["view_orders"] } },
+    };
+    render(<AtelierMembersPage />);
+
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.getByText("Designer")).toBeInTheDocument();
   });
 
   it("shows the access message to someone removed from the atelier", () => {

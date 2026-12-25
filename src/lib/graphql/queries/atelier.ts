@@ -17,6 +17,7 @@ export const ATELIER = gql`
   query Atelier($id: ID!) {
     atelier(id: $id) {
       ...AtelierFields
+      viewerPermissions
     }
   }
   ${ATELIER_FIELDS}
@@ -69,6 +70,7 @@ export const ATELIER_MEMBERS = gql`
       userId
       name
       avatarUrl
+      roleId
       roleName
       isOwner
       isYou

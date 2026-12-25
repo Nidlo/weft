@@ -10,20 +10,36 @@ import { toast } from "sonner";
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
 import { useFeature } from "@/lib/features";
 import { apolloClient } from "@/lib/graphql/client";
-import { ATELIER, ATELIER_MEMBERS } from "@/lib/graphql/queries/atelier";
+import {
+  ATELIER,
+  ATELIER_MEMBERS,
+  ATELIER_ROLES,
+} from "@/lib/graphql/queries/atelier";
 import {
   LEAVE_ATELIER,
   REMOVE_ATELIER_MEMBER,
+  SET_ATELIER_MEMBER_ROLE,
   TRANSFER_ATELIER,
 } from "@/lib/graphql/mutations/atelier";
 import { serverErrorMessage } from "@/lib/graphql/error-code";
-import type { GqlAtelier, GqlAtelierMember } from "@/types/graphql";
+import type {
+  GqlAtelier,
+  GqlAtelierMember,
+  GqlAtelierRole,
+} from "@/types/graphql";
 import { AppShell } from "@/components/layout/app-shell";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -59,12 +75,41 @@ export default function AtelierMembersPage() {
   const [remove] = useMutation(REMOVE_ATELIER_MEMBER, { refetchQueries });
   const [transfer] = useMutation(TRANSFER_ATELIER, { refetchQueries });
   const [leave] = useMutation(LEAVE_ATELIER);
+  const [setRole] = useMutation(SET_ATELIER_MEMBER_ROLE, {
+    refetchQueries: [{ query: ATELIER_MEMBERS, variables: { atelierId: id } }],
+  });
+  const rolesOn = useFeature("atelier_roles");
+  const canSetRoles =
+    rolesOn &&
+    (atelierQuery.data?.atelier?.viewerPermissions ?? []).includes(
+      "manage_members"
+    );
+  const rolesQuery = useQuery<{ atelierRoles: GqlAtelierRole[] }>(
+    ATELIER_ROLES,
+    { variables: { atelierId: id }, skip: skip || !canSetRoles }
+  );
   const [pending, setPending] = useState<Pending | null>(null);
   const [working, setWorking] = useState(false);
 
   const atelier = atelierQuery.data?.atelier;
   const members = membersQuery.data?.atelierMembers;
   const error = atelierQuery.error ?? membersQuery.error;
+  const ownerRoleId = members?.find((m) => m.isOwner)?.roleId;
+  const assignable = (rolesQuery.data?.atelierRoles ?? []).filter(
+    (role) => role.id !== ownerRoleId
+  );
+
+  const changeRole = async (member: GqlAtelierMember, roleId: string) => {
+    const role = assignable.find((r) => r.id === roleId);
+    try {
+      await setRole({
+        variables: { atelierId: id, userId: member.userId, roleId },
+      });
+      toast.success(`${member.name} is now ${role?.name ?? "updated"}`);
+    } catch (e) {
+      toast.error(serverErrorMessage(e, FAILED));
+    }
+  };
 
   const confirm = async () => {
     if (!pending) return;
@@ -158,8 +203,35 @@ export default function AtelierMembersPage() {
                       {member.name}
                       {member.isYou && " (you)"}
                     </p>
-                    {member.roleName && (
-                      <Badge variant="outline">{member.roleName}</Badge>
+                    {canSetRoles &&
+                    !member.isOwner &&
+                    !member.isYou &&
+                    assignable.length > 0 ? (
+                      <Select
+                        value={member.roleId ?? undefined}
+                        onValueChange={(roleId) =>
+                          void changeRole(member, roleId)
+                        }
+                      >
+                        <SelectTrigger
+                          size="sm"
+                          className="mt-1 w-44"
+                          aria-label={`Role of ${member.name}`}
+                        >
+                          <SelectValue placeholder="Pick a role" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {assignable.map((role) => (
+                            <SelectItem key={role.id} value={role.id}>
+                              {role.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      member.roleName && (
+                        <Badge variant="outline">{member.roleName}</Badge>
+                      )
                     )}
                   </div>
                   {atelier.isOwner && !member.isOwner && (
