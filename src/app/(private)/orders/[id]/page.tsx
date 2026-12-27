@@ -80,6 +80,7 @@ import {
   isDesignerComplete,
   orderReference,
   PRODUCTION_STAGES,
+  nextOrderStep,
 } from "@/lib/utils/order";
 import { cn } from "@/lib/utils";
 
@@ -185,11 +186,20 @@ export default function OrderDetailPage({
   const currentStageIndex = PRODUCTION_STAGES.indexOf(
     order.status as (typeof PRODUCTION_STAGES)[number]
   );
-  const nextStage =
-    currentStageIndex >= 0 && currentStageIndex < PRODUCTION_STAGES.length - 1
-      ? PRODUCTION_STAGES[currentStageIndex + 1]
+  const steps = order.steps ?? [];
+  const nextStep =
+    steps.length > 0
+      ? nextOrderStep(steps, order.currentStepId, order.status)
       : null;
-  const nextStageConfig = nextStage ? getStatusConfig(nextStage) : null;
+  const nextStage =
+    steps.length > 0
+      ? (nextStep?.mapsTo ?? null)
+      : currentStageIndex >= 0 &&
+          currentStageIndex < PRODUCTION_STAGES.length - 1
+        ? PRODUCTION_STAGES[currentStageIndex + 1]
+        : null;
+  const nextStageLabel =
+    nextStep?.name ?? (nextStage ? getStatusConfig(nextStage).label : null);
 
   const handleCancel = async () => {
     const composedReason = cancelReasonCategory
@@ -227,6 +237,7 @@ export default function OrderDetailPage({
       await updateOrderStatus({
         orderId: order.id,
         status: nextStage,
+        stepId: nextStep?.id,
         notes: updateNotes || undefined,
         photos: progressPhotos.length > 0 ? progressPhotos : undefined,
         acceptUnpaidDeposit,
@@ -242,7 +253,7 @@ export default function OrderDetailPage({
       // the confirm dialog and swallow the throw so it doesn't reach
       // the Apollo errorLink / Next dev overlay.
       if (extractErrorCode(err) === "DEPOSIT_NOT_PAID") {
-        setDepositConfirmTarget(nextStage);
+        setDepositConfirmTarget(nextStageLabel);
         setShowDepositConfirm(true);
         return;
       }
@@ -331,7 +342,11 @@ export default function OrderDetailPage({
         {/* Progress bar (for confirmed+ orders) */}
         {currentStageIndex >= 0 && (
           <div data-tour-id="orderDetail.progress">
-            <OrderProgressBar currentStatus={order.status} />
+            <OrderProgressBar
+              currentStatus={order.status}
+              steps={steps}
+              currentStepId={order.currentStepId}
+            />
           </div>
         )}
 
@@ -549,14 +564,14 @@ export default function OrderDetailPage({
                         className="gap-1.5"
                         onClick={() => setShowUpdate(true)}
                       >
-                        Advance to {nextStageConfig?.label}
+                        Advance to {nextStageLabel}
                         <ArrowRight className="size-4" aria-hidden />
                       </Button>
                     ) : (
                       <GlassCard variant="solid" className="w-full p-5">
                         <Field
                           htmlFor="stage-notes"
-                          label={`Notes for ${nextStageConfig?.label ?? "this stage"}`}
+                          label={`Notes for ${nextStageLabel ?? "this stage"}`}
                         >
                           <Textarea
                             placeholder="Add a note about this stage..."
@@ -588,7 +603,7 @@ export default function OrderDetailPage({
                             loading={updating}
                             loadingLabel="Updating..."
                           >
-                            Move to {nextStageConfig?.label}
+                            Move to {nextStageLabel}
                           </Button>
                           <Button
                             variant="ghost"
@@ -885,7 +900,7 @@ export default function OrderDetailPage({
 
         <DepositUnpaidDialog
           open={showDepositConfirm}
-          targetLabel={depositConfirmTarget?.replace(/_/g, " ")}
+          targetLabel={depositConfirmTarget ?? undefined}
           loading={updating}
           onConfirm={handleDepositOverrideConfirm}
           onCancel={handleDepositOverrideCancel}

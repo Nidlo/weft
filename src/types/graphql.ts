@@ -836,6 +836,9 @@ export interface GqlOrderDetail extends GqlOrder {
   designer: GqlUserWithProfile;
   measurement: GqlMeasurement | null;
   updates: GqlOrderUpdate[];
+  /** The order's own stages; empty for orders on Nidlo's stages. */
+  steps?: GqlOrderStep[];
+  currentStepId?: string | null;
   items: GqlOrderItem[];
   /** @deprecated alias for items, kept for one release. */
   materials: GqlOrderItem[];
@@ -883,6 +886,27 @@ export interface ClearOrderGarmentEaseData {
   clearOrderGarmentEase: boolean;
 }
 
+/** One of an order's own production stages, or of a stage template. */
+export interface GqlOrderStep {
+  id: string;
+  name: string;
+  position: number;
+  /** The production status the stage counts as. */
+  mapsTo: string;
+}
+
+export interface GqlStageTemplate {
+  id: string;
+  name: string;
+  isDefault: boolean;
+  steps: GqlOrderStep[];
+}
+
+export interface StageTemplateInput {
+  name: string;
+  steps: { name: string; mapsTo: string }[];
+}
+
 export interface GqlOrderUpdate {
   id: string;
   orderId: string;
@@ -890,6 +914,8 @@ export interface GqlOrderUpdate {
   toStatus: string;
   notes: string | null;
   photos: string[] | null;
+  /** The stage this update moved to, for orders on their own stages. */
+  step?: { name: string } | null;
   updatedBy: GqlUser;
   createdAt: string;
 }
@@ -1013,6 +1039,8 @@ export interface AcceptProposedPriceData {
 export interface UpdateOrderStatusInput {
   orderId: string;
   status: string;
+  /** For an order on its own stages: the stage being moved to. */
+  stepId?: string;
   notes?: string;
   /** Up to 5 progress photos. Apollo's UploadHttpLink ships them as multipart; the backend caps at 5 and rejects mime mismatches. */
   photos?: File[];

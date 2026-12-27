@@ -54,7 +54,9 @@ export function OrderTimeline({ updates }: OrderTimelineProps) {
 
               <div className={cn("min-w-0 flex-1", !isLast && "pb-6")}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={toConfig.tone}>{toConfig.label}</Badge>
+                  <Badge variant={toConfig.tone}>
+                    {update.step?.name ?? toConfig.label}
+                  </Badge>
                   <span className="text-muted-foreground text-p2">
                     {new Date(update.createdAt).toLocaleDateString("en-GH", {
                       month: "short",

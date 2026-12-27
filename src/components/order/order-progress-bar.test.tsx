@@ -24,4 +24,29 @@ describe("OrderProgressBar", () => {
     expect(container).toBeEmptyDOMElement();
     expect(screen.queryByText("Sewing")).toBeNull();
   });
+
+  it("shows the order's own stages with the current one ringed", () => {
+    const { container } = render(
+      <OrderProgressBar
+        currentStatus="finishing"
+        currentStepId="s4"
+        steps={[
+          { id: "s1", name: "Fabric" },
+          { id: "s2", name: "Cut" },
+          { id: "s3", name: "Sew" },
+          { id: "s4", name: "Bead" },
+          { id: "s5", name: "Press" },
+          { id: "s6", name: "Ready" },
+        ]}
+      />
+    );
+
+    const current = container.querySelector('[aria-current="step"]');
+    expect(current?.parentElement).toHaveTextContent("Bead");
+    expect(container.querySelectorAll('[data-state="complete"]')).toHaveLength(
+      4
+    );
+    expect(screen.getByText("Press")).toBeInTheDocument();
+    expect(screen.queryByText("Finishing")).toBeNull();
+  });
 });

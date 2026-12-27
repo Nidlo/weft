@@ -61,4 +61,15 @@ describe("OrderTimeline", () => {
       "success"
     );
   });
+
+  it("names the order's own stage when an update has one", () => {
+    render(
+      <OrderTimeline
+        updates={[makeUpdate("u1", "finishing", { step: { name: "Bead" } })]}
+      />
+    );
+
+    expect(screen.getByText("Bead")).toBeInTheDocument();
+    expect(screen.queryByText("Finishing")).toBeNull();
+  });
 });

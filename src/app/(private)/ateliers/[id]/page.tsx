@@ -4,7 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@apollo/client/react";
-import { History, ShieldCheck, UserPlus, Users } from "lucide-react";
+import {
+  History,
+  ListOrdered,
+  ShieldCheck,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
@@ -51,6 +57,7 @@ export default function AtelierSettingsPage() {
   const { user, isReady } = useAuthGuard({ requireOnboarded: true });
   const enabled = useFeature("ateliers");
   const rolesOn = useFeature("atelier_roles");
+  const teamProductionOn = useFeature("team_production");
   const { data, loading, error } = useQuery<{ atelier: GqlAtelier }>(ATELIER, {
     variables: { id },
     skip: !isReady || !enabled,
@@ -181,6 +188,15 @@ export default function AtelierSettingsPage() {
                 description="Send a link to join with a role"
                 chevron
               />
+              {teamProductionOn && (
+                <MenuItem
+                  href={`/ateliers/${atelier.id}/stage-templates`}
+                  icon={ListOrdered}
+                  label="Stage templates"
+                  description="How your orders move from fabric to ready"
+                  chevron
+                />
+              )}
               {canSeeActivity && (
                 <MenuItem
                   href={`/ateliers/${atelier.id}/activity`}

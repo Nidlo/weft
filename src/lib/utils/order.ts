@@ -318,3 +318,28 @@ export function getReviewDeadlineLabel(
   });
   return `Review by ${formatted}`;
 }
+
+/** The production statuses a custom stage can count as, in order. */
+export const STEP_STATUSES: OrderStatusKey[] = [
+  "fabric_ready",
+  "cutting",
+  "sewing",
+  "finishing",
+  "ready",
+];
+
+/**
+ * For an order on its own stages, the stage the designer moves to next:
+ * the first stage while the order is confirmed, else the one after the
+ * current stage. Null at the last stage or outside production.
+ */
+export function nextOrderStep<T extends { id: string }>(
+  steps: T[],
+  currentStepId: string | null | undefined,
+  status: string
+): T | null {
+  if (status === "confirmed" && !currentStepId) return steps[0] ?? null;
+  if (!(STEP_STATUSES as string[]).includes(status)) return null;
+  const index = steps.findIndex((step) => step.id === currentStepId);
+  return index >= 0 ? (steps[index + 1] ?? null) : null;
+}

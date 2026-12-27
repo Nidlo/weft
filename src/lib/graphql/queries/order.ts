@@ -139,12 +139,22 @@ export const GET_ORDER = gql`
         toStatus
         notes
         photos
+        step {
+          name
+        }
         updatedBy {
           id
           fullName
         }
         createdAt
       }
+      steps {
+        id
+        name
+        position
+        mapsTo
+      }
+      currentStepId
       items {
         id
         orderId

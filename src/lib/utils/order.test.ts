@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
+  nextOrderStep,
   formatPesewas,
   formatPesewasShort,
   getDaysUntilDeadline,
@@ -298,5 +299,22 @@ describe("getReviewDeadlineLabel", () => {
     expect(getReviewDeadlineLabel(delivered, 7, NOW)).toBe(
       "Review window closed"
     );
+  });
+});
+
+describe("nextOrderStep", () => {
+  const steps = [{ id: "a" }, { id: "b" }, { id: "c" }];
+
+  it("starts at the first stage of a confirmed order", () => {
+    expect(nextOrderStep(steps, null, "confirmed")).toEqual({ id: "a" });
+  });
+
+  it("moves to the stage after the current one", () => {
+    expect(nextOrderStep(steps, "a", "fabric_ready")).toEqual({ id: "b" });
+  });
+
+  it("has nothing after the last stage or outside production", () => {
+    expect(nextOrderStep(steps, "c", "ready")).toBeNull();
+    expect(nextOrderStep(steps, "a", "paused")).toBeNull();
   });
 });

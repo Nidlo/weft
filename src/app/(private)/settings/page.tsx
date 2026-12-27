@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Bell,
   Info,
+  ListOrdered,
   Scissors,
   Shirt,
   ShieldCheck,
@@ -67,6 +68,13 @@ const BECOME_DESIGNER_TILE: Tile = {
   description: "Take orders, same login",
 };
 
+const STAGE_TEMPLATES_TILE: Tile = {
+  href: "/settings/stage-templates",
+  icon: ListOrdered,
+  label: "Stage templates",
+  description: "How your orders move from fabric to ready",
+};
+
 const SET_UP_CLIENT_TILE: Tile = {
   href: "/onboarding/client",
   icon: Shirt,
@@ -77,6 +85,7 @@ const SET_UP_CLIENT_TILE: Tile = {
 export default function SettingsPage() {
   const { user, isReady } = useAuthGuard({ requireOnboarded: true });
   const switcherOn = useFeature("account_switcher");
+  const teamProductionOn = useFeature("team_production");
 
   if (!isReady || !user) {
     return (
@@ -96,6 +105,7 @@ export default function SettingsPage() {
     ...(switcherOn && user.isDesigner && user.isClient === false
       ? [SET_UP_CLIENT_TILE]
       : []),
+    ...(teamProductionOn && user.isDesigner ? [STAGE_TEMPLATES_TILE] : []),
     ...TILES.filter((t) => !t.designerOnly || user.isDesigner),
   ];
 

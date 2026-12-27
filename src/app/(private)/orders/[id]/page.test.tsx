@@ -1,15 +1,18 @@
 import { Suspense } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { MockedProvider } from "@apollo/client/testing/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const useAuthGuardSpy = vi.fn();
 const useOrderSpy = vi.fn();
+const updateOrderStatusSpy = vi.fn();
 
 vi.mock("@/lib/hooks/use-auth-guard", () => ({
   useAuthGuard: (...args: unknown[]) => useAuthGuardSpy(...args),
 }));
 
-vi.mock("@/lib/hooks/use-orders", () => ({
+vi.mock("@/lib/hooks/use-orders", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/hooks/use-orders")>()),
   useOrder: (...args: unknown[]) => useOrderSpy(...args),
   useConfirmOrder: () => ({ confirmOrder: vi.fn(), loading: false }),
   useAcceptProposedPrice: () => ({
@@ -21,7 +24,7 @@ vi.mock("@/lib/hooks/use-orders", () => ({
   useConfirmDelivery: () => ({ confirmDelivery: vi.fn(), loading: false }),
   usePauseOrder: () => ({ pauseOrder: vi.fn(), loading: false }),
   useUpdateOrderStatus: () => ({
-    updateOrderStatus: vi.fn(),
+    updateOrderStatus: updateOrderStatusSpy,
     loading: false,
   }),
 }));
@@ -303,5 +306,50 @@ describe("OrderDetailPage", () => {
       await screen.findByRole("button", { name: "Who sees what" })
     ).toBeInTheDocument();
     expect(screen.getByText("Budget & price")).toBeInTheDocument();
+  });
+
+  it("moves an order on its own stages to the next named stage", async () => {
+    useAuthGuardSpy.mockReturnValue({
+      user: { id: "u-designer", isOnboarded: true },
+      isReady: true,
+    });
+    updateOrderStatusSpy.mockReset().mockResolvedValue({});
+    useOrderSpy.mockReturnValue({
+      order: {
+        ...ORDER_FIXTURE,
+        status: "finishing",
+        currentStepId: "s4",
+        steps: [
+          { id: "s1", name: "Fabric", position: 1, mapsTo: "fabric_ready" },
+          { id: "s2", name: "Cut", position: 2, mapsTo: "cutting" },
+          { id: "s3", name: "Sew", position: 3, mapsTo: "sewing" },
+          { id: "s4", name: "Bead", position: 4, mapsTo: "finishing" },
+          { id: "s5", name: "Press", position: 5, mapsTo: "finishing" },
+          { id: "s6", name: "Ready", position: 6, mapsTo: "ready" },
+        ],
+      },
+      loading: false,
+      refetch: vi.fn(),
+    });
+    renderWithSuspense(
+      <MockedProvider mocks={[]}>
+        <OrderDetailPage params={makePromise({ id: "order-abcdef12" })} />
+      </MockedProvider>
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: /advance to press/i })
+    );
+    fireEvent.click(screen.getByRole("button", { name: /move to press/i }));
+
+    await waitFor(() =>
+      expect(updateOrderStatusSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderId: "order-abcdef12",
+          status: "finishing",
+          stepId: "s5",
+        })
+      )
+    );
   });
 });

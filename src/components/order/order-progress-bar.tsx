@@ -6,27 +6,58 @@ import { PRODUCTION_STAGES, getStatusConfig } from "@/lib/utils/order";
 
 interface OrderProgressBarProps {
   currentStatus: string;
+  /** The order's own stages; without them the bar shows Nidlo's stages. */
+  steps?: { id: string; name: string }[];
+  currentStepId?: string | null;
 }
 
-export function OrderProgressBar({ currentStatus }: OrderProgressBarProps) {
-  const currentIndex = PRODUCTION_STAGES.indexOf(
+interface Dot {
+  key: string;
+  label: string;
+}
+
+export function OrderProgressBar({
+  currentStatus,
+  steps = [],
+  currentStepId,
+}: OrderProgressBarProps) {
+  const statusIndex = PRODUCTION_STAGES.indexOf(
     currentStatus as (typeof PRODUCTION_STAGES)[number]
   );
 
   // Only show for production-phase orders
-  if (currentIndex < 0) return null;
+  if (statusIndex < 0) return null;
+
+  const custom = steps.length > 0;
+  const dots: Dot[] = custom
+    ? [
+        { key: "confirmed", label: getStatusConfig("confirmed").label },
+        ...steps.map((step) => ({ key: step.id, label: step.name })),
+        { key: "delivered", label: getStatusConfig("delivered").label },
+      ]
+    : PRODUCTION_STAGES.map((stage) => ({
+        key: stage,
+        label: getStatusConfig(stage).label,
+      }));
+  const currentIndex = !custom
+    ? statusIndex
+    : currentStatus === "delivered"
+      ? dots.length - 1
+      : Math.max(
+          0,
+          dots.findIndex((dot) => dot.key === currentStepId)
+        );
 
   return (
     <div className="w-full overflow-x-auto">
       <div className="flex min-w-[500px] items-center justify-between px-2 py-4">
-        {PRODUCTION_STAGES.map((stage, index) => {
-          const config = getStatusConfig(stage);
+        {dots.map((dot, index) => {
           const isCompleted = index < currentIndex;
           const isCurrent = index === currentIndex;
 
           return (
             <div
-              key={stage}
+              key={dot.key}
               className="flex flex-1 items-center last:flex-none"
             >
               {/* Dot */}
@@ -65,12 +96,12 @@ export function OrderProgressBar({ currentStatus }: OrderProgressBarProps) {
                       : "text-muted-foreground"
                   )}
                 >
-                  {config.label}
+                  {dot.label}
                 </span>
               </div>
 
               {/* Connector line */}
-              {index < PRODUCTION_STAGES.length - 1 && (
+              {index < dots.length - 1 && (
                 <div
                   className={cn(
                     "mx-1 h-0.5 flex-1",
