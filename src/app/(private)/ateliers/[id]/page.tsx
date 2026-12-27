@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@apollo/client/react";
-import { ShieldCheck, UserPlus, Users } from "lucide-react";
+import { History, ShieldCheck, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
@@ -50,6 +50,7 @@ export default function AtelierSettingsPage() {
   const router = useRouter();
   const { user, isReady } = useAuthGuard({ requireOnboarded: true });
   const enabled = useFeature("ateliers");
+  const rolesOn = useFeature("atelier_roles");
   const { data, loading, error } = useQuery<{ atelier: GqlAtelier }>(ATELIER, {
     variables: { id },
     skip: !isReady || !enabled,
@@ -65,6 +66,12 @@ export default function AtelierSettingsPage() {
   }, [isReady, user, enabled, router]);
 
   const atelier = data?.atelier;
+  const canSeeActivity =
+    rolesOn &&
+    !!atelier &&
+    (atelier.isOwner ||
+      (atelier.viewerPermissions ?? []).includes("manage_members") ||
+      (atelier.viewerPermissions ?? []).includes("manage_roles"));
 
   const save = async (input: AtelierInput) => {
     try {
@@ -174,6 +181,15 @@ export default function AtelierSettingsPage() {
                 description="Send a link to join with a role"
                 chevron
               />
+              {canSeeActivity && (
+                <MenuItem
+                  href={`/ateliers/${atelier.id}/activity`}
+                  icon={History}
+                  label="Activity"
+                  description="Who changed roles and access"
+                  chevron
+                />
+              )}
             </GlassCard>
 
             {atelier.isOwner ? (

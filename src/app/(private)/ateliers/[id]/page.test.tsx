@@ -178,4 +178,38 @@ describe("AtelierSettingsPage", () => {
       screen.queryByRole("heading", { name: /payout account/i })
     ).not.toBeInTheDocument();
   });
+
+  it("offers Activity to the owner once atelier roles are on", () => {
+    useAuthStore.setState({
+      user: { ...user, features: ["ateliers", "atelier_roles"] },
+    });
+    queryResult.current = { data: { atelier }, loading: false };
+    render(<AtelierSettingsPage />);
+
+    expect(screen.getByRole("link", { name: /activity/i })).toHaveAttribute(
+      "href",
+      "/ateliers/a1/activity"
+    );
+  });
+
+  it("hides Activity from a member who manages neither members nor roles", () => {
+    useAuthStore.setState({
+      user: { ...user, features: ["ateliers", "atelier_roles"] },
+    });
+    queryResult.current = {
+      data: {
+        atelier: {
+          ...atelier,
+          isOwner: false,
+          viewerPermissions: ["view_orders"],
+        },
+      },
+      loading: false,
+    };
+    render(<AtelierSettingsPage />);
+
+    expect(
+      screen.queryByRole("link", { name: /activity/i })
+    ).not.toBeInTheDocument();
+  });
 });

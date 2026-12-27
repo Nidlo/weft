@@ -1915,6 +1915,31 @@ export interface GqlAtelierRole {
   isDefault: boolean;
 }
 
+/** One change to roles, permissions or membership in an atelier. */
+export interface GqlAtelierActivity {
+  id: string;
+  action:
+    | "member_role_changed"
+    | "role_created"
+    | "role_updated"
+    | "role_deleted"
+    | "order_permission_changed"
+    | "ownership_transferred"
+    | "member_invited"
+    | "member_joined"
+    | "member_removed"
+    | "member_left";
+  actorName: string | null;
+  memberName: string | null;
+  oldRole: string | null;
+  newRole: string | null;
+  roleName: string | null;
+  permission: string | null;
+  allowed: boolean | null;
+  orderId: string | null;
+  createdAt: string;
+}
+
 /** A person in an atelier, as the other members see them. */
 export interface GqlAtelierMember {
   userId: string;

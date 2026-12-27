@@ -34,6 +34,24 @@ export const ATELIER_ROLES = gql`
   }
 `;
 
+export const ATELIER_ACTIVITY = gql`
+  query AtelierActivity($atelierId: ID!) {
+    atelierActivity(atelierId: $atelierId) {
+      id
+      action
+      actorName
+      memberName
+      oldRole
+      newRole
+      roleName
+      permission
+      allowed
+      orderId
+      createdAt
+    }
+  }
+`;
+
 export const ATELIER_INVITATION_FIELDS = gql`
   fragment AtelierInvitationFields on AtelierInvitation {
     id
