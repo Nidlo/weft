@@ -52,7 +52,7 @@ function formatWhen(iso: string): string {
   });
 }
 
-/** Who has this atelier order, their instructions, and who had it before. */
+/** Who is on this atelier order with their tasks, and who was before. */
 export function OrderTeamCard({
   orderId,
   assignments,
@@ -61,69 +61,84 @@ export function OrderTeamCard({
   onChanged,
 }: OrderTeamCardProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [releaseOrder, { loading: releasing }] = useMutation(
-    RELEASE_ORDER_ASSIGNMENT
-  );
-  const current = assignments.find((a) => a.releasedAt === null) ?? null;
-  const history = assignments.filter((a) => a.releasedAt !== null).reverse();
+  const [releasingId, setReleasingId] = useState<string | null>(null);
+  const [releaseAssignment] = useMutation(RELEASE_ORDER_ASSIGNMENT);
+  const onIt = assignments.filter((a) => a.releasedAt === null);
+  const released = assignments.filter((a) => a.releasedAt !== null).reverse();
+  const manage = canAssign && !!atelierId;
 
-  async function release() {
+  async function release(assignment: GqlOrderAssignment) {
+    setReleasingId(assignment.id);
     try {
-      await releaseOrder({ variables: { orderId } });
-      toast.success("Order released");
+      await releaseAssignment({ variables: { id: assignment.id } });
+      toast.success(`${assignment.assigneeName} released`);
       onChanged();
     } catch (err) {
       toast.error(extractErrorMessage(err));
+    } finally {
+      setReleasingId(null);
     }
   }
 
   return (
     <GlassCard variant="solid" className="space-y-4 p-5 sm:p-6">
-      {current ? (
+      {onIt.length > 0 ? (
         <div>
-          <p className="text-p1 font-semibold">{current.assigneeName}</p>
-          <p className="text-p1 mt-1 whitespace-pre-line">
-            {current.instructions}
+          <p className="text-muted-foreground text-p2 font-semibold tracking-[0.16em] uppercase">
+            On it
           </p>
-          <p className="text-muted-foreground text-p2 mt-1">
-            {current.assignedByName
-              ? `Assigned by ${current.assignedByName}, ${formatWhen(current.createdAt)}`
-              : `Assigned ${formatWhen(current.createdAt)}`}
-          </p>
+          <ul className="mt-2 space-y-4">
+            {onIt.map((a) => (
+              <li
+                key={a.id}
+                className="flex flex-wrap items-start justify-between gap-3"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-p1 font-semibold">{a.assigneeName}</p>
+                  <p className="text-p1 mt-1 whitespace-pre-line">
+                    {a.instructions}
+                  </p>
+                  <p className="text-muted-foreground text-p2 mt-1">
+                    {a.assignedByName
+                      ? `Assigned by ${a.assignedByName}, ${formatWhen(a.createdAt)}`
+                      : `Assigned ${formatWhen(a.createdAt)}`}
+                  </p>
+                </div>
+                {manage && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label={`Release ${a.assigneeName}`}
+                    onClick={() => release(a)}
+                    loading={releasingId === a.id}
+                    loadingLabel="Releasing..."
+                  >
+                    Release
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
       ) : (
         <p className="text-muted-foreground text-p1">
-          Nobody has this order yet.
+          Nobody is on this order yet.
         </p>
       )}
 
-      {canAssign && atelierId && (
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => setDialogOpen(true)}>
-            {current ? "Reassign" : "Assign"}
-          </Button>
-          {current && (
-            <Button
-              variant="outline"
-              onClick={release}
-              loading={releasing}
-              loadingLabel="Releasing..."
-            >
-              Release
-            </Button>
-          )}
-        </div>
+      {manage && (
+        <Button onClick={() => setDialogOpen(true)}>Assign someone</Button>
       )}
 
-      {history.length > 0 && (
+      {released.length > 0 && (
         <div>
           <p className="text-muted-foreground text-p2 font-semibold tracking-[0.16em] uppercase">
-            Before
+            Released
           </p>
           <ul className="text-p2 mt-2 space-y-1">
-            {history.map((a) => (
+            {released.map((a) => (
               <li key={a.id}>
-                {a.assigneeName}, released{" "}
+                {a.assigneeName}: {a.instructions}, released{" "}
                 {a.releasedAt ? formatWhen(a.releasedAt) : ""}
               </li>
             ))}
@@ -137,7 +152,7 @@ export function OrderTeamCard({
           onOpenChange={setDialogOpen}
           orderId={orderId}
           atelierId={atelierId}
-          currentUserId={current?.assigneeId ?? null}
+          onItUserIds={onIt.map((a) => a.assigneeId)}
           onAssigned={() => {
             setDialogOpen(false);
             onChanged();
@@ -153,7 +168,8 @@ interface AssignDialogProps {
   onOpenChange: (open: boolean) => void;
   orderId: string;
   atelierId: string;
-  currentUserId: string | null;
+  /** Members already on the order; they can't be picked again. */
+  onItUserIds: string[];
   onAssigned: () => void;
 }
 
@@ -170,7 +186,7 @@ function AssignDialog({ open, onOpenChange, ...rest }: AssignDialogProps) {
 function AssignForm({
   orderId,
   atelierId,
-  currentUserId,
+  onItUserIds,
   onAssigned,
   onCancel,
 }: Omit<AssignDialogProps, "open" | "onOpenChange"> & {
@@ -186,7 +202,7 @@ function AssignForm({
   );
   const [assignOrder, { loading }] = useMutation(ASSIGN_ORDER);
   const members = (data?.atelierMembers ?? []).filter(
-    (m) => m.userId !== currentUserId
+    (m) => !onItUserIds.includes(m.userId)
   );
 
   async function submit(event: React.FormEvent) {
@@ -208,9 +224,7 @@ function AssignForm({
   return (
     <form onSubmit={submit} className="space-y-4">
       <DialogHeader>
-        <DialogTitle>
-          {currentUserId ? "Reassign order" : "Assign order"}
-        </DialogTitle>
+        <DialogTitle>Assign someone</DialogTitle>
         <DialogDescription>
           They get a notification and find it under My work.
         </DialogDescription>
@@ -261,7 +275,7 @@ function AssignForm({
           loadingLabel="Assigning..."
           disabled={!userId || instructions.trim() === ""}
         >
-          {currentUserId ? "Reassign" : "Assign"}
+          Assign
         </Button>
       </DialogFooter>
     </form>

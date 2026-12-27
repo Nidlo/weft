@@ -349,7 +349,7 @@ export const ASSIGN_ORDER = gql`
 `;
 
 export const RELEASE_ORDER_ASSIGNMENT = gql`
-  mutation ReleaseOrderAssignment($orderId: ID!) {
-    releaseOrderAssignment(orderId: $orderId)
+  mutation ReleaseOrderAssignment($id: ID!) {
+    releaseOrderAssignment(id: $id)
   }
 `;

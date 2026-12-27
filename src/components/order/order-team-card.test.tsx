@@ -5,7 +5,10 @@ import { MockedProvider } from "@apollo/client/testing/react";
 import { GraphQLError } from "graphql";
 
 import { ATELIER_MEMBERS } from "@/lib/graphql/queries/atelier";
-import { ASSIGN_ORDER } from "@/lib/graphql/mutations/order";
+import {
+  ASSIGN_ORDER,
+  RELEASE_ORDER_ASSIGNMENT,
+} from "@/lib/graphql/mutations/order";
 import type { GqlOrderAssignment } from "@/types/graphql";
 import { OrderTeamCard } from "./order-team-card";
 
@@ -18,21 +21,28 @@ beforeAll(() => {
   HTMLElement.prototype.releasePointerCapture = vi.fn();
 });
 
-const CURRENT: GqlOrderAssignment = {
-  id: "as-2",
-  assigneeId: "u-kofi",
-  assigneeName: "Kofi",
+const AMA: GqlOrderAssignment = {
+  id: "as-ama",
+  assigneeId: "u-ama",
+  assigneeName: "Ama",
   assignedByName: "Efua",
-  instructions: "Finish the hem",
+  instructions: "Sewing",
   createdAt: "2026-12-20T10:00:00Z",
   releasedAt: null,
 };
-const EARLIER: GqlOrderAssignment = {
-  ...CURRENT,
-  id: "as-1",
-  assigneeId: "u-ama",
-  assigneeName: "Ama",
-  instructions: "Cut and sew the skirt",
+const KOFI: GqlOrderAssignment = {
+  ...AMA,
+  id: "as-kofi",
+  assigneeId: "u-kofi",
+  assigneeName: "Kofi",
+  instructions: "Beading",
+};
+const YAW: GqlOrderAssignment = {
+  ...AMA,
+  id: "as-yaw",
+  assigneeId: "u-yaw",
+  assigneeName: "Yaw",
+  instructions: "Cutting",
   releasedAt: "2026-12-19T10:00:00Z",
 };
 
@@ -65,7 +75,7 @@ function renderCard(
     <MockedProvider mocks={mocks as never}>
       <OrderTeamCard
         orderId="o1"
-        assignments={[EARLIER, CURRENT]}
+        assignments={[YAW, AMA, KOFI]}
         atelierId="a1"
         canAssign
         onChanged={vi.fn()}
@@ -76,28 +86,47 @@ function renderCard(
 }
 
 describe("OrderTeamCard", () => {
-  it("shows who has the order, their instructions and who had it before", () => {
+  it("lists everyone on the order with their task, and who was before", () => {
     renderCard();
+    expect(screen.getByText("Ama")).toBeInTheDocument();
+    expect(screen.getByText("Sewing")).toBeInTheDocument();
     expect(screen.getByText("Kofi")).toBeInTheDocument();
-    expect(screen.getByText("Finish the hem")).toBeInTheDocument();
-    expect(screen.getByText(/Assigned by Efua/)).toBeInTheDocument();
-    expect(screen.getByText(/Ama, released/)).toBeInTheDocument();
+    expect(screen.getByText("Beading")).toBeInTheDocument();
+    expect(screen.getAllByText(/Assigned by Efua/)).toHaveLength(2);
+    expect(screen.getByText(/Yaw: Cutting, released/)).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Reassign" })
+      screen.getByRole("button", { name: "Assign someone" })
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Release" })).toBeInTheDocument();
+  });
+
+  it("releases one person and leaves the others", async () => {
+    const user = userEvent.setup();
+    const onChanged = vi.fn();
+    const released = {
+      request: {
+        query: RELEASE_ORDER_ASSIGNMENT,
+        variables: { id: "as-kofi" },
+      },
+      result: { data: { releaseOrderAssignment: true } },
+    };
+    renderCard({ onChanged }, [released]);
+
+    await user.click(screen.getByRole("button", { name: "Release Kofi" }));
+
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
   });
 
   it("hides the controls from a member who cannot assign work", () => {
     renderCard({ canAssign: false });
     expect(screen.queryByRole("button", { name: /assign/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Release" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /release/i })).toBeNull();
   });
 
-  it("says nobody has it when no one does", () => {
+  it("says nobody is on it when no one is", () => {
     renderCard({ assignments: [] });
-    expect(screen.getByText("Nobody has this order yet.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Assign" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Nobody is on this order yet.")
+    ).toBeInTheDocument();
   });
 
   it("explains the designer-profile refusal", async () => {
@@ -118,13 +147,11 @@ describe("OrderTeamCard", () => {
     };
     renderCard({ assignments: [] }, [MEMBERS, refused]);
 
-    await user.click(screen.getByRole("button", { name: "Assign" }));
+    await user.click(screen.getByRole("button", { name: "Assign someone" }));
     await user.click(screen.getByRole("combobox", { name: "Member" }));
     await user.click(await screen.findByRole("option", { name: "Esi" }));
     await user.type(screen.getByLabelText(/Instructions/), "Bead it");
-    await user.click(
-      screen.getAllByRole("button", { name: "Assign" }).at(-1) as HTMLElement
-    );
+    await user.click(screen.getByRole("button", { name: "Assign" }));
 
     await waitFor(() =>
       expect(
