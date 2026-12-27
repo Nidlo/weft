@@ -20,6 +20,9 @@ import {
 import { toast } from "sonner";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
+import { useAtelierOrderCreation } from "@/lib/hooks/use-atelier-order-creation";
+import { useAuthStore } from "@/lib/stores/auth";
+import { activeAtelierId } from "@/lib/context";
 import { useBlueprintOptions } from "@/lib/hooks/use-blueprint-options";
 import {
   useCreateInternalOrder,
@@ -79,11 +82,14 @@ const CLIENT_MODES: { value: ClientMode; label: string; icon: typeof User }[] =
 
 export default function NewOrderPage() {
   const router = useRouter();
+  const storedUser = useAuthStore((s) => s.user);
+  const inAtelier = activeAtelierId(storedUser) !== null;
   const { user, isReady } = useAuthGuard({
     requireOnboarded: true,
-    requireDesigner: true,
+    requireDesigner: !inAtelier,
     designerRedirectTo: "/dashboard",
   });
+  const atelierOrders = useAtelierOrderCreation(user);
   const { options, loading: optionsLoading } = useBlueprintOptions();
   const { createInternalOrder, loading: submitting } = useCreateInternalOrder();
   const {
@@ -153,7 +159,13 @@ export default function NewOrderPage() {
     };
   }, []);
 
-  if (!isReady || !user) {
+  const atelierRefused =
+    inAtelier && isReady && !atelierOrders.loading && !atelierOrders.canCreate;
+  useEffect(() => {
+    if (atelierRefused) router.replace("/orders");
+  }, [atelierRefused, router]);
+
+  if (!isReady || !user || atelierOrders.loading || atelierRefused) {
     return (
       <AppShell>
         <div className="mx-auto max-w-2xl space-y-6">
@@ -532,7 +544,9 @@ export default function NewOrderPage() {
                 aria-labelledby="client-mode-label"
                 className="-mt-3 flex flex-wrap gap-2"
               >
-                {CLIENT_MODES.map((mode) => {
+                {CLIENT_MODES.filter(
+                  (mode) => !inAtelier || mode.value !== "search"
+                ).map((mode) => {
                   const Icon = mode.icon;
                   const isActive = clientMode === mode.value;
                   return (
@@ -775,16 +789,23 @@ export default function NewOrderPage() {
                         (samples / prototypes / drafts). Same selector,
                     different list - the backend's MeasurementAccessGuard
                     validates the chosen ID against the order context. */}
-              <MeasurementSelector
-                clientId={linkedClientId ?? null}
-                pendingClientPhone={
-                  !linkedClientId && clientMode === "external"
-                    ? clientPhone.trim() || null
-                    : null
-                }
-                value={measurementId}
-                onChange={setMeasurementId}
-              />
+              {inAtelier ? (
+                <p className="text-p1 text-muted-foreground">
+                  This order goes to {atelierOrders.atelier?.name}. Add
+                  measurements from the order once it&apos;s created.
+                </p>
+              ) : (
+                <MeasurementSelector
+                  clientId={linkedClientId ?? null}
+                  pendingClientPhone={
+                    !linkedClientId && clientMode === "external"
+                      ? clientPhone.trim() || null
+                      : null
+                  }
+                  value={measurementId}
+                  onChange={setMeasurementId}
+                />
+              )}
             </GlassCard>
           </FormSection>
 

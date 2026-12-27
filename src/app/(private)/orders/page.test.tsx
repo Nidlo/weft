@@ -24,6 +24,17 @@ vi.mock("@/components/order/order-card", () => ({
   ),
 }));
 
+const atelierOrderCreationSpy = vi.fn();
+vi.mock("@/lib/hooks/use-atelier-order-creation", () => ({
+  useAtelierOrderCreation: () => atelierOrderCreationSpy(),
+}));
+const NO_ATELIER = {
+  atelierId: null,
+  atelier: null,
+  canCreate: false,
+  loading: false,
+};
+
 import OrdersPage from "./page";
 
 const CLIENT_USER = {
@@ -41,6 +52,7 @@ const DESIGNER_USER = {
 };
 
 beforeEach(() => {
+  atelierOrderCreationSpy.mockReturnValue(NO_ATELIER);
   useAuthGuardSpy.mockReset();
   useOrdersSpy.mockReset();
   useOrdersSpy.mockReturnValue({
@@ -117,5 +129,28 @@ describe("OrdersPage", () => {
     });
     render(<OrdersPage />);
     expect(screen.getByText(/couldn.t load your orders/i)).toBeInTheDocument();
+  });
+
+  it("offers New order in an atelier to a member who can create orders", () => {
+    useAuthGuardSpy.mockReturnValue({ user: CLIENT_USER, isReady: true });
+    atelierOrderCreationSpy.mockReturnValue({
+      ...NO_ATELIER,
+      atelierId: "a1",
+      canCreate: true,
+    });
+    render(<OrdersPage />);
+    expect(screen.getByRole("link", { name: /new order/i })).toHaveAttribute(
+      "href",
+      "/orders/new"
+    );
+  });
+
+  it("hides New order in an atelier from a role without create_orders", () => {
+    useAuthGuardSpy.mockReturnValue({ user: DESIGNER_USER, isReady: true });
+    atelierOrderCreationSpy.mockReturnValue({ ...NO_ATELIER, atelierId: "a1" });
+    render(<OrdersPage />);
+    expect(
+      screen.queryByRole("link", { name: /new order/i })
+    ).not.toBeInTheDocument();
   });
 });
