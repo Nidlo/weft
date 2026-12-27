@@ -7,6 +7,15 @@ const useAuthGuardSpy = vi.fn();
 const useOrderSpy = vi.fn();
 const updateOrderStatusSpy = vi.fn();
 
+vi.mock("@/lib/hooks/use-atelier-permission", () => ({
+  useAtelierPermission: () => ({
+    atelierId: null,
+    atelier: null,
+    allowed: false,
+    loading: false,
+  }),
+}));
+
 vi.mock("@/lib/hooks/use-auth-guard", () => ({
   useAuthGuard: (...args: unknown[]) => useAuthGuardSpy(...args),
 }));

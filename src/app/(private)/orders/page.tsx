@@ -6,13 +6,14 @@ import { ClipboardList, Plus, Search } from "lucide-react";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
 import { useOrders } from "@/lib/hooks/use-orders";
-import { useAtelierOrderCreation } from "@/lib/hooks/use-atelier-order-creation";
+import { useAtelierPermission } from "@/lib/hooks/use-atelier-permission";
 import { AppShell } from "@/components/layout/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { OrderCard } from "@/components/order/order-card";
+import { MyWorkSection } from "@/components/order/my-work-section";
 import { ACTIVE_STATUSES } from "@/lib/utils/order";
 
 type TabValue = "all" | "active" | "completed" | "cancelled";
@@ -33,7 +34,7 @@ const TAB_LABELS: Record<TabValue, string> = {
 
 export default function OrdersPage() {
   const { user, isReady } = useAuthGuard({ requireOnboarded: true });
-  const atelierOrders = useAtelierOrderCreation(user);
+  const atelierOrders = useAtelierPermission(user, "create_orders");
   const [tab, setTab] = useState<TabValue>("all");
   const [page, setPage] = useState(1);
   // Tab switches re-render the whole order list; mark that update non-urgent
@@ -94,7 +95,7 @@ export default function OrdersPage() {
             </p>
           </div>
           {(atelierOrders.atelierId
-            ? atelierOrders.canCreate
+            ? atelierOrders.allowed
             : user.isDesigner) && (
             <Button size="lg" asChild className="sm:shrink-0">
               <Link href="/orders/new">
@@ -104,6 +105,8 @@ export default function OrdersPage() {
             </Button>
           )}
         </header>
+
+        <MyWorkSection atelierId={atelierOrders.atelierId} />
 
         <Tabs
           value={tab}

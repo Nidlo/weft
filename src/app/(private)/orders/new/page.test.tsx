@@ -97,14 +97,14 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
-const atelierOrderCreationSpy = vi.fn();
-vi.mock("@/lib/hooks/use-atelier-order-creation", () => ({
-  useAtelierOrderCreation: () => atelierOrderCreationSpy(),
+const atelierPermissionSpy = vi.fn();
+vi.mock("@/lib/hooks/use-atelier-permission", () => ({
+  useAtelierPermission: () => atelierPermissionSpy(),
 }));
 const NO_ATELIER = {
   atelierId: null,
   atelier: null,
-  canCreate: false,
+  allowed: false,
   loading: false,
 };
 
@@ -112,7 +112,7 @@ import { useAuthStore, type User } from "@/lib/stores/auth";
 import NewOrderPage from "./page";
 
 beforeEach(() => {
-  atelierOrderCreationSpy.mockReturnValue(NO_ATELIER);
+  atelierPermissionSpy.mockReturnValue(NO_ATELIER);
   replaceSpy.mockReset();
   useAuthStore.setState({ user: null });
   useAuthGuardSpy.mockReset();
@@ -224,10 +224,10 @@ describe("NewOrderPage", () => {
     });
 
     it("takes only the client's contact and names the atelier", () => {
-      atelierOrderCreationSpy.mockReturnValue({
+      atelierPermissionSpy.mockReturnValue({
         atelierId: "a1",
         atelier: { id: "a1", name: "Kente House" },
-        canCreate: true,
+        allowed: true,
         loading: false,
       });
       render(<NewOrderPage />);
@@ -245,10 +245,10 @@ describe("NewOrderPage", () => {
     });
 
     it("sends a member without create_orders back to the orders list", () => {
-      atelierOrderCreationSpy.mockReturnValue({
+      atelierPermissionSpy.mockReturnValue({
         atelierId: "a1",
         atelier: { id: "a1", name: "Kente House" },
-        canCreate: false,
+        allowed: false,
         loading: false,
       });
       render(<NewOrderPage />);

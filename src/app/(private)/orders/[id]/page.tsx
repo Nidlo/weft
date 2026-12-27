@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
+import { useAtelierPermission } from "@/lib/hooks/use-atelier-permission";
+import { useFeature } from "@/lib/features";
 import { useRealtime } from "@/providers/realtime-context";
 import { useEchoReconnect } from "@/lib/hooks/use-echo-reconnect";
 import {
@@ -48,6 +50,7 @@ import {
 } from "@/components/ui/select";
 import { Field } from "@/components/ui/field";
 import { OrderProgressBar } from "@/components/order/order-progress-bar";
+import { OrderTeamCard } from "@/components/order/order-team-card";
 import { OrderTimeline } from "@/components/order/order-timeline";
 import { TransitionPhotoPicker } from "@/components/order/transition-photo-picker";
 import { ResponseCountdown } from "@/components/order/response-countdown";
@@ -93,6 +96,8 @@ export default function OrderDetailPage({
   const { user, isReady } = useAuthGuard({ requireOnboarded: true });
   const router = useRouter();
   const { order, loading, refetch } = useOrder(id);
+  const teamProductionOn = useFeature("team_production");
+  const assignWork = useAtelierPermission(user, "assign_work");
   const { echo } = useRealtime();
   // Refetch the order when the WebSocket reconnects so any status / payment
   // events that fired while the socket was down don't leave the UI stale.
@@ -348,6 +353,18 @@ export default function OrderDetailPage({
               currentStepId={order.currentStepId}
             />
           </div>
+        )}
+
+        {teamProductionOn && order.assignments && (
+          <SectionBlock eyebrow="Team" title="Who's on it">
+            <OrderTeamCard
+              orderId={order.id}
+              assignments={order.assignments}
+              atelierId={assignWork.atelierId}
+              canAssign={assignWork.allowed}
+              onChanged={() => refetch()}
+            />
+          </SectionBlock>
         )}
 
         {canSeePrice && (

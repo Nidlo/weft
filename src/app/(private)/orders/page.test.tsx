@@ -24,14 +24,19 @@ vi.mock("@/components/order/order-card", () => ({
   ),
 }));
 
-const atelierOrderCreationSpy = vi.fn();
-vi.mock("@/lib/hooks/use-atelier-order-creation", () => ({
-  useAtelierOrderCreation: () => atelierOrderCreationSpy(),
+vi.mock("@/components/order/my-work-section", () => ({
+  MyWorkSection: ({ atelierId }: { atelierId: string | null }) =>
+    atelierId ? <div data-testid="my-work">{atelierId}</div> : null,
+}));
+
+const atelierPermissionSpy = vi.fn();
+vi.mock("@/lib/hooks/use-atelier-permission", () => ({
+  useAtelierPermission: () => atelierPermissionSpy(),
 }));
 const NO_ATELIER = {
   atelierId: null,
   atelier: null,
-  canCreate: false,
+  allowed: false,
   loading: false,
 };
 
@@ -52,7 +57,7 @@ const DESIGNER_USER = {
 };
 
 beforeEach(() => {
-  atelierOrderCreationSpy.mockReturnValue(NO_ATELIER);
+  atelierPermissionSpy.mockReturnValue(NO_ATELIER);
   useAuthGuardSpy.mockReset();
   useOrdersSpy.mockReset();
   useOrdersSpy.mockReturnValue({
@@ -133,10 +138,10 @@ describe("OrdersPage", () => {
 
   it("offers New order in an atelier to a member who can create orders", () => {
     useAuthGuardSpy.mockReturnValue({ user: CLIENT_USER, isReady: true });
-    atelierOrderCreationSpy.mockReturnValue({
+    atelierPermissionSpy.mockReturnValue({
       ...NO_ATELIER,
       atelierId: "a1",
-      canCreate: true,
+      allowed: true,
     });
     render(<OrdersPage />);
     expect(screen.getByRole("link", { name: /new order/i })).toHaveAttribute(
@@ -147,10 +152,17 @@ describe("OrdersPage", () => {
 
   it("hides New order in an atelier from a role without create_orders", () => {
     useAuthGuardSpy.mockReturnValue({ user: DESIGNER_USER, isReady: true });
-    atelierOrderCreationSpy.mockReturnValue({ ...NO_ATELIER, atelierId: "a1" });
+    atelierPermissionSpy.mockReturnValue({ ...NO_ATELIER, atelierId: "a1" });
     render(<OrdersPage />);
     expect(
       screen.queryByRole("link", { name: /new order/i })
     ).not.toBeInTheDocument();
+  });
+
+  it("shows My work for the atelier the viewer acts in", () => {
+    useAuthGuardSpy.mockReturnValue({ user: DESIGNER_USER, isReady: true });
+    atelierPermissionSpy.mockReturnValue({ ...NO_ATELIER, atelierId: "a1" });
+    render(<OrdersPage />);
+    expect(screen.getByTestId("my-work")).toHaveTextContent("a1");
   });
 });

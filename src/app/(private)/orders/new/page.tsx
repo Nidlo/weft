@@ -20,7 +20,7 @@ import {
 import { toast } from "sonner";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
-import { useAtelierOrderCreation } from "@/lib/hooks/use-atelier-order-creation";
+import { useAtelierPermission } from "@/lib/hooks/use-atelier-permission";
 import { useAuthStore } from "@/lib/stores/auth";
 import { activeAtelierId } from "@/lib/context";
 import { useBlueprintOptions } from "@/lib/hooks/use-blueprint-options";
@@ -89,7 +89,7 @@ export default function NewOrderPage() {
     requireDesigner: !inAtelier,
     designerRedirectTo: "/dashboard",
   });
-  const atelierOrders = useAtelierOrderCreation(user);
+  const atelierOrders = useAtelierPermission(user, "create_orders");
   const { options, loading: optionsLoading } = useBlueprintOptions();
   const { createInternalOrder, loading: submitting } = useCreateInternalOrder();
   const {
@@ -160,7 +160,7 @@ export default function NewOrderPage() {
   }, []);
 
   const atelierRefused =
-    inAtelier && isReady && !atelierOrders.loading && !atelierOrders.canCreate;
+    inAtelier && isReady && !atelierOrders.loading && !atelierOrders.allowed;
   useEffect(() => {
     if (atelierRefused) router.replace("/orders");
   }, [atelierRefused, router]);

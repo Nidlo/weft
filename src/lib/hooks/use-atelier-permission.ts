@@ -9,12 +9,13 @@ import type { User } from "@/lib/stores/auth";
 import type { GqlAtelier } from "@/types/graphql";
 
 /**
- * Whether the viewer may create orders in the atelier they act in: the
- * owner, or a member whose role has create_orders. `atelierId` is null
- * outside an atelier, where the designer rules apply instead.
+ * Whether the viewer holds a team-production permission in the atelier
+ * they act in: the owner holds every one. `atelierId` is null outside an
+ * atelier, where the designer rules apply instead.
  */
-export function useAtelierOrderCreation(
-  user: Pick<User, "activeContext"> | null | undefined
+export function useAtelierPermission(
+  user: Pick<User, "activeContext"> | null | undefined,
+  permission: "create_orders" | "assign_work"
 ) {
   const atelierId = activeAtelierId(user);
   const teamProductionOn = useFeature("team_production");
@@ -23,16 +24,15 @@ export function useAtelierOrderCreation(
     skip: !atelierId || !teamProductionOn,
   });
   const atelier = data?.atelier ?? null;
-  const canCreate =
+  const allowed =
     teamProductionOn &&
     !!atelier &&
-    (atelier.isOwner ||
-      (atelier.viewerPermissions ?? []).includes("create_orders"));
+    (atelier.isOwner || (atelier.viewerPermissions ?? []).includes(permission));
 
   return {
     atelierId,
     atelier,
-    canCreate,
+    allowed,
     loading: !!atelierId && teamProductionOn && loading,
   };
 }

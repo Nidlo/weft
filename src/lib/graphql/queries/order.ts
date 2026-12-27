@@ -298,6 +298,15 @@ export const GET_ORDER = gql`
         }
       }
       viewerCan
+      assignments {
+        id
+        assigneeId
+        assigneeName
+        assignedByName
+        instructions
+        createdAt
+        releasedAt
+      }
       memberAccess {
         userId
         name
@@ -393,6 +402,26 @@ export const PAYMENT_LINK_BY_TOKEN = gql`
       usedAt
       createdAt
       paymentId
+    }
+  }
+`;
+
+export const MY_WORK = gql`
+  query MyWork {
+    myWork {
+      id
+      assigneeId
+      assigneeName
+      assignedByName
+      instructions
+      createdAt
+      releasedAt
+      order {
+        id
+        status
+        blueprint
+        deadline
+      }
     }
   }
 `;

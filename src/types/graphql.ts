@@ -831,6 +831,21 @@ export interface VerifyPaymentLinkPaymentData {
   verifyPaymentLinkPayment: GqlPaymentLink | null;
 }
 
+/** A member given an atelier order; the row with no releasedAt is the current one. */
+export interface GqlOrderAssignment {
+  id: string;
+  assigneeId: string;
+  assigneeName: string;
+  assignedByName: string | null;
+  instructions: string;
+  createdAt: string;
+  releasedAt: string | null;
+}
+
+export interface GqlMyWorkItem extends GqlOrderAssignment {
+  order: Pick<GqlOrder, "id" | "status" | "blueprint" | "deadline">;
+}
+
 export interface GqlOrderDetail extends GqlOrder {
   client: GqlUser | null;
   designer: GqlUserWithProfile;
@@ -839,6 +854,8 @@ export interface GqlOrderDetail extends GqlOrder {
   /** The order's own stages; empty for orders on Nidlo's stages. */
   steps?: GqlOrderStep[];
   currentStepId?: string | null;
+  /** Who has worked on this atelier order, oldest first; null outside the atelier. */
+  assignments?: GqlOrderAssignment[] | null;
   items: GqlOrderItem[];
   /** @deprecated alias for items, kept for one release. */
   materials: GqlOrderItem[];

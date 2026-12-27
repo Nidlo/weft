@@ -335,3 +335,21 @@ export const LOG_MANUAL_WHATSAPP_SEND = gql`
     logManualWhatsappSend(orderId: $orderId)
   }
 `;
+
+export const ASSIGN_ORDER = gql`
+  mutation AssignOrder($orderId: ID!, $userId: ID!, $instructions: String!) {
+    assignOrder(
+      orderId: $orderId
+      userId: $userId
+      instructions: $instructions
+    ) {
+      id
+    }
+  }
+`;
+
+export const RELEASE_ORDER_ASSIGNMENT = gql`
+  mutation ReleaseOrderAssignment($orderId: ID!) {
+    releaseOrderAssignment(orderId: $orderId)
+  }
+`;
