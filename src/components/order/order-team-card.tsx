@@ -4,19 +4,29 @@ import { useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { toast } from "sonner";
 
+import { APP_URL } from "@/lib/config";
 import { ATELIER_MEMBERS } from "@/lib/graphql/queries/atelier";
 import {
   ASSIGN_ORDER,
+  INVITE_ORDER_COLLABORATOR,
   RELEASE_ORDER_ASSIGNMENT,
+  REVOKE_ORDER_COLLABORATOR_INVITE,
 } from "@/lib/graphql/mutations/order";
 import {
   extractErrorCode,
   extractErrorMessage,
 } from "@/lib/graphql/error-code";
-import type { GqlAtelierMember, GqlOrderAssignment } from "@/types/graphql";
+import type {
+  GqlAtelierMember,
+  GqlOrderAssignment,
+  GqlOrderCollaboratorInvite,
+} from "@/types/graphql";
+import { ShareButtons } from "@/components/shared/share-buttons";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { GlassCard } from "@/components/ui/glass-card";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -39,8 +49,11 @@ const INSTRUCTIONS_MAX = 500;
 interface OrderTeamCardProps {
   orderId: string;
   assignments: GqlOrderAssignment[];
+  /** Pending invites for designers from outside. */
+  invites: GqlOrderCollaboratorInvite[];
   /** The atelier the viewer acts in; members are picked from it. */
   atelierId: string | null;
+  /** The viewer may put people on this order or take them off. */
   canAssign: boolean;
   onChanged: () => void;
 }
@@ -52,20 +65,37 @@ function formatWhen(iso: string): string {
   });
 }
 
-/** Who is on this atelier order with their tasks, and who was before. */
+/** Who is on this order with their tasks, who is invited, and who was before. */
 export function OrderTeamCard({
   orderId,
   assignments,
+  invites,
   atelierId,
   canAssign,
   onChanged,
 }: OrderTeamCardProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [releasingId, setReleasingId] = useState<string | null>(null);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
   const [releaseAssignment] = useMutation(RELEASE_ORDER_ASSIGNMENT);
+  const [revokeInvite] = useMutation(REVOKE_ORDER_COLLABORATOR_INVITE);
   const onIt = assignments.filter((a) => a.releasedAt === null);
   const released = assignments.filter((a) => a.releasedAt !== null).reverse();
-  const manage = canAssign && !!atelierId;
+  const manage = canAssign;
+
+  async function revoke(invite: GqlOrderCollaboratorInvite) {
+    setRevokingId(invite.id);
+    try {
+      await revokeInvite({ variables: { id: invite.id } });
+      toast.success("Invite revoked");
+      onChanged();
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
+    } finally {
+      setRevokingId(null);
+    }
+  }
 
   async function release(assignment: GqlOrderAssignment) {
     setReleasingId(assignment.id);
@@ -94,7 +124,10 @@ export function OrderTeamCard({
                 className="flex flex-wrap items-start justify-between gap-3"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-p1 font-semibold">{a.assigneeName}</p>
+                  <p className="text-p1 flex items-center gap-2 font-semibold">
+                    {a.assigneeName}
+                    {a.external && <Badge variant="neutral">Outside</Badge>}
+                  </p>
                   <p className="text-p1 mt-1 whitespace-pre-line">
                     {a.instructions}
                   </p>
@@ -126,8 +159,50 @@ export function OrderTeamCard({
         </p>
       )}
 
+      {manage && invites.length > 0 && (
+        <div>
+          <p className="text-muted-foreground text-p2 font-semibold tracking-[0.16em] uppercase">
+            Invited
+          </p>
+          <ul className="mt-2 space-y-3">
+            {invites.map((invite) => (
+              <li
+                key={invite.id}
+                className="flex flex-wrap items-start justify-between gap-3"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-p1 font-semibold break-all">
+                    {invite.contact}
+                  </p>
+                  <p className="text-p2 text-muted-foreground mt-1">
+                    {invite.instructions}, until {formatWhen(invite.expiresAt)}
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label={`Revoke invite for ${invite.contact}`}
+                  onClick={() => revoke(invite)}
+                  loading={revokingId === invite.id}
+                  loadingLabel="Revoking..."
+                >
+                  Revoke
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {manage && (
-        <Button onClick={() => setDialogOpen(true)}>Assign someone</Button>
+        <div className="flex flex-wrap gap-3">
+          {atelierId && (
+            <Button onClick={() => setDialogOpen(true)}>Assign someone</Button>
+          )}
+          <Button variant="outline" onClick={() => setInviteOpen(true)}>
+            Invite from outside
+          </Button>
+        </div>
       )}
 
       {released.length > 0 && (
@@ -146,7 +221,16 @@ export function OrderTeamCard({
         </div>
       )}
 
-      {atelierId && (
+      {manage && (
+        <InviteDialog
+          open={inviteOpen}
+          onOpenChange={setInviteOpen}
+          orderId={orderId}
+          onInvited={onChanged}
+        />
+      )}
+
+      {manage && atelierId && (
         <AssignDialog
           open={dialogOpen}
           onOpenChange={setDialogOpen}
@@ -276,6 +360,144 @@ function AssignForm({
           disabled={!userId || instructions.trim() === ""}
         >
           Assign
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+interface InviteDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  orderId: string;
+  onInvited: () => void;
+}
+
+function InviteDialog({ open, onOpenChange, ...rest }: InviteDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        {open && <InviteForm {...rest} onDone={() => onOpenChange(false)} />}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function InviteForm({
+  orderId,
+  onInvited,
+  onDone,
+}: Omit<InviteDialogProps, "open" | "onOpenChange"> & {
+  onDone: () => void;
+}) {
+  const [contact, setContact] = useState("");
+  const [instructions, setInstructions] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [needsProfile, setNeedsProfile] = useState(false);
+  const [link, setLink] = useState<string | null>(null);
+  const [invite, { loading }] = useMutation<{
+    inviteOrderCollaborator: { id: string; link: string | null };
+  }>(INVITE_ORDER_COLLABORATOR);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setNeedsProfile(false);
+    try {
+      const { data } = await invite({
+        variables: {
+          orderId,
+          contact: contact.trim(),
+          instructions: instructions.trim(),
+        },
+      });
+      const path = data?.inviteOrderCollaborator.link;
+      setLink(path ? `${APP_URL}${path}` : null);
+      onInvited();
+    } catch (err) {
+      setError(extractErrorMessage(err));
+      setNeedsProfile(extractErrorCode(err) === "NEEDS_DESIGNER_PROFILE");
+    }
+  }
+
+  if (link) {
+    return (
+      <div className="space-y-4">
+        <DialogHeader>
+          <DialogTitle>Invite ready</DialogTitle>
+          <DialogDescription>
+            Send this link. Only the person you named can use it, within 7 days.
+          </DialogDescription>
+        </DialogHeader>
+        <p className="text-p1 break-all" data-testid="collaborator-invite-link">
+          {link}
+        </p>
+        <ShareButtons
+          url={link}
+          title="Work on an order with me on Nidlo"
+          message="Join me on this order on Nidlo:"
+        />
+        <DialogFooter>
+          <Button type="button" onClick={onDone}>
+            Done
+          </Button>
+        </DialogFooter>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <DialogHeader>
+        <DialogTitle>Invite from outside</DialogTitle>
+        <DialogDescription>
+          They see only this order, without the price, until you release them.
+        </DialogDescription>
+      </DialogHeader>
+
+      <Field htmlFor="invite-contact" label="Email or phone" required>
+        <Input
+          id="invite-contact"
+          value={contact}
+          autoComplete="off"
+          placeholder="e.g. esi@example.com"
+          onChange={(e) => setContact(e.target.value)}
+        />
+      </Field>
+
+      <Field htmlFor="invite-instructions" label="Task" required>
+        <Textarea
+          id="invite-instructions"
+          value={instructions}
+          maxLength={INSTRUCTIONS_MAX}
+          rows={3}
+          placeholder="e.g. Beading on the bodice"
+          onChange={(e) => setInstructions(e.target.value)}
+        />
+      </Field>
+
+      {error && (
+        <div role="alert" className="text-status-error-fg text-p2">
+          <p>{error}</p>
+          {needsProfile && (
+            <p className="mt-1">
+              They can add one under Settings, Become a designer.
+            </p>
+          )}
+        </div>
+      )}
+
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onDone}>
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          loading={loading}
+          loadingLabel="Creating..."
+          disabled={contact.trim() === "" || instructions.trim() === ""}
+        >
+          Create invite
         </Button>
       </DialogFooter>
     </form>

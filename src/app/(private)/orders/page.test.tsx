@@ -25,8 +25,7 @@ vi.mock("@/components/order/order-card", () => ({
 }));
 
 vi.mock("@/components/order/my-work-section", () => ({
-  MyWorkSection: ({ atelierId }: { atelierId: string | null }) =>
-    atelierId ? <div data-testid="my-work">{atelierId}</div> : null,
+  MyWorkSection: () => <div data-testid="my-work" />,
 }));
 
 const atelierPermissionSpy = vi.fn();
@@ -159,10 +158,15 @@ describe("OrdersPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows My work for the atelier the viewer acts in", () => {
+  it("shows My work in an atelier and outside one", () => {
     useAuthGuardSpy.mockReturnValue({ user: DESIGNER_USER, isReady: true });
     atelierPermissionSpy.mockReturnValue({ ...NO_ATELIER, atelierId: "a1" });
+    const { unmount } = render(<OrdersPage />);
+    expect(screen.getByTestId("my-work")).toBeInTheDocument();
+    unmount();
+
+    atelierPermissionSpy.mockReturnValue(NO_ATELIER);
     render(<OrdersPage />);
-    expect(screen.getByTestId("my-work")).toHaveTextContent("a1");
+    expect(screen.getByTestId("my-work")).toBeInTheDocument();
   });
 });

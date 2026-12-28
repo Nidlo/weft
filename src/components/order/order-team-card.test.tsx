@@ -7,9 +7,14 @@ import { GraphQLError } from "graphql";
 import { ATELIER_MEMBERS } from "@/lib/graphql/queries/atelier";
 import {
   ASSIGN_ORDER,
+  INVITE_ORDER_COLLABORATOR,
   RELEASE_ORDER_ASSIGNMENT,
+  REVOKE_ORDER_COLLABORATOR_INVITE,
 } from "@/lib/graphql/mutations/order";
-import type { GqlOrderAssignment } from "@/types/graphql";
+import type {
+  GqlOrderAssignment,
+  GqlOrderCollaboratorInvite,
+} from "@/types/graphql";
 import { OrderTeamCard } from "./order-team-card";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -29,6 +34,7 @@ const AMA: GqlOrderAssignment = {
   instructions: "Sewing",
   createdAt: "2026-12-20T10:00:00Z",
   releasedAt: null,
+  external: false,
 };
 const KOFI: GqlOrderAssignment = {
   ...AMA,
@@ -44,6 +50,22 @@ const YAW: GqlOrderAssignment = {
   assigneeName: "Yaw",
   instructions: "Cutting",
   releasedAt: "2026-12-19T10:00:00Z",
+};
+
+const ESI: GqlOrderAssignment = {
+  ...AMA,
+  id: "as-esi",
+  assigneeId: "u-esi",
+  assigneeName: "Esi",
+  instructions: "Embroidery",
+  external: true,
+};
+const PENDING: GqlOrderCollaboratorInvite = {
+  id: "inv-1",
+  contact: "akos@example.com",
+  instructions: "Pressing",
+  expiresAt: "2027-01-04T10:00:00Z",
+  link: null,
 };
 
 const MEMBERS = {
@@ -76,6 +98,7 @@ function renderCard(
       <OrderTeamCard
         orderId="o1"
         assignments={[YAW, AMA, KOFI]}
+        invites={[]}
         atelierId="a1"
         canAssign
         onChanged={vi.fn()}
@@ -117,9 +140,74 @@ describe("OrderTeamCard", () => {
   });
 
   it("hides the controls from a member who cannot assign work", () => {
-    renderCard({ canAssign: false });
+    renderCard({ canAssign: false, invites: [PENDING] });
     expect(screen.queryByRole("button", { name: /assign/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /release/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /invite/i })).toBeNull();
+    expect(screen.queryByText("akos@example.com")).toBeNull();
+  });
+
+  it("marks someone from outside the atelier", () => {
+    renderCard({ assignments: [AMA, ESI] });
+    expect(screen.getAllByText("Outside")).toHaveLength(1);
+  });
+
+  it("invites a designer from outside and shows the link to send", async () => {
+    const user = userEvent.setup();
+    const onChanged = vi.fn();
+    const invited = {
+      request: {
+        query: INVITE_ORDER_COLLABORATOR,
+        variables: {
+          orderId: "o1",
+          contact: "esi@example.com",
+          instructions: "Beading",
+        },
+      },
+      result: {
+        data: {
+          inviteOrderCollaborator: {
+            __typename: "OrderCollaboratorInvite",
+            id: "inv-2",
+            link: "/work/tok",
+          },
+        },
+      },
+    };
+    renderCard({ onChanged, atelierId: null }, [invited]);
+
+    expect(screen.queryByRole("button", { name: "Assign someone" })).toBeNull();
+    await user.click(
+      screen.getByRole("button", { name: "Invite from outside" })
+    );
+    await user.type(screen.getByLabelText(/Email or phone/), "esi@example.com");
+    await user.type(screen.getByLabelText(/Task/), "Beading");
+    await user.click(screen.getByRole("button", { name: "Create invite" }));
+
+    expect(
+      await screen.findByTestId("collaborator-invite-link")
+    ).toHaveTextContent(/\/work\/tok$/);
+    expect(onChanged).toHaveBeenCalled();
+  });
+
+  it("revokes a pending invite", async () => {
+    const user = userEvent.setup();
+    const onChanged = vi.fn();
+    const revoked = {
+      request: {
+        query: REVOKE_ORDER_COLLABORATOR_INVITE,
+        variables: { id: "inv-1" },
+      },
+      result: { data: { revokeOrderCollaboratorInvite: true } },
+    };
+    renderCard({ onChanged, invites: [PENDING] }, [revoked]);
+
+    expect(screen.getByText("akos@example.com")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Revoke invite for akos@example.com" })
+    );
+
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
   });
 
   it("says nobody is on it when no one is", () => {

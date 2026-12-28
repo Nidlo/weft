@@ -306,6 +306,15 @@ export const GET_ORDER = gql`
         instructions
         createdAt
         releasedAt
+        external
+      }
+      viewerCanAssign
+      collaboratorInvites {
+        id
+        contact
+        instructions
+        expiresAt
+        link
       }
       memberAccess {
         userId
@@ -416,12 +425,24 @@ export const MY_WORK = gql`
       instructions
       createdAt
       releasedAt
+      external
       order {
         id
         status
         blueprint
         deadline
       }
+    }
+  }
+`;
+
+export const ORDER_COLLABORATOR_INVITE = gql`
+  query OrderCollaboratorInvite($token: String!) {
+    orderCollaboratorInvite(token: $token) {
+      inviterName
+      garment
+      instructions
+      atelierName
     }
   }
 `;

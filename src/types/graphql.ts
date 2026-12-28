@@ -840,6 +840,26 @@ export interface GqlOrderAssignment {
   instructions: string;
   createdAt: string;
   releasedAt: string | null;
+  /** Someone from outside the order's atelier, or on an order outside any atelier. */
+  external: boolean;
+}
+
+/** A pending invite for a designer from outside to work on one order. */
+export interface GqlOrderCollaboratorInvite {
+  id: string;
+  contact: string;
+  instructions: string;
+  expiresAt: string;
+  /** Only in the reply that creates the invite. */
+  link: string | null;
+}
+
+/** What the invitee sees before accepting an order invite. */
+export interface GqlOrderCollaboratorInvitePreview {
+  inviterName: string;
+  garment: string;
+  instructions: string;
+  atelierName: string | null;
 }
 
 export interface GqlMyWorkItem extends GqlOrderAssignment {
@@ -854,8 +874,12 @@ export interface GqlOrderDetail extends GqlOrder {
   /** The order's own stages; empty for orders on Nidlo's stages. */
   steps?: GqlOrderStep[];
   currentStepId?: string | null;
-  /** Who has worked on this atelier order, oldest first; null outside the atelier. */
+  /** Who has worked on this order, oldest first; null for anyone outside its team. */
   assignments?: GqlOrderAssignment[] | null;
+  /** True when the viewer may put people on this order or take them off. */
+  viewerCanAssign?: boolean;
+  /** Pending outside invites; null unless the viewer may put people on the order. */
+  collaboratorInvites?: GqlOrderCollaboratorInvite[] | null;
   items: GqlOrderItem[];
   /** @deprecated alias for items, kept for one release. */
   materials: GqlOrderItem[];

@@ -353,3 +353,37 @@ export const RELEASE_ORDER_ASSIGNMENT = gql`
     releaseOrderAssignment(id: $id)
   }
 `;
+
+export const INVITE_ORDER_COLLABORATOR = gql`
+  mutation InviteOrderCollaborator(
+    $orderId: ID!
+    $contact: String!
+    $instructions: String!
+  ) {
+    inviteOrderCollaborator(
+      orderId: $orderId
+      contact: $contact
+      instructions: $instructions
+    ) {
+      id
+      link
+    }
+  }
+`;
+
+export const REVOKE_ORDER_COLLABORATOR_INVITE = gql`
+  mutation RevokeOrderCollaboratorInvite($id: ID!) {
+    revokeOrderCollaboratorInvite(id: $id)
+  }
+`;
+
+export const ACCEPT_ORDER_COLLABORATOR_INVITE = gql`
+  mutation AcceptOrderCollaboratorInvite($token: String!) {
+    acceptOrderCollaboratorInvite(token: $token) {
+      id
+      order {
+        id
+      }
+    }
+  }
+`;

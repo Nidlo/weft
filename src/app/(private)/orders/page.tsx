@@ -106,7 +106,7 @@ export default function OrdersPage() {
           )}
         </header>
 
-        <MyWorkSection atelierId={atelierOrders.atelierId} />
+        <MyWorkSection />
 
         <Tabs
           value={tab}

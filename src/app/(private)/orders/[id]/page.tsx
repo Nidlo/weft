@@ -360,8 +360,9 @@ export default function OrderDetailPage({
             <OrderTeamCard
               orderId={order.id}
               assignments={order.assignments}
+              invites={order.collaboratorInvites ?? []}
               atelierId={assignWork.atelierId}
-              canAssign={assignWork.allowed}
+              canAssign={order.viewerCanAssign ?? false}
               onChanged={() => refetch()}
             />
           </SectionBlock>

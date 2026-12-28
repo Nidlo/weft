@@ -11,13 +11,14 @@ import { Badge } from "@/components/ui/badge";
 import { GlassCard } from "@/components/ui/glass-card";
 
 /**
- * The atelier orders the viewer has been given, with their instructions.
- * Renders nothing outside an atelier or when they have none.
+ * The orders the viewer has been given, with their instructions: in the
+ * active atelier, or outside any atelier the orders they were invited onto.
+ * Renders nothing when they have none.
  */
-export function MyWorkSection({ atelierId }: { atelierId: string | null }) {
+export function MyWorkSection() {
   const teamProductionOn = useFeature("team_production");
   const { data } = useQuery<{ myWork: GqlMyWorkItem[] }>(MY_WORK, {
-    skip: !atelierId || !teamProductionOn,
+    skip: !teamProductionOn,
     fetchPolicy: "cache-and-network",
   });
   const work = data?.myWork ?? [];

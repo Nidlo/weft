@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { MockedProvider } from "@apollo/client/testing/react";
 
 import { MY_WORK } from "@/lib/graphql/queries/order";
@@ -21,6 +21,7 @@ const WORK = {
           instructions: "Cut and sew the skirt",
           createdAt: "2026-12-20T10:00:00Z",
           releasedAt: null,
+          external: true,
           order: {
             __typename: "OrderType",
             id: "o1",
@@ -38,7 +39,7 @@ describe("MyWorkSection", () => {
   it("lists the orders given to the viewer with their instructions", async () => {
     render(
       <MockedProvider mocks={[WORK]}>
-        <MyWorkSection atelierId="a1" />
+        <MyWorkSection />
       </MockedProvider>
     );
 
@@ -49,12 +50,16 @@ describe("MyWorkSection", () => {
     expect(screen.getByRole("link")).toHaveAttribute("href", "/orders/o1");
   });
 
-  it("renders nothing outside an atelier", () => {
+  it("renders nothing when the viewer has no work", async () => {
+    const none = {
+      request: { query: MY_WORK },
+      result: { data: { myWork: [] } },
+    };
     const { container } = render(
-      <MockedProvider mocks={[]}>
-        <MyWorkSection atelierId={null} />
+      <MockedProvider mocks={[none]}>
+        <MyWorkSection />
       </MockedProvider>
     );
-    expect(container).toBeEmptyDOMElement();
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 });
