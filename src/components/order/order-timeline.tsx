@@ -11,9 +11,11 @@ import type { GqlOrderUpdate } from "@/types/graphql";
 
 interface OrderTimelineProps {
   updates: GqlOrderUpdate[];
+  /** The order's own stages, to name the ones a production start skipped. */
+  steps?: { id: string; name: string }[];
 }
 
-export function OrderTimeline({ updates }: OrderTimelineProps) {
+export function OrderTimeline({ updates, steps = [] }: OrderTimelineProps) {
   const [lightbox, setLightbox] = useState<{
     photos: string[];
     index: number;
@@ -37,6 +39,12 @@ export function OrderTimeline({ updates }: OrderTimelineProps) {
           const isLatest = index === 0;
           const isLast = index === sorted.length - 1;
           const photos = update.photos ?? [];
+          const skipped = (update.skipped ?? []).map(
+            (key) =>
+              steps.find((step) => step.id === key)?.name ??
+              getStatusConfig(key).label
+          );
+          const stageName = update.step?.name ?? toConfig.label;
 
           return (
             <li key={update.id} className="flex gap-3">
@@ -55,7 +63,7 @@ export function OrderTimeline({ updates }: OrderTimelineProps) {
               <div className={cn("min-w-0 flex-1", !isLast && "pb-6")}>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={toConfig.tone}>
-                    {update.step?.name ?? toConfig.label}
+                    {skipped.length > 0 ? `Started at ${stageName}` : stageName}
                   </Badge>
                   <span className="text-muted-foreground text-p2">
                     {new Date(update.createdAt).toLocaleDateString("en-GH", {
@@ -66,6 +74,12 @@ export function OrderTimeline({ updates }: OrderTimelineProps) {
                     })}
                   </span>
                 </div>
+
+                {skipped.length > 0 && (
+                  <p className="text-muted-foreground text-p2 mt-1.5">
+                    Skipped: {skipped.join(", ")}
+                  </p>
+                )}
 
                 {update.notes && (
                   <p className="text-muted-foreground text-p1 mt-1.5">

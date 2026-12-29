@@ -957,6 +957,8 @@ export interface GqlOrderUpdate {
   photos: string[] | null;
   /** The stage this update moved to, for orders on their own stages. */
   step?: { name: string } | null;
+  /** Stages a production start jumped over: status values, or step ids on the order's own stages. */
+  skipped?: string[];
   updatedBy: GqlUser;
   createdAt: string;
 }

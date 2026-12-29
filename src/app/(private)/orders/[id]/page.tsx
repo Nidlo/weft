@@ -84,6 +84,8 @@ import {
   orderReference,
   PRODUCTION_STAGES,
   nextOrderStep,
+  skippedStages,
+  startOptions,
 } from "@/lib/utils/order";
 import { cn } from "@/lib/utils";
 
@@ -119,6 +121,7 @@ export default function OrderDetailPage({
   const [updateNotes, setUpdateNotes] = useState("");
   const [progressPhotos, setProgressPhotos] = useState<File[]>([]);
   const [showUpdate, setShowUpdate] = useState(false);
+  const [startKey, setStartKey] = useState<string | null>(null);
   // Deep-link from the global PendingReviewsDialog: /orders/:id?review=1
   // opens the existing prompt sheet on mount so the client lands on the
   // review form without an extra click. Lazy initializer avoids a
@@ -203,8 +206,14 @@ export default function OrderDetailPage({
           currentStageIndex < PRODUCTION_STAGES.length - 1
         ? PRODUCTION_STAGES[currentStageIndex + 1]
         : null;
+  const starts = startOptions(steps, order.status);
+  const start = starts.find((option) => option.key === startKey) ?? null;
+  const targetStage = start?.status ?? nextStage;
+  const targetStepId = start ? start.stepId : nextStep?.id;
   const nextStageLabel =
-    nextStep?.name ?? (nextStage ? getStatusConfig(nextStage).label : null);
+    start?.label ??
+    nextStep?.name ??
+    (nextStage ? getStatusConfig(nextStage).label : null);
 
   const handleCancel = async () => {
     const composedReason = cancelReasonCategory
@@ -237,17 +246,18 @@ export default function OrderDetailPage({
     (order.status === "confirmed" || order.status === "fabric_ready");
 
   const runStatusUpdate = async (acceptUnpaidDeposit: boolean) => {
-    if (!nextStage) return;
+    if (!targetStage) return;
     try {
       await updateOrderStatus({
         orderId: order.id,
-        status: nextStage,
-        stepId: nextStep?.id,
+        status: targetStage,
+        stepId: targetStepId,
         notes: updateNotes || undefined,
         photos: progressPhotos.length > 0 ? progressPhotos : undefined,
         acceptUnpaidDeposit,
       });
       setShowUpdate(false);
+      setStartKey(null);
       setShowDepositConfirm(false);
       setDepositConfirmTarget(null);
       setUpdateNotes("");
@@ -351,6 +361,7 @@ export default function OrderDetailPage({
               currentStatus={order.status}
               steps={steps}
               currentStepId={order.currentStepId}
+              skipped={skippedStages(order.updates)}
             />
           </div>
         )}
@@ -587,6 +598,37 @@ export default function OrderDetailPage({
                       </Button>
                     ) : (
                       <GlassCard variant="solid" className="w-full p-5">
+                        {starts.length > 1 && (
+                          <Field
+                            htmlFor="start-at"
+                            label="Start at"
+                            hint="Picking up work done elsewhere? Start at a later stage; the ones before show as skipped."
+                            className="mb-4"
+                          >
+                            <Select
+                              value={start?.key ?? starts[0]?.key}
+                              onValueChange={setStartKey}
+                            >
+                              <SelectTrigger
+                                id="start-at"
+                                aria-label="Start at"
+                                className="h-11 w-full"
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {starts.map((option) => (
+                                  <SelectItem
+                                    key={option.key}
+                                    value={option.key}
+                                  >
+                                    {option.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </Field>
+                        )}
                         <Field
                           htmlFor="stage-notes"
                           label={`Notes for ${nextStageLabel ?? "this stage"}`}
@@ -628,6 +670,7 @@ export default function OrderDetailPage({
                             size="lg"
                             onClick={() => {
                               setShowUpdate(false);
+                              setStartKey(null);
                               setProgressPhotos([]);
                               setUpdateNotes("");
                             }}
@@ -993,7 +1036,7 @@ export default function OrderDetailPage({
         <ThreadDivider tone="copper" label="Timeline" />
 
         <SectionBlock eyebrow="Production" title="Order timeline">
-          <OrderTimeline updates={order.updates} />
+          <OrderTimeline updates={order.updates} steps={steps} />
         </SectionBlock>
 
         {/* Cost Book - designer only, confirmed+ orders */}

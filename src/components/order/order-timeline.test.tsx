@@ -72,4 +72,39 @@ describe("OrderTimeline", () => {
     expect(screen.getByText("Bead")).toBeInTheDocument();
     expect(screen.queryByText("Finishing")).toBeNull();
   });
+
+  it("names where production started and the stages it skipped", () => {
+    render(
+      <OrderTimeline
+        updates={[
+          makeUpdate("u1", "sewing", { skipped: ["fabric_ready", "cutting"] }),
+        ]}
+      />
+    );
+
+    expect(screen.getByText("Started at Sewing")).toBeInTheDocument();
+    expect(
+      screen.getByText("Skipped: Fabric Ready, Cutting")
+    ).toBeInTheDocument();
+  });
+
+  it("names skipped stages of the order's own stages", () => {
+    render(
+      <OrderTimeline
+        steps={[
+          { id: "s1", name: "Fabric" },
+          { id: "s2", name: "Cut" },
+        ]}
+        updates={[
+          makeUpdate("u1", "sewing", {
+            step: { name: "Sew" },
+            skipped: ["s1", "s2"],
+          }),
+        ]}
+      />
+    );
+
+    expect(screen.getByText("Started at Sew")).toBeInTheDocument();
+    expect(screen.getByText("Skipped: Fabric, Cut")).toBeInTheDocument();
+  });
 });

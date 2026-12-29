@@ -12,6 +12,8 @@ import {
   isDesignerComplete,
   isTerminalStatus,
   pesewasToGhs,
+  skippedStages,
+  startOptions,
 } from "./order";
 
 describe("formatPesewas", () => {
@@ -316,5 +318,40 @@ describe("nextOrderStep", () => {
   it("has nothing after the last stage or outside production", () => {
     expect(nextOrderStep(steps, "c", "ready")).toBeNull();
     expect(nextOrderStep(steps, "a", "paused")).toBeNull();
+  });
+});
+
+describe("startOptions", () => {
+  it("offers every production stage while the order is confirmed", () => {
+    expect(startOptions([], "confirmed").map((o) => o.key)).toEqual([
+      "fabric_ready",
+      "cutting",
+      "sewing",
+      "finishing",
+      "ready",
+    ]);
+  });
+
+  it("offers the order's own stages with their status", () => {
+    expect(
+      startOptions([{ id: "s3", name: "Sew", mapsTo: "sewing" }], "confirmed")
+    ).toEqual([{ key: "s3", label: "Sew", status: "sewing", stepId: "s3" }]);
+  });
+
+  it("offers nothing once production has started", () => {
+    expect(startOptions([], "cutting")).toEqual([]);
+  });
+});
+
+describe("skippedStages", () => {
+  it("takes the stages the latest production start skipped", () => {
+    expect(
+      skippedStages([
+        { fromStatus: "pending", skipped: [] },
+        { fromStatus: "confirmed", skipped: ["fabric_ready", "cutting"] },
+        { fromStatus: "sewing", skipped: [] },
+      ])
+    ).toEqual(["fabric_ready", "cutting"]);
+    expect(skippedStages([{ fromStatus: "pending" }])).toEqual([]);
   });
 });

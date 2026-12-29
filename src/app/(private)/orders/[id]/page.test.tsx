@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import userEvent from "@testing-library/user-event";
 import { MockedProvider } from "@apollo/client/testing/react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
@@ -358,6 +359,41 @@ describe("OrderDetailPage", () => {
           status: "finishing",
           stepId: "s5",
         })
+      )
+    );
+  });
+
+  it("starts a confirmed order at a later stage", async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    HTMLElement.prototype.hasPointerCapture = vi.fn(() => false);
+    HTMLElement.prototype.releasePointerCapture = vi.fn();
+    const user = userEvent.setup();
+    useAuthGuardSpy.mockReturnValue({
+      user: { id: "u-designer", isOnboarded: true },
+      isReady: true,
+    });
+    updateOrderStatusSpy.mockReset().mockResolvedValue({});
+    useOrderSpy.mockReturnValue({
+      order: { ...ORDER_FIXTURE, status: "confirmed", steps: [] },
+      loading: false,
+      refetch: vi.fn(),
+    });
+    renderWithSuspense(
+      <MockedProvider mocks={[]}>
+        <OrderDetailPage params={makePromise({ id: "order-abcdef12" })} />
+      </MockedProvider>
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: /advance to fabric ready/i })
+    );
+    await user.click(screen.getByRole("combobox", { name: "Start at" }));
+    await user.click(await screen.findByRole("option", { name: "Sewing" }));
+    await user.click(screen.getByRole("button", { name: /move to sewing/i }));
+
+    await waitFor(() =>
+      expect(updateOrderStatusSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ orderId: "order-abcdef12", status: "sewing" })
       )
     );
   });

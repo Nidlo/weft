@@ -142,6 +142,7 @@ export const GET_ORDER = gql`
         step {
           name
         }
+        skipped
         updatedBy {
           id
           fullName

@@ -49,4 +49,21 @@ describe("OrderProgressBar", () => {
     expect(screen.getByText("Press")).toBeInTheDocument();
     expect(screen.queryByText("Finishing")).toBeNull();
   });
+
+  it("shows stages production started past as skipped, never done", () => {
+    const { container } = render(
+      <OrderProgressBar
+        currentStatus="sewing"
+        skipped={["fabric_ready", "cutting"]}
+      />
+    );
+
+    expect(container.querySelectorAll('[data-state="skipped"]')).toHaveLength(
+      2
+    );
+    expect(container.querySelectorAll('[data-state="complete"]')).toHaveLength(
+      1
+    );
+    expect(screen.getAllByText("Skipped")).toHaveLength(2);
+  });
 });

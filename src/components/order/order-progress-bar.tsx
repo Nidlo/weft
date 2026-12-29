@@ -9,6 +9,8 @@ interface OrderProgressBarProps {
   /** The order's own stages; without them the bar shows Nidlo's stages. */
   steps?: { id: string; name: string }[];
   currentStepId?: string | null;
+  /** Stages production started past: status values or step ids. Shown as skipped, never done. */
+  skipped?: string[];
 }
 
 interface Dot {
@@ -20,6 +22,7 @@ export function OrderProgressBar({
   currentStatus,
   steps = [],
   currentStepId,
+  skipped = [],
 }: OrderProgressBarProps) {
   const statusIndex = PRODUCTION_STAGES.indexOf(
     currentStatus as (typeof PRODUCTION_STAGES)[number]
@@ -52,8 +55,10 @@ export function OrderProgressBar({
     <div className="w-full overflow-x-auto">
       <div className="flex min-w-[500px] items-center justify-between px-2 py-4">
         {dots.map((dot, index) => {
-          const isCompleted = index < currentIndex;
+          const isSkipped = index < currentIndex && skipped.includes(dot.key);
+          const isCompleted = index < currentIndex && !isSkipped;
           const isCurrent = index === currentIndex;
+          const nextSkipped = skipped.includes(dots[index + 1]?.key ?? "");
 
           return (
             <div
@@ -64,11 +69,13 @@ export function OrderProgressBar({
               <div className="flex flex-col items-center">
                 <div
                   data-state={
-                    isCompleted
-                      ? "complete"
-                      : isCurrent
-                        ? "current"
-                        : "upcoming"
+                    isSkipped
+                      ? "skipped"
+                      : isCompleted
+                        ? "complete"
+                        : isCurrent
+                          ? "current"
+                          : "upcoming"
                   }
                   aria-current={isCurrent ? "step" : undefined}
                   className={cn(
@@ -77,8 +84,11 @@ export function OrderProgressBar({
                       "border-primary bg-primary text-primary-foreground",
                     isCurrent &&
                       "border-primary bg-background text-foreground ring-copper ring-offset-background ring-2 ring-offset-2",
+                    isSkipped &&
+                      "border-border text-muted-foreground border-dashed",
                     !isCompleted &&
                       !isCurrent &&
+                      !isSkipped &&
                       "border-border text-muted-foreground"
                   )}
                 >
@@ -97,6 +107,7 @@ export function OrderProgressBar({
                   )}
                 >
                   {dot.label}
+                  {isSkipped && <span className="text-p4 block">Skipped</span>}
                 </span>
               </div>
 
@@ -105,7 +116,9 @@ export function OrderProgressBar({
                 <div
                   className={cn(
                     "mx-1 h-0.5 flex-1",
-                    index < currentIndex ? "bg-primary" : "bg-border"
+                    index < currentIndex && !isSkipped && !nextSkipped
+                      ? "bg-primary"
+                      : "bg-border"
                   )}
                 />
               )}

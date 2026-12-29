@@ -343,3 +343,48 @@ export function nextOrderStep<T extends { id: string }>(
   const index = steps.findIndex((step) => step.id === currentStepId);
   return index >= 0 ? (steps[index + 1] ?? null) : null;
 }
+
+/** A stage production can start at: a status on Nidlo's stages, or one of the order's own. */
+export interface StartOption {
+  key: string;
+  label: string;
+  status: string;
+  stepId?: string;
+}
+
+/**
+ * Where a confirmed order's production may start: any of its own stages,
+ * else any of Nidlo's production stages. Empty once production started.
+ */
+export function startOptions(
+  steps: { id: string; name: string; mapsTo: string }[],
+  status: string
+): StartOption[] {
+  if (status !== "confirmed") return [];
+  if (steps.length > 0) {
+    return steps.map((step) => ({
+      key: step.id,
+      label: step.name,
+      status: step.mapsTo,
+      stepId: step.id,
+    }));
+  }
+  return STEP_STATUSES.map((stage) => ({
+    key: stage,
+    label: getStatusConfig(stage).label,
+    status: stage,
+  }));
+}
+
+/**
+ * The stages the latest production start jumped over, as progress-bar
+ * keys: status values on Nidlo's stages, step ids on the order's own.
+ */
+export function skippedStages(
+  updates: { fromStatus: string; skipped?: string[] }[]
+): string[] {
+  const start = [...updates]
+    .reverse()
+    .find((update) => update.fromStatus === "confirmed");
+  return start?.skipped ?? [];
+}
