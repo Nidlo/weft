@@ -181,6 +181,14 @@ export const REQUEST_CHECK_IN_CHANGES = gql`
   }
 `;
 
+export const LOG_ORDER_CALL = gql`
+  mutation LogOrderCall($orderId: ID!, $note: String!) {
+    logOrderCall(orderId: $orderId, note: $note) {
+      id
+    }
+  }
+`;
+
 export const CANCEL_ORDER = gql`
   mutation CancelOrder($orderId: ID!, $reason: String) {
     cancelOrder(orderId: $orderId, reason: $reason) {

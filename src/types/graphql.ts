@@ -850,6 +850,23 @@ export interface GqlOrderAssignment {
   handedFromId?: string | null;
 }
 
+/**
+ * One line of an order's team timeline. Amounts, item names and notes the
+ * viewer may not see come back null; money is pesewas as digits, dates
+ * YYYY-MM-DD, a budget "min, max".
+ */
+export interface GqlOrderActivityEntry {
+  id: string;
+  kind: string;
+  actorName: string | null;
+  createdAt: string;
+  subject: string | null;
+  before: string | null;
+  after: string | null;
+  note: string | null;
+  hidden: boolean;
+}
+
 /** A member the viewer can hand the next stage to. */
 export interface GqlHandOffCandidate {
   userId: string;
@@ -894,6 +911,8 @@ export interface GqlOrderDetail extends GqlOrder {
   /** The check-in on the current stage waiting for review; the order can't move on until it is reviewed. */
   pendingCheckIn?: GqlOrderUpdate | null;
   viewerCanCheckIn?: boolean;
+  /** Every change and logged call, newest first; null unless the viewer is on the order's team. */
+  activity?: GqlOrderActivityEntry[] | null;
   /** Pending outside invites; null unless the viewer may put people on the order. */
   collaboratorInvites?: GqlOrderCollaboratorInvite[] | null;
   items: GqlOrderItem[];

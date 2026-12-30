@@ -161,6 +161,17 @@ export const GET_ORDER = gql`
         createdAt
       }
       viewerCanCheckIn
+      activity {
+        id
+        kind
+        actorName
+        createdAt
+        subject
+        before
+        after
+        note
+        hidden
+      }
       steps {
         id
         name

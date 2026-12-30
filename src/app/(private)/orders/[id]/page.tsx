@@ -52,6 +52,7 @@ import { Field } from "@/components/ui/field";
 import { OrderProgressBar } from "@/components/order/order-progress-bar";
 import { OrderTeamCard } from "@/components/order/order-team-card";
 import { CheckInCard } from "@/components/order/check-in-card";
+import { OrderActivity } from "@/components/order/order-activity";
 import { OrderTimeline } from "@/components/order/order-timeline";
 import { TransitionPhotoPicker } from "@/components/order/transition-photo-picker";
 import { ResponseCountdown } from "@/components/order/response-countdown";
@@ -395,6 +396,16 @@ export default function OrderDetailPage({
               />
             </SectionBlock>
           )}
+
+        {order.activity && (
+          <SectionBlock eyebrow="Changes" title="Timeline">
+            <OrderActivity
+              orderId={order.id}
+              entries={order.activity}
+              onChanged={() => refetch()}
+            />
+          </SectionBlock>
+        )}
 
         {canSeePrice && (
           <SectionBlock eyebrow="Pricing" title="Budget & price">
