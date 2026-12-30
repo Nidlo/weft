@@ -8,6 +8,7 @@ import { APP_URL } from "@/lib/config";
 import { ATELIER_MEMBERS } from "@/lib/graphql/queries/atelier";
 import {
   ASSIGN_ORDER,
+  HAND_OFF_ORDER_ASSIGNMENT,
   INVITE_ORDER_COLLABORATOR,
   RELEASE_ORDER_ASSIGNMENT,
   REVOKE_ORDER_COLLABORATOR_INVITE,
@@ -16,10 +17,13 @@ import {
   extractErrorCode,
   extractErrorMessage,
 } from "@/lib/graphql/error-code";
+import { stageName, stageOptions } from "@/lib/utils/order";
 import type {
   GqlAtelierMember,
+  GqlHandOffCandidate,
   GqlOrderAssignment,
   GqlOrderCollaboratorInvite,
+  GqlOrderStep,
 } from "@/types/graphql";
 import { ShareButtons } from "@/components/shared/share-buttons";
 import { Badge } from "@/components/ui/badge";
@@ -45,6 +49,7 @@ import {
 } from "@/components/ui/dialog";
 
 const INSTRUCTIONS_MAX = 500;
+const WHOLE_ORDER = "whole";
 
 interface OrderTeamCardProps {
   orderId: string;
@@ -55,6 +60,11 @@ interface OrderTeamCardProps {
   atelierId: string | null;
   /** The viewer may put people on this order or take them off. */
   canAssign: boolean;
+  /** The order's own stages; empty when it uses Nidlo's. */
+  steps: GqlOrderStep[];
+  viewerId: string | null;
+  /** Who the viewer may hand the next stage to; empty unless they hold the current one. */
+  handOffTo: GqlHandOffCandidate[];
   onChanged: () => void;
 }
 
@@ -72,9 +82,13 @@ export function OrderTeamCard({
   invites,
   atelierId,
   canAssign,
+  steps,
+  viewerId,
+  handOffTo,
   onChanged,
 }: OrderTeamCardProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [handOffOpen, setHandOffOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [releasingId, setReleasingId] = useState<string | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
@@ -83,6 +97,12 @@ export function OrderTeamCard({
   const onIt = assignments.filter((a) => a.releasedAt === null);
   const released = assignments.filter((a) => a.releasedAt !== null).reverse();
   const manage = canAssign;
+  const myStage =
+    handOffTo.length > 0
+      ? onIt.find((a) => a.assigneeId === viewerId && (a.stepId || a.stage))
+      : undefined;
+  const handedTo = (a: GqlOrderAssignment) =>
+    assignments.find((next) => next.handedFromId === a.id);
 
   async function revoke(invite: GqlOrderCollaboratorInvite) {
     setRevokingId(invite.id);
@@ -124,8 +144,11 @@ export function OrderTeamCard({
                 className="flex flex-wrap items-start justify-between gap-3"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-p1 flex items-center gap-2 font-semibold">
+                  <p className="text-p1 flex flex-wrap items-center gap-2 font-semibold">
                     {a.assigneeName}
+                    {stageName(a, steps) && (
+                      <Badge variant="neutral">{stageName(a, steps)}</Badge>
+                    )}
                     {a.external && <Badge variant="neutral">Outside</Badge>}
                   </p>
                   <p className="text-p1 mt-1 whitespace-pre-line">
@@ -137,6 +160,11 @@ export function OrderTeamCard({
                       : `Assigned ${formatWhen(a.createdAt)}`}
                   </p>
                 </div>
+                {myStage?.id === a.id && (
+                  <Button size="sm" onClick={() => setHandOffOpen(true)}>
+                    Hand off
+                  </Button>
+                )}
                 {manage && (
                   <Button
                     variant="outline"
@@ -211,12 +239,29 @@ export function OrderTeamCard({
             Released
           </p>
           <ul className="text-p2 mt-2 space-y-1">
-            {released.map((a) => (
-              <li key={a.id}>
-                {a.assigneeName}: {a.instructions}, released{" "}
-                {a.releasedAt ? formatWhen(a.releasedAt) : ""}
-              </li>
-            ))}
+            {released.map((a) => {
+              const next = handedTo(a);
+              if (next) {
+                return (
+                  <li key={a.id}>
+                    <p>
+                      {stageName(a, steps) ?? "Work"} done by {a.assigneeName},
+                      handed to {next.assigneeName},{" "}
+                      {formatWhen(next.createdAt)}
+                    </p>
+                    <p className="text-muted-foreground whitespace-pre-line">
+                      {next.instructions}
+                    </p>
+                  </li>
+                );
+              }
+              return (
+                <li key={a.id}>
+                  {a.assigneeName}: {a.instructions}, released{" "}
+                  {a.releasedAt ? formatWhen(a.releasedAt) : ""}
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
@@ -230,12 +275,27 @@ export function OrderTeamCard({
         />
       )}
 
+      {myStage && (
+        <HandOffDialog
+          open={handOffOpen}
+          onOpenChange={setHandOffOpen}
+          assignmentId={myStage.id}
+          stage={stageName(myStage, steps) ?? "this stage"}
+          candidates={handOffTo}
+          onHandedOff={() => {
+            setHandOffOpen(false);
+            onChanged();
+          }}
+        />
+      )}
+
       {manage && atelierId && (
         <AssignDialog
           open={dialogOpen}
           onOpenChange={setDialogOpen}
           orderId={orderId}
           atelierId={atelierId}
+          steps={steps}
           onItUserIds={onIt.map((a) => a.assigneeId)}
           onAssigned={() => {
             setDialogOpen(false);
@@ -254,6 +314,7 @@ interface AssignDialogProps {
   atelierId: string;
   /** Members already on the order; they can't be picked again. */
   onItUserIds: string[];
+  steps: GqlOrderStep[];
   onAssigned: () => void;
 }
 
@@ -271,12 +332,16 @@ function AssignForm({
   orderId,
   atelierId,
   onItUserIds,
+  steps,
   onAssigned,
   onCancel,
 }: Omit<AssignDialogProps, "open" | "onOpenChange"> & {
   onCancel: () => void;
 }) {
   const [userId, setUserId] = useState("");
+  const [stageKey, setStageKey] = useState(WHOLE_ORDER);
+  const stages = stageOptions(steps);
+  const stage = stages.find((option) => option.key === stageKey);
   const [instructions, setInstructions] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [needsProfile, setNeedsProfile] = useState(false);
@@ -295,7 +360,13 @@ function AssignForm({
     setNeedsProfile(false);
     try {
       await assignOrder({
-        variables: { orderId, userId, instructions: instructions.trim() },
+        variables: {
+          orderId,
+          userId,
+          instructions: instructions.trim(),
+          stepId: stage?.stepId ?? null,
+          stage: stage && !stage.stepId ? stage.status : null,
+        },
       });
       toast.success("Order assigned");
       onAssigned();
@@ -322,6 +393,20 @@ function AssignForm({
           {members.map((m) => (
             <SelectItem key={m.userId} value={m.userId}>
               {m.isYou ? `${m.name} (you)` : m.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <Select value={stageKey} onValueChange={setStageKey}>
+        <SelectTrigger aria-label="Stage" className="h-11 w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={WHOLE_ORDER}>Whole order</SelectItem>
+          {stages.map((option) => (
+            <SelectItem key={option.key} value={option.key}>
+              {option.label}
             </SelectItem>
           ))}
         </SelectContent>
@@ -498,6 +583,111 @@ function InviteForm({
           disabled={contact.trim() === "" || instructions.trim() === ""}
         >
           Create invite
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+interface HandOffDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  assignmentId: string;
+  /** The stage being finished. */
+  stage: string;
+  candidates: GqlHandOffCandidate[];
+  onHandedOff: () => void;
+}
+
+function HandOffDialog({ open, onOpenChange, ...rest }: HandOffDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        {open && <HandOffForm {...rest} onCancel={() => onOpenChange(false)} />}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function HandOffForm({
+  assignmentId,
+  stage,
+  candidates,
+  onHandedOff,
+  onCancel,
+}: Omit<HandOffDialogProps, "open" | "onOpenChange"> & {
+  onCancel: () => void;
+}) {
+  const [toUserId, setToUserId] = useState("");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [handOff, { loading }] = useMutation(HAND_OFF_ORDER_ASSIGNMENT);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+    try {
+      await handOff({
+        variables: { id: assignmentId, toUserId, note: note.trim() },
+      });
+      toast.success("Handed off");
+      onHandedOff();
+    } catch (err) {
+      setError(extractErrorMessage(err));
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <DialogHeader>
+        <DialogTitle>Hand off</DialogTitle>
+        <DialogDescription>
+          {stage} is marked done and the order moves to the next stage. They get
+          a notification with your note.
+        </DialogDescription>
+      </DialogHeader>
+
+      <Select value={toUserId} onValueChange={setToUserId}>
+        <SelectTrigger aria-label="Hand off to" className="h-11 w-full">
+          <SelectValue placeholder="Pick a member" />
+        </SelectTrigger>
+        <SelectContent>
+          {candidates.map((c) => (
+            <SelectItem key={c.userId} value={c.userId}>
+              {c.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <Field htmlFor="hand-off-note" label="Note" required>
+        <Textarea
+          id="hand-off-note"
+          value={note}
+          maxLength={INSTRUCTIONS_MAX}
+          rows={3}
+          placeholder="e.g. Hem is pinned, beads are in the blue box"
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </Field>
+
+      {error && (
+        <p role="alert" className="text-status-error-fg text-p2">
+          {error}
+        </p>
+      )}
+
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          loading={loading}
+          loadingLabel="Handing off..."
+          disabled={!toUserId || note.trim() === ""}
+        >
+          Hand off
         </Button>
       </DialogFooter>
     </form>

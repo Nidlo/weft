@@ -374,6 +374,9 @@ export default function OrderDetailPage({
               invites={order.collaboratorInvites ?? []}
               atelierId={assignWork.atelierId}
               canAssign={order.viewerCanAssign ?? false}
+              steps={steps}
+              viewerId={user?.id ?? null}
+              handOffTo={order.handOffTo ?? []}
               onChanged={() => refetch()}
             />
           </SectionBlock>

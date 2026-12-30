@@ -842,6 +842,18 @@ export interface GqlOrderAssignment {
   releasedAt: string | null;
   /** Someone from outside the order's atelier, or on an order outside any atelier. */
   external: boolean;
+  /** The order's own stage this covers; with a null stage, the whole order. */
+  stepId?: string | null;
+  /** The production status this covers, on an order using Nidlo's stages. */
+  stage?: string | null;
+  /** The assignment this was handed off from; its instructions are the note. */
+  handedFromId?: string | null;
+}
+
+/** A member the viewer can hand the next stage to. */
+export interface GqlHandOffCandidate {
+  userId: string;
+  name: string;
 }
 
 /** A pending invite for a designer from outside to work on one order. */
@@ -878,6 +890,7 @@ export interface GqlOrderDetail extends GqlOrder {
   assignments?: GqlOrderAssignment[] | null;
   /** True when the viewer may put people on this order or take them off. */
   viewerCanAssign?: boolean;
+  handOffTo?: GqlHandOffCandidate[];
   /** Pending outside invites; null unless the viewer may put people on the order. */
   collaboratorInvites?: GqlOrderCollaboratorInvite[] | null;
   items: GqlOrderItem[];

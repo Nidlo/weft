@@ -308,8 +308,15 @@ export const GET_ORDER = gql`
         createdAt
         releasedAt
         external
+        stepId
+        stage
+        handedFromId
       }
       viewerCanAssign
+      handOffTo {
+        userId
+        name
+      }
       collaboratorInvites {
         id
         contact

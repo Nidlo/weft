@@ -352,15 +352,10 @@ export interface StartOption {
   stepId?: string;
 }
 
-/**
- * Where a confirmed order's production may start: any of its own stages,
- * else any of Nidlo's production stages. Empty once production started.
- */
-export function startOptions(
-  steps: { id: string; name: string; mapsTo: string }[],
-  status: string
+/** An order's production stages: its own, else Nidlo's. */
+export function stageOptions(
+  steps: { id: string; name: string; mapsTo: string }[]
 ): StartOption[] {
-  if (status !== "confirmed") return [];
   if (steps.length > 0) {
     return steps.map((step) => ({
       key: step.id,
@@ -374,6 +369,28 @@ export function startOptions(
     label: getStatusConfig(stage).label,
     status: stage,
   }));
+}
+
+/**
+ * Where a confirmed order's production may start: any of its stages.
+ * Empty once production started.
+ */
+export function startOptions(
+  steps: { id: string; name: string; mapsTo: string }[],
+  status: string
+): StartOption[] {
+  return status === "confirmed" ? stageOptions(steps) : [];
+}
+
+/** The name of the stage an assignment covers, or null for the whole order. */
+export function stageName(
+  assignment: { stepId?: string | null; stage?: string | null },
+  steps: { id: string; name: string }[]
+): string | null {
+  if (assignment.stepId) {
+    return steps.find((step) => step.id === assignment.stepId)?.name ?? null;
+  }
+  return assignment.stage ? getStatusConfig(assignment.stage).label : null;
 }
 
 /**

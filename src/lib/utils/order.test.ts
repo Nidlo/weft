@@ -13,6 +13,7 @@ import {
   isTerminalStatus,
   pesewasToGhs,
   skippedStages,
+  stageName,
   startOptions,
 } from "./order";
 
@@ -353,5 +354,15 @@ describe("skippedStages", () => {
       ])
     ).toEqual(["fabric_ready", "cutting"]);
     expect(skippedStages([{ fromStatus: "pending" }])).toEqual([]);
+  });
+});
+
+describe("stageName", () => {
+  const steps = [{ id: "s1", name: "Bead" }];
+
+  it("names the order's own stage, Nidlo's stage, or nothing for the whole order", () => {
+    expect(stageName({ stepId: "s1" }, steps)).toBe("Bead");
+    expect(stageName({ stage: "fabric_ready" }, steps)).toBe("Fabric Ready");
+    expect(stageName({}, steps)).toBeNull();
   });
 });

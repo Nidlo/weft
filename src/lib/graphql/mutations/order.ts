@@ -337,12 +337,28 @@ export const LOG_MANUAL_WHATSAPP_SEND = gql`
 `;
 
 export const ASSIGN_ORDER = gql`
-  mutation AssignOrder($orderId: ID!, $userId: ID!, $instructions: String!) {
+  mutation AssignOrder(
+    $orderId: ID!
+    $userId: ID!
+    $instructions: String!
+    $stepId: ID
+    $stage: String
+  ) {
     assignOrder(
       orderId: $orderId
       userId: $userId
       instructions: $instructions
+      stepId: $stepId
+      stage: $stage
     ) {
+      id
+    }
+  }
+`;
+
+export const HAND_OFF_ORDER_ASSIGNMENT = gql`
+  mutation HandOffOrderAssignment($id: ID!, $toUserId: ID!, $note: String!) {
+    handOffOrderAssignment(id: $id, toUserId: $toUserId, note: $note) {
       id
     }
   }

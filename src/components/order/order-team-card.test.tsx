@@ -7,6 +7,7 @@ import { GraphQLError } from "graphql";
 import { ATELIER_MEMBERS } from "@/lib/graphql/queries/atelier";
 import {
   ASSIGN_ORDER,
+  HAND_OFF_ORDER_ASSIGNMENT,
   INVITE_ORDER_COLLABORATOR,
   RELEASE_ORDER_ASSIGNMENT,
   REVOKE_ORDER_COLLABORATOR_INVITE,
@@ -101,6 +102,9 @@ function renderCard(
         invites={[]}
         atelierId="a1"
         canAssign
+        steps={[]}
+        viewerId="u-ama"
+        handOffTo={[]}
         onChanged={vi.fn()}
         {...props}
       />
@@ -222,7 +226,13 @@ describe("OrderTeamCard", () => {
     const refused = {
       request: {
         query: ASSIGN_ORDER,
-        variables: { orderId: "o1", userId: "u-esi", instructions: "Bead it" },
+        variables: {
+          orderId: "o1",
+          userId: "u-esi",
+          instructions: "Bead it",
+          stepId: null,
+          stage: null,
+        },
       },
       result: {
         errors: [
@@ -249,5 +259,76 @@ describe("OrderTeamCard", () => {
     expect(
       screen.getByText("They can add one under Settings, Become a designer.")
     ).toBeInTheDocument();
+  });
+
+  it("labels each person's stage and shows who handed off to whom", () => {
+    const amaDone: GqlOrderAssignment = {
+      ...AMA,
+      stage: "sewing",
+      releasedAt: "2026-12-29T10:00:00Z",
+    };
+    const kofiNext: GqlOrderAssignment = {
+      ...KOFI,
+      stage: "finishing",
+      instructions: "Hem is pinned",
+      createdAt: "2026-12-30T09:00:00Z",
+      handedFromId: AMA.id,
+    };
+    renderCard({ assignments: [amaDone, kofiNext], canAssign: false });
+
+    expect(screen.getByText("Finishing")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Sewing done by Ama, handed to Kofi, 30 Dec/)
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Hem is pinned")).toHaveLength(2);
+  });
+
+  it("shows Hand off only to the person on the current stage", () => {
+    renderCard({ assignments: [{ ...AMA, stage: "sewing" }], handOffTo: [] });
+    expect(
+      screen.queryByRole("button", { name: "Hand off" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("hands the stage off to a member with a note", async () => {
+    const user = userEvent.setup();
+    const onChanged = vi.fn();
+    const handOff = {
+      request: {
+        query: HAND_OFF_ORDER_ASSIGNMENT,
+        variables: { id: AMA.id, toUserId: "u-kofi", note: "Hem is pinned" },
+      },
+      result: {
+        data: {
+          handOffOrderAssignment: {
+            __typename: "OrderAssignment",
+            id: "as-next",
+          },
+        },
+      },
+    };
+    renderCard(
+      {
+        assignments: [{ ...AMA, stage: "sewing" }],
+        canAssign: false,
+        handOffTo: [{ userId: "u-kofi", name: "Kofi" }],
+        onChanged,
+      },
+      [handOff]
+    );
+
+    await user.click(screen.getByRole("button", { name: "Hand off" }));
+    await user.click(screen.getByRole("combobox", { name: "Hand off to" }));
+    await user.click(await screen.findByRole("option", { name: "Kofi" }));
+    await user.type(screen.getByLabelText(/Note/), "Hem is pinned");
+    const dialog = screen.getByRole("dialog");
+    await user.click(
+      Array.from(dialog.querySelectorAll("button")).find(
+        (b) =>
+          b.textContent === "Hand off" && b.getAttribute("type") === "submit"
+      )!
+    );
+
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
   });
 });
