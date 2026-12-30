@@ -51,6 +51,7 @@ import {
 import { Field } from "@/components/ui/field";
 import { OrderProgressBar } from "@/components/order/order-progress-bar";
 import { OrderTeamCard } from "@/components/order/order-team-card";
+import { CheckInCard } from "@/components/order/check-in-card";
 import { OrderTimeline } from "@/components/order/order-timeline";
 import { TransitionPhotoPicker } from "@/components/order/transition-photo-picker";
 import { ResponseCountdown } from "@/components/order/response-countdown";
@@ -382,6 +383,19 @@ export default function OrderDetailPage({
           </SectionBlock>
         )}
 
+        {teamProductionOn &&
+          (order.viewerCanCheckIn || order.pendingCheckIn) && (
+            <SectionBlock eyebrow="Check-in" title="Show the work">
+              <CheckInCard
+                orderId={order.id}
+                pending={order.pendingCheckIn ?? null}
+                canPost={order.viewerCanCheckIn ?? false}
+                canReview={order.viewerCanAssign ?? false}
+                onChanged={() => refetch()}
+              />
+            </SectionBlock>
+          )}
+
         {canSeePrice && (
           <SectionBlock eyebrow="Pricing" title="Budget & price">
             <GlassCard
@@ -658,6 +672,11 @@ export default function OrderDetailPage({
                             disabled={updating}
                           />
                         </div>
+                        {order.pendingCheckIn && (
+                          <p className="text-muted-foreground text-p2 mt-3">
+                            Waiting for the check-in to be reviewed
+                          </p>
+                        )}
                         <div className="mt-3 flex flex-wrap gap-2">
                           <Button
                             variant="default"
@@ -665,6 +684,7 @@ export default function OrderDetailPage({
                             onClick={handleUpdateStatus}
                             loading={updating}
                             loadingLabel="Updating..."
+                            disabled={!!order.pendingCheckIn}
                           >
                             Move to {nextStageLabel}
                           </Button>

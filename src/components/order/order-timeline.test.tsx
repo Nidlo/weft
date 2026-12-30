@@ -107,4 +107,33 @@ describe("OrderTimeline", () => {
     expect(screen.getByText("Started at Sew")).toBeInTheDocument();
     expect(screen.getByText("Skipped: Fabric, Cut")).toBeInTheDocument();
   });
+
+  it("labels the team's check-ins and their reviews", () => {
+    render(
+      <OrderTimeline
+        updates={[
+          makeUpdate("c1", "finishing", {
+            fromStatus: "finishing",
+            kind: "check_in",
+            step: { name: "Bead" },
+            notes: "Beading done",
+          }),
+          makeUpdate("c2", "finishing", {
+            fromStatus: "finishing",
+            kind: "change_request",
+            notes: "Tighten the hem",
+          }),
+          makeUpdate("c3", "finishing", {
+            fromStatus: "finishing",
+            kind: "approval",
+          }),
+        ]}
+      />
+    );
+
+    expect(screen.getByText("Check-in: Bead")).toBeInTheDocument();
+    expect(screen.getByText("Changes requested")).toBeInTheDocument();
+    expect(screen.getByText("Tighten the hem")).toBeInTheDocument();
+    expect(screen.getByText("Approved")).toBeInTheDocument();
+  });
 });

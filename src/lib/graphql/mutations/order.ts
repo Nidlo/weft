@@ -157,6 +157,30 @@ export const UPDATE_ORDER_STATUS = gql`
   }
 `;
 
+export const POST_CHECK_IN = gql`
+  mutation PostCheckIn($orderId: ID!, $note: String!, $photos: [Upload!]) {
+    postCheckIn(orderId: $orderId, note: $note, photos: $photos) {
+      id
+    }
+  }
+`;
+
+export const APPROVE_CHECK_IN = gql`
+  mutation ApproveCheckIn($orderId: ID!) {
+    approveCheckIn(orderId: $orderId) {
+      id
+    }
+  }
+`;
+
+export const REQUEST_CHECK_IN_CHANGES = gql`
+  mutation RequestCheckInChanges($orderId: ID!, $note: String!) {
+    requestCheckInChanges(orderId: $orderId, note: $note) {
+      id
+    }
+  }
+`;
+
 export const CANCEL_ORDER = gql`
   mutation CancelOrder($orderId: ID!, $reason: String) {
     cancelOrder(orderId: $orderId, reason: $reason) {

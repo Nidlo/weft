@@ -143,12 +143,24 @@ export const GET_ORDER = gql`
           name
         }
         skipped
+        kind
         updatedBy {
           id
           fullName
         }
         createdAt
       }
+      pendingCheckIn {
+        id
+        notes
+        photos
+        updatedBy {
+          id
+          fullName
+        }
+        createdAt
+      }
+      viewerCanCheckIn
       steps {
         id
         name

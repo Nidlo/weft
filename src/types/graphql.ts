@@ -891,6 +891,9 @@ export interface GqlOrderDetail extends GqlOrder {
   /** True when the viewer may put people on this order or take them off. */
   viewerCanAssign?: boolean;
   handOffTo?: GqlHandOffCandidate[];
+  /** The check-in on the current stage waiting for review; the order can't move on until it is reviewed. */
+  pendingCheckIn?: GqlOrderUpdate | null;
+  viewerCanCheckIn?: boolean;
   /** Pending outside invites; null unless the viewer may put people on the order. */
   collaboratorInvites?: GqlOrderCollaboratorInvite[] | null;
   items: GqlOrderItem[];
@@ -972,6 +975,8 @@ export interface GqlOrderUpdate {
   step?: { name: string } | null;
   /** Stages a production start jumped over: status values, or step ids on the order's own stages. */
   skipped?: string[];
+  /** check_in, approval or change_request for the team's check-ins; null for a status move. */
+  kind?: "check_in" | "approval" | "change_request" | null;
   updatedBy: GqlUser;
   createdAt: string;
 }

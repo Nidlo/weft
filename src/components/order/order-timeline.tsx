@@ -15,6 +15,12 @@ interface OrderTimelineProps {
   steps?: { id: string; name: string }[];
 }
 
+/** Badges for the team's check-in reviews. */
+const KIND_LABEL = {
+  approval: "Approved",
+  change_request: "Changes requested",
+} as const;
+
 export function OrderTimeline({ updates, steps = [] }: OrderTimelineProps) {
   const [lightbox, setLightbox] = useState<{
     photos: string[];
@@ -45,6 +51,13 @@ export function OrderTimeline({ updates, steps = [] }: OrderTimelineProps) {
               getStatusConfig(key).label
           );
           const stageName = update.step?.name ?? toConfig.label;
+          const label = update.kind
+            ? update.kind === "check_in"
+              ? `Check-in: ${stageName}`
+              : KIND_LABEL[update.kind]
+            : skipped.length > 0
+              ? `Started at ${stageName}`
+              : stageName;
 
           return (
             <li key={update.id} className="flex gap-3">
@@ -62,8 +75,8 @@ export function OrderTimeline({ updates, steps = [] }: OrderTimelineProps) {
 
               <div className={cn("min-w-0 flex-1", !isLast && "pb-6")}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={toConfig.tone}>
-                    {skipped.length > 0 ? `Started at ${stageName}` : stageName}
+                  <Badge variant={update.kind ? "neutral" : toConfig.tone}>
+                    {label}
                   </Badge>
                   <span className="text-muted-foreground text-p2">
                     {new Date(update.createdAt).toLocaleDateString("en-GH", {
