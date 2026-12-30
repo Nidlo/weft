@@ -7,6 +7,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 const useAuthGuardSpy = vi.fn();
 const useOrderSpy = vi.fn();
 const updateOrderStatusSpy = vi.fn();
+const startTeamConversationSpy = vi.fn();
 
 vi.mock("@/lib/hooks/use-atelier-permission", () => ({
   useAtelierPermission: () => ({
@@ -42,6 +43,10 @@ vi.mock("@/lib/hooks/use-orders", async (importOriginal) => ({
 vi.mock("@/lib/hooks/use-messages", () => ({
   useStartConversation: () => ({
     startConversation: vi.fn(),
+    loading: false,
+  }),
+  useStartTeamConversation: () => ({
+    startTeamConversation: startTeamConversationSpy,
     loading: false,
   }),
 }));
@@ -396,5 +401,42 @@ describe("OrderDetailPage", () => {
         expect.objectContaining({ orderId: "order-abcdef12", status: "sewing" })
       )
     );
+  });
+
+  it("offers the team chat only to people on the order's team", async () => {
+    const user = userEvent.setup();
+    useAuthGuardSpy.mockReturnValue({
+      user: { id: "u-designer", isOnboarded: true },
+      isReady: true,
+    });
+    startTeamConversationSpy.mockReset().mockResolvedValue("team-1");
+    useOrderSpy.mockReturnValue({
+      order: { ...ORDER_FIXTURE, activity: [] },
+      loading: false,
+      refetch: vi.fn(),
+    });
+    const { unmount } = renderWithSuspense(
+      <MockedProvider mocks={[]}>
+        <OrderDetailPage params={makePromise({ id: "order-abcdef12" })} />
+      </MockedProvider>
+    );
+
+    await user.click(await screen.findByRole("button", { name: /team chat/i }));
+    expect(startTeamConversationSpy).toHaveBeenCalledWith("order-abcdef12");
+    unmount();
+
+    useAuthGuardSpy.mockReturnValue({ user: CLIENT_USER, isReady: true });
+    useOrderSpy.mockReturnValue({
+      order: { ...ORDER_FIXTURE, activity: null },
+      loading: false,
+      refetch: vi.fn(),
+    });
+    renderWithSuspense(
+      <OrderDetailPage params={makePromise({ id: "order-abcdef12" })} />
+    );
+    await screen.findByRole("heading", { level: 1, name: /kaba and slit/i });
+    expect(
+      screen.queryByRole("button", { name: /team chat/i })
+    ).not.toBeInTheDocument();
   });
 });

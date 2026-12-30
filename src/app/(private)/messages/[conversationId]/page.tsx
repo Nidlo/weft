@@ -4,7 +4,7 @@ import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery } from "@apollo/client/react";
-import { ArrowLeft, ArrowUpRight, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Loader2, Users } from "lucide-react";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
 import {
@@ -17,6 +17,7 @@ import { useEchoReconnect } from "@/lib/hooks/use-echo-reconnect";
 import { useMessagesStore } from "@/lib/stores/messages";
 import { AppShell } from "@/components/layout/app-shell";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MessageBubble } from "@/components/messages/message-bubble";
@@ -56,6 +57,8 @@ export default function ChatPage({
   const conversation = convData?.myConversations.find(
     (c) => c.id === conversationId
   );
+  const kind = conversation?.kind;
+  const isTeam = kind === "team";
 
   const { messages, hasMore, loading, loadMore, refetch } =
     useConversationMessages(conversationId);
@@ -101,21 +104,36 @@ export default function ChatPage({
   // sender wait too long for the read receipt.
   const markReadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    if (!echo || !conversationId) return;
+    if (!echo || !conversationId || !kind || !user?.id) return;
 
-    const channel = echo.private(`conversation.${conversationId}`);
-
-    channel.listen(".message.sent", (data: GqlMessage) => {
+    const onMessage = (data: GqlMessage) => {
       // Skip events authored by the current user - they're already in the
       // optimistic cache and don't need a refetch / read-receipt round-trip.
-      if (data.senderId === user?.id) return;
+      if (data.senderId === user.id) return;
       refetch();
       if (markReadTimerRef.current) clearTimeout(markReadTimerRef.current);
       markReadTimerRef.current = setTimeout(() => {
         markRead(conversationId);
       }, 250);
-    });
+    };
 
+    // Team messages arrive on each member's own user channel, so someone
+    // removed from the team stops receiving them at once.
+    if (kind === "team") {
+      const userChannel = echo.private(`user.${user.id}`);
+      const onTeamMessage = (data: GqlMessage) => {
+        if (data.conversationId === conversationId) onMessage(data);
+      };
+      userChannel.listen(".message.sent", onTeamMessage);
+
+      return () => {
+        if (markReadTimerRef.current) clearTimeout(markReadTimerRef.current);
+        userChannel.stopListening(".message.sent", onTeamMessage);
+      };
+    }
+
+    const channel = echo.private(`conversation.${conversationId}`);
+    channel.listen(".message.sent", onMessage);
     channel.listen(".messages.read", () => {
       refetch();
     });
@@ -124,7 +142,15 @@ export default function ChatPage({
       if (markReadTimerRef.current) clearTimeout(markReadTimerRef.current);
       echo.leave(`conversation.${conversationId}`);
     };
-  }, [echo, conversationId, user?.id, refetch, markRead, reconnectVersion]);
+  }, [
+    echo,
+    conversationId,
+    kind,
+    user?.id,
+    refetch,
+    markRead,
+    reconnectVersion,
+  ]);
 
   // Refetch + bump the channel-subscription version when the socket
   // reconnects. Refetch fills the message-list gap; the version bump
@@ -172,6 +198,9 @@ export default function ChatPage({
     conversation?.designerId === user?.id
       ? conversation?.client
       : conversation?.designer;
+  const garmentLabel = (
+    conversation?.order.blueprint as Record<string, unknown> | null | undefined
+  )?.garment_type as string | undefined;
 
   if (!isReady || !user) {
     return (
@@ -198,24 +227,43 @@ export default function ChatPage({
           >
             <ArrowLeft className="size-4" aria-hidden />
           </Button>
-          {other ? (
+          {conversation && (isTeam || other) ? (
             <>
               <Avatar className="ring-border size-10 shrink-0 ring-1">
-                {other.avatarUrl && (
+                {!isTeam && other?.avatarUrl && (
                   <AvatarImage
                     src={getImageKitThumbnail(other.avatarUrl, 80)}
                     alt={other.fullName ?? ""}
                   />
                 )}
                 <AvatarFallback className="bg-secondary text-sm font-medium">
-                  {(other.fullName ?? "?").charAt(0).toUpperCase()}
+                  {isTeam ? (
+                    <Users className="size-4" aria-hidden />
+                  ) : (
+                    (other?.fullName ?? "?").charAt(0).toUpperCase()
+                  )}
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
-                <h1 className="text-display text-p3 truncate font-semibold tracking-tight">
-                  {other.fullName}
-                </h1>
-                {conversation?.order && (
+                <div className="flex min-w-0 items-center gap-2">
+                  <h1
+                    className={
+                      isTeam
+                        ? "text-display text-p3 truncate font-semibold tracking-tight capitalize"
+                        : "text-display text-p3 truncate font-semibold tracking-tight"
+                    }
+                  >
+                    {isTeam
+                      ? (garmentLabel?.replace(/_/g, " ") ?? "Order")
+                      : other?.fullName}
+                  </h1>
+                  {isTeam && (
+                    <Badge variant="secondary" className="shrink-0">
+                      Team
+                    </Badge>
+                  )}
+                </div>
+                {conversation.order && (
                   <Link
                     href={`/orders/${conversation.order.id}`}
                     className="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background text-p2 relative inline-flex items-center gap-1 rounded-sm font-medium transition-colors outline-none after:absolute after:-inset-x-1 after:-inset-y-3.5 focus-visible:ring-2 focus-visible:ring-offset-2"
@@ -259,14 +307,25 @@ export default function ChatPage({
               <DateSeparator date={group.date} />
               <div className="space-y-0.5">
                 {group.msgs.map((msg, idx) => {
+                  const prev = group.msgs[idx - 1];
                   const next = group.msgs[idx + 1];
                   const isGroupTail = !next || next.senderId !== msg.senderId;
+                  const isOwn = msg.senderId === user.id;
+                  const showSender =
+                    isTeam &&
+                    !isOwn &&
+                    (!prev || prev.senderId !== msg.senderId);
                   return (
                     <div key={msg.id} className={isGroupTail ? "mb-2" : ""}>
+                      {showSender && (
+                        <p className="text-muted-foreground text-p2 mb-0.5 px-1 font-medium">
+                          {msg.sender.fullName ?? msg.sender.firstName}
+                        </p>
+                      )}
                       <MessageBubble
                         message={msg}
-                        isOwn={msg.senderId === user.id}
-                        showReadReceipt={msg.senderId === user.id}
+                        isOwn={isOwn}
+                        showReadReceipt={isOwn && !isTeam}
                         isGroupTail={isGroupTail}
                       />
                     </div>

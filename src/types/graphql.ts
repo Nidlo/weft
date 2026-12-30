@@ -1289,11 +1289,14 @@ export interface GqlConversationParticipant {
   avatarUrl: string | null;
 }
 
+export type GqlConversationKind = "client" | "team";
+
 export interface GqlConversation {
   id: string;
   orderId: string;
+  kind: GqlConversationKind;
   designerId: string;
-  clientId: string;
+  clientId: string | null;
   lastMessageAt: string | null;
   order: {
     id: string;
@@ -1301,7 +1304,7 @@ export interface GqlConversation {
     status: string;
   };
   designer: GqlConversationParticipant;
-  client: GqlConversationParticipant;
+  client: GqlConversationParticipant | null;
   latestMessage: GqlMessage | null;
   unreadCount: number;
 }
@@ -1353,6 +1356,10 @@ export interface UnreadMessagesCountData {
 
 export interface StartConversationData {
   startConversation: { id: string };
+}
+
+export interface StartTeamConversationData {
+  startTeamConversation: { id: string };
 }
 
 // --- Sprint 6: Payments ---

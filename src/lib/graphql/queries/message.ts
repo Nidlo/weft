@@ -5,6 +5,7 @@ export const MY_CONVERSATIONS = gql`
     myConversations {
       id
       orderId
+      kind
       designerId
       clientId
       lastMessageAt

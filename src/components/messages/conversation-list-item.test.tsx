@@ -82,4 +82,17 @@ describe("ConversationListItem", () => {
     render(<ConversationListItem conversation={conv} />);
     expect(screen.getByText(/sent a photo/i)).toBeInTheDocument();
   });
+
+  it("shows a team thread by its garment with a Team badge and no client", () => {
+    const conv = makeConversation({
+      kind: "team",
+      clientId: null,
+      client: null,
+      designerId: "user-1",
+    });
+    render(<ConversationListItem conversation={conv} />);
+    expect(screen.getByText("kaba and slit")).toBeInTheDocument();
+    expect(screen.getByText("Team")).toBeInTheDocument();
+    expect(screen.queryByText("Kofi Mensah")).not.toBeInTheDocument();
+  });
 });

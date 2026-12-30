@@ -4,6 +4,7 @@ import { use, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -17,8 +18,10 @@ import {
   Ruler,
   Star,
   User,
+  Users,
 } from "lucide-react";
 
+import { extractErrorMessage } from "@/lib/graphql/error-code";
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
 import { useAtelierPermission } from "@/lib/hooks/use-atelier-permission";
 import { useFeature } from "@/lib/features";
@@ -33,7 +36,10 @@ import {
   usePauseOrder,
   useUpdateOrderStatus,
 } from "@/lib/hooks/use-orders";
-import { useStartConversation } from "@/lib/hooks/use-messages";
+import {
+  useStartConversation,
+  useStartTeamConversation,
+} from "@/lib/hooks/use-messages";
 import { AppShell } from "@/components/layout/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -114,6 +120,8 @@ export default function OrderDetailPage({
   const { updateOrderStatus, loading: updating } = useUpdateOrderStatus();
   const { pauseOrder, loading: pausing } = usePauseOrder();
   const { startConversation, loading: startingChat } = useStartConversation();
+  const { startTeamConversation, loading: startingTeamChat } =
+    useStartTeamConversation();
 
   const [cancelReasonCategory, setCancelReasonCategory] = useState("");
   const [cancelReasonNotes, setCancelReasonNotes] = useState("");
@@ -293,6 +301,17 @@ export default function OrderDetailPage({
     const conversationId = await startConversation(order.id);
     if (conversationId) {
       router.push(`/messages/${conversationId}`);
+    }
+  };
+
+  const handleTeamChat = async () => {
+    try {
+      const conversationId = await startTeamConversation(order.id);
+      if (conversationId) {
+        router.push(`/messages/${conversationId}`);
+      }
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
     }
   };
 
@@ -486,7 +505,7 @@ export default function OrderDetailPage({
         )}
 
         {/* Action bar */}
-        {(order.clientId || isActive) && (
+        {(order.clientId || isActive || order.activity) && (
           <div
             data-tour-id="orderDetail.negotiate"
             className="flex flex-wrap gap-2"
@@ -503,6 +522,20 @@ export default function OrderDetailPage({
               >
                 <MessageSquare className="size-4" aria-hidden />
                 Message
+              </Button>
+            )}
+
+            {order.activity && (
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={handleTeamChat}
+                loading={startingTeamChat}
+                loadingLabel="Opening..."
+                className="gap-1.5"
+              >
+                <Users className="size-4" aria-hidden />
+                Team chat
               </Button>
             )}
 
