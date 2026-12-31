@@ -98,19 +98,8 @@ export const RESPOND_TO_ORDER = gql`
       id
       status
       counterPrice
-      counterMessage
       confirmedPrice
       declineReason
-    }
-  }
-`;
-
-export const CONFIRM_ORDER = gql`
-  mutation ConfirmOrder($orderId: ID!) {
-    confirmOrder(orderId: $orderId) {
-      id
-      status
-      confirmedPrice
     }
   }
 `;
@@ -119,31 +108,28 @@ export const PROPOSE_ORDER_PRICE = gql`
   mutation ProposeOrderPrice($input: ProposeOrderPriceInput!) {
     proposeOrderPrice(input: $input) {
       id
-      status
       counterPrice
-      counterMessage
-      counterPriceBy {
-        id
-        firstName
-        lastName
-        fullName
-      }
-      counterPriceAt
     }
   }
 `;
 
-export const ACCEPT_PROPOSED_PRICE = gql`
-  mutation AcceptProposedPrice($orderId: ID!) {
-    acceptProposedPrice(orderId: $orderId) {
+export const ACCEPT_OFFER = gql`
+  mutation AcceptOffer($offerId: ID!) {
+    acceptOffer(offerId: $offerId) {
       id
       status
       confirmedPrice
       counterPrice
-      counterMessage
-      counterPriceBy {
-        id
-      }
+      deadline
+    }
+  }
+`;
+
+export const DECLINE_OFFER = gql`
+  mutation DeclineOffer($offerId: ID!) {
+    declineOffer(offerId: $offerId) {
+      id
+      counterPrice
     }
   }
 `;

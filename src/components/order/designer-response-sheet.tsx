@@ -13,6 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field } from "@/components/ui/field";
+import { OfferForm } from "@/components/order/offer-form";
+import { extractErrorMessage } from "@/lib/graphql/error-code";
 import { useRespondToOrder } from "@/lib/hooks/use-orders";
 import { formatPesewas } from "@/lib/utils/order";
 import type { GqlOrderDetail } from "@/types/graphql";
@@ -23,12 +25,8 @@ interface DesignerResponseSheetProps {
 }
 
 /**
- * Designer's response to a pending order. Used to auto-grab budget_max
- * silently on "Accept" - the budget is now a starting point, not a
- * ceiling, so the designer commits to an explicit price every time.
- * The field pre-fills with budget_max so the one-tap happy path still
- * works for designers who genuinely want that, but they can edit before
- * confirming.
+ * Designer's response to a pending order: accept at a price within the
+ * client's budget, send a counter-offer for the client to answer, or decline.
  */
 export function DesignerResponseSheet({
   order,
@@ -41,34 +39,40 @@ export function DesignerResponseSheet({
   const [acceptPriceGhs, setAcceptPriceGhs] = useState(
     ((order.budgetMax ?? 0) / 100).toFixed(2)
   );
-  const [counterPriceGhs, setCounterPriceGhs] = useState("");
-  const [counterMessage, setCounterMessage] = useState("");
   const [declineReason, setDeclineReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const { respondToOrder, loading } = useRespondToOrder();
 
-  const handleSubmit = async () => {
-    if (!action) return;
+  const choose = (next: typeof action) => {
+    setError(null);
+    setAction(next);
+  };
 
-    await respondToOrder({
-      orderId: order.id,
-      action,
-      acceptedPrice:
-        action === "accept"
-          ? Math.round(parseFloat(acceptPriceGhs) * 100)
-          : undefined,
-      counterPrice:
-        action === "counter"
-          ? Math.round(parseFloat(counterPriceGhs) * 100)
-          : undefined,
-      counterMessage:
-        action === "counter" ? counterMessage || undefined : undefined,
-      declineReason:
-        action === "decline" ? declineReason || undefined : undefined,
-    });
-
+  const finish = () => {
     setOpen(false);
-    setAction(null);
+    choose(null);
     onSuccess?.();
+  };
+
+  const handleSubmit = async () => {
+    if (action !== "accept" && action !== "decline") return;
+    setError(null);
+
+    try {
+      await respondToOrder({
+        orderId: order.id,
+        action,
+        acceptedPrice:
+          action === "accept"
+            ? Math.round(parseFloat(acceptPriceGhs) * 100)
+            : undefined,
+        declineReason:
+          action === "decline" ? declineReason || undefined : undefined,
+      });
+      finish();
+    } catch (err) {
+      setError(extractErrorMessage(err));
+    }
   };
 
   return (
@@ -89,7 +93,7 @@ export function DesignerResponseSheet({
           <div className="mt-6 grid gap-3">
             <Button
               size="lg"
-              onClick={() => setAction("accept")}
+              onClick={() => choose("accept")}
               className="w-full"
             >
               Accept at a price
@@ -97,7 +101,7 @@ export function DesignerResponseSheet({
             <Button
               variant="outline"
               size="lg"
-              onClick={() => setAction("counter")}
+              onClick={() => choose("counter")}
               className="w-full"
             >
               Counter Offer
@@ -105,7 +109,7 @@ export function DesignerResponseSheet({
             <Button
               variant="destructive"
               size="lg"
-              onClick={() => setAction("decline")}
+              onClick={() => choose("decline")}
               className="w-full"
             >
               Decline
@@ -117,7 +121,7 @@ export function DesignerResponseSheet({
               htmlFor="accept-price"
               label="Confirm price (GHS)"
               required
-              hint="Starts at the budget ceiling. Adjust before confirming if you agreed on a different amount."
+              hint="Up to the client's budget, or the price they offered. For anything higher, send a counter offer."
             >
               <Input
                 className="h-11"
@@ -139,55 +143,19 @@ export function DesignerResponseSheet({
               >
                 Confirm Accept
               </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => setAction(null)}
-              >
+              <Button variant="outline" size="lg" onClick={() => choose(null)}>
                 Back
               </Button>
             </div>
           </div>
         ) : action === "counter" ? (
-          <div className="mt-6 space-y-4">
-            <Field htmlFor="counter-price" label="Your Price (GHS)" required>
-              <Input
-                className="h-11"
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="e.g. 650.00"
-                value={counterPriceGhs}
-                onChange={(e) => setCounterPriceGhs(e.target.value)}
-              />
-            </Field>
-            <Field htmlFor="counter-message" label="Message">
-              <Textarea
-                placeholder="Explain your pricing..."
-                value={counterMessage}
-                onChange={(e) => setCounterMessage(e.target.value)}
-              />
-            </Field>
-            <div className="flex gap-2">
-              <Button
-                onClick={handleSubmit}
-                disabled={!counterPriceGhs}
-                loading={loading}
-                loadingLabel="Sending..."
-                size="lg"
-                className="flex-1"
-              >
-                Send Counter Offer
-              </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => setAction(null)}
-              >
-                Back
-              </Button>
-            </div>
-          </div>
+          <OfferForm
+            order={order}
+            submitLabel="Send Counter Offer"
+            cancelLabel="Back"
+            onCancel={() => choose(null)}
+            onSent={finish}
+          />
         ) : (
           <div className="mt-6 space-y-4">
             <Field htmlFor="decline-reason" label="Reason">
@@ -208,15 +176,17 @@ export function DesignerResponseSheet({
               >
                 Confirm Decline
               </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => setAction(null)}
-              >
+              <Button variant="outline" size="lg" onClick={() => choose(null)}>
                 Back
               </Button>
             </div>
           </div>
+        )}
+
+        {error && (
+          <p role="alert" className="text-status-error-fg text-p2 mt-4">
+            {error}
+          </p>
         )}
       </SheetContent>
     </Sheet>

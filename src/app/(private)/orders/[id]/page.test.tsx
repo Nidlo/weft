@@ -25,10 +25,11 @@ vi.mock("@/lib/hooks/use-auth-guard", () => ({
 vi.mock("@/lib/hooks/use-orders", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/hooks/use-orders")>()),
   useOrder: (...args: unknown[]) => useOrderSpy(...args),
-  useConfirmOrder: () => ({ confirmOrder: vi.fn(), loading: false }),
-  useAcceptProposedPrice: () => ({
-    acceptProposedPrice: vi.fn(),
-    loading: false,
+  useAnswerOffer: () => ({
+    acceptOffer: vi.fn(),
+    declineOffer: vi.fn(),
+    accepting: false,
+    declining: false,
   }),
   useProposeOrderPrice: () => ({ proposeOrderPrice: vi.fn(), loading: false }),
   useCancelOrder: () => ({ cancelOrder: vi.fn(), loading: false }),
@@ -160,7 +161,7 @@ const ORDER_FIXTURE = {
   materials: [],
   review: null,
   deliveredAt: null,
-  counterMessage: null,
+  offers: [],
   clientName: null,
   clientPhone: null,
   clientDisplayName: null,
@@ -401,6 +402,42 @@ describe("OrderDetailPage", () => {
         expect.objectContaining({ orderId: "order-abcdef12", status: "sewing" })
       )
     );
+  });
+
+  it("shows the offers with an answer for the person the open one was made to", async () => {
+    useAuthGuardSpy.mockReturnValue({ user: CLIENT_USER, isReady: true });
+    useOrderSpy.mockReturnValue({
+      order: {
+        ...ORDER_FIXTURE,
+        status: "pending",
+        confirmedPrice: null,
+        counterPrice: 180000,
+        offers: [
+          {
+            id: "offer-1",
+            authorId: "u-designer",
+            amount: 180000,
+            deadline: null,
+            message: "Beading takes longer.",
+            state: "open",
+            createdAt: "2026-12-30T10:00:00Z",
+          },
+        ],
+      },
+      loading: false,
+      refetch: vi.fn(),
+    });
+    renderWithSuspense(
+      <MockedProvider mocks={[]}>
+        <OrderDetailPage params={makePromise({ id: "order-abcdef12" })} />
+      </MockedProvider>
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Offers" })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Beading takes longer.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument();
   });
 
   it("offers the team chat only to people on the order's team", async () => {

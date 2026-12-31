@@ -27,6 +27,21 @@ export function isPausableStatus(status: string | null | undefined): boolean {
   );
 }
 
+/** Statuses at which either side may still offer a new price or deadline. */
+const NEGOTIABLE_STATUSES: OrderStatusKey[] = [
+  "pending",
+  "confirmed",
+  "fabric_ready",
+  "cutting",
+  "sewing",
+  "finishing",
+  "ready",
+];
+
+export function isNegotiableStatus(status: string): boolean {
+  return (NEGOTIABLE_STATUSES as readonly string[]).includes(status);
+}
+
 export type OrderStatusTone =
   | "neutral"
   | "info"

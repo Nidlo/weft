@@ -15,9 +15,9 @@ import {
   UPDATE_ORDER,
   CREATE_BLUEPRINT_OPTION,
   RESPOND_TO_ORDER,
-  CONFIRM_ORDER,
   PROPOSE_ORDER_PRICE,
-  ACCEPT_PROPOSED_PRICE,
+  ACCEPT_OFFER,
+  DECLINE_OFFER,
   UPDATE_ORDER_STATUS,
   CANCEL_ORDER,
   CONFIRM_DELIVERY,
@@ -39,7 +39,6 @@ import type {
   OrderProfitSummaryData,
   RespondToOrderData,
   RespondToOrderInput,
-  ConfirmOrderData,
   UpdateOrderStatusData,
   UpdateOrderStatusInput,
   CancelOrderData,
@@ -69,7 +68,6 @@ import type {
   PaymentLinkByTokenData,
   ProposeOrderPriceData,
   ProposeOrderPriceInput,
-  AcceptProposedPriceData,
 } from "@/types/graphql";
 
 export function useOrders(status?: string, first = 20, page = 1) {
@@ -137,22 +135,6 @@ export function useRespondToOrder() {
   return { respondToOrder, loading, error };
 }
 
-export function useConfirmOrder() {
-  const [mutate, { loading, error }] = useMutation<ConfirmOrderData>(
-    CONFIRM_ORDER,
-    {
-      refetchQueries: [{ query: MY_ORDERS }],
-    }
-  );
-
-  const confirmOrder = async (orderId: string) => {
-    const result = await mutate({ variables: { orderId } });
-    return result.data?.confirmOrder ?? null;
-  };
-
-  return { confirmOrder, loading, error };
-}
-
 export function useProposeOrderPrice(orderId: string | null) {
   const [mutate, { loading, error }] = useMutation<ProposeOrderPriceData>(
     PROPOSE_ORDER_PRICE,
@@ -174,25 +156,23 @@ export function useProposeOrderPrice(orderId: string | null) {
   return { proposeOrderPrice, loading, error };
 }
 
-export function useAcceptProposedPrice(orderId: string | null) {
-  const [mutate, { loading, error }] = useMutation<AcceptProposedPriceData>(
-    ACCEPT_PROPOSED_PRICE,
-    {
-      refetchQueries: orderId
-        ? [
-            { query: GET_ORDER, variables: { id: orderId } },
-            { query: MY_ORDERS },
-          ]
-        : [{ query: MY_ORDERS }],
-    }
-  );
-
-  const acceptProposedPrice = async (id: string) => {
-    const result = await mutate({ variables: { orderId: id } });
-    return result.data?.acceptProposedPrice ?? null;
+/** Accept or decline one offer the other side made on an order. */
+export function useAnswerOffer(orderId: string) {
+  const options = {
+    refetchQueries: [
+      { query: GET_ORDER, variables: { id: orderId } },
+      { query: MY_ORDERS },
+    ],
   };
+  const [accept, { loading: accepting }] = useMutation(ACCEPT_OFFER, options);
+  const [decline, { loading: declining }] = useMutation(DECLINE_OFFER, options);
 
-  return { acceptProposedPrice, loading, error };
+  return {
+    acceptOffer: (offerId: string) => accept({ variables: { offerId } }),
+    declineOffer: (offerId: string) => decline({ variables: { offerId } }),
+    accepting,
+    declining,
+  };
 }
 
 export function useUpdateOrderStatus() {

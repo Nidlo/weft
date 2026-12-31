@@ -79,14 +79,15 @@ export const GET_ORDER = gql`
       budgetMin
       budgetMax
       counterPrice
-      counterMessage
-      counterPriceBy {
+      offers {
         id
-        firstName
-        lastName
-        fullName
+        authorId
+        amount
+        deadline
+        message
+        state
+        createdAt
       }
-      counterPriceAt
       declineReason
       confirmedPrice
       deadline

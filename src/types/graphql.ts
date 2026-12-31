@@ -681,15 +681,8 @@ export interface GqlOrder {
   /** Null when the viewer's atelier role hides the price. */
   budgetMin: number | null;
   budgetMax: number | null;
+  /** The open offer's price, for order cards. */
   counterPrice: number | null;
-  counterMessage: string | null;
-  counterPriceBy?: {
-    id: string;
-    firstName?: string | null;
-    lastName?: string | null;
-    fullName?: string | null;
-  } | null;
-  counterPriceAt?: string | null;
   declineReason: string | null;
   confirmedPrice: number | null;
   deadline: string;
@@ -895,7 +888,28 @@ export interface GqlMyWorkItem extends GqlOrderAssignment {
   order: Pick<GqlOrder, "id" | "status" | "blueprint" | "deadline">;
 }
 
+export type OrderOfferState =
+  | "open"
+  | "accepted"
+  | "declined"
+  | "countered"
+  | "closed";
+
+export interface GqlOrderOffer {
+  id: string;
+  /** Null on old offers, which all came from the designer. */
+  authorId: string | null;
+  amount: number;
+  /** Null when the offer keeps the order's deadline. */
+  deadline: string | null;
+  message: string | null;
+  state: OrderOfferState;
+  createdAt: string;
+}
+
 export interface GqlOrderDetail extends GqlOrder {
+  /** Oldest first; empty when the viewer's atelier role hides the price. */
+  offers: GqlOrderOffer[];
   client: GqlUser | null;
   designer: GqlUserWithProfile;
   measurement: GqlMeasurement | null;
@@ -1094,26 +1108,22 @@ export interface OrderProfitSummaryData {
 
 export interface RespondToOrderInput {
   orderId: string;
-  action: "accept" | "counter" | "decline";
+  action: "accept" | "decline";
   /** Required when action = "accept". The amount the designer is agreeing to charge. */
   acceptedPrice?: number;
-  counterPrice?: number;
-  counterMessage?: string;
   declineReason?: string;
 }
 
 export interface ProposeOrderPriceInput {
   orderId: string;
   amount: number;
+  /** ISO date. Left out to keep the order's deadline. */
+  deadline?: string;
   message?: string;
 }
 
 export interface ProposeOrderPriceData {
   proposeOrderPrice: GqlOrder;
-}
-
-export interface AcceptProposedPriceData {
-  acceptProposedPrice: GqlOrder;
 }
 
 export interface UpdateOrderStatusInput {
@@ -1142,10 +1152,6 @@ export interface AddMaterialInput {
 
 export interface RespondToOrderData {
   respondToOrder: GqlOrder;
-}
-
-export interface ConfirmOrderData {
-  confirmOrder: GqlOrder;
 }
 
 export interface UpdateOrderStatusData {
