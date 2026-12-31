@@ -2074,6 +2074,18 @@ export interface GqlAtelierMember {
 
 export type MemberAvailability = "available" | "busy" | "away";
 
+export interface GqlAtelierMemberInsight {
+  userId: string;
+  name: string;
+  started: number;
+  openNow: number;
+  finished: number;
+  avgStepHours: number | null;
+  /** 0 to 1; null when nothing finished in the range. */
+  onTimeRate: number | null;
+  changesRequested: number;
+}
+
 export type AtelierInvitationStatus =
   | "pending"
   | "used"

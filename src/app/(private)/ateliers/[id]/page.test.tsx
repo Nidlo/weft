@@ -212,4 +212,27 @@ describe("AtelierSettingsPage", () => {
       screen.queryByRole("link", { name: /activity/i })
     ).not.toBeInTheDocument();
   });
+
+  it("offers Insights only with the see-insights permission", () => {
+    const member = { ...atelier, isOwner: false };
+    queryResult.current = {
+      data: { atelier: { ...member, viewerPermissions: ["see_insights"] } },
+      loading: false,
+    };
+    const { unmount } = render(<AtelierSettingsPage />);
+    expect(screen.getByRole("link", { name: /insights/i })).toHaveAttribute(
+      "href",
+      "/ateliers/a1/insights"
+    );
+    unmount();
+
+    queryResult.current = {
+      data: { atelier: { ...member, viewerPermissions: ["view_orders"] } },
+      loading: false,
+    };
+    render(<AtelierSettingsPage />);
+    expect(
+      screen.queryByRole("link", { name: /insights/i })
+    ).not.toBeInTheDocument();
+  });
 });

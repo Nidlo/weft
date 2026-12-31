@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@apollo/client/react";
 import {
+  ChartNoAxesColumn,
   History,
   ListOrdered,
   ShieldCheck,
@@ -79,6 +80,11 @@ export default function AtelierSettingsPage() {
     (atelier.isOwner ||
       (atelier.viewerPermissions ?? []).includes("manage_members") ||
       (atelier.viewerPermissions ?? []).includes("manage_roles"));
+
+  const canSeeInsights =
+    !!atelier &&
+    (atelier.isOwner ||
+      (atelier.viewerPermissions ?? []).includes("see_insights"));
 
   const save = async (input: AtelierInput) => {
     try {
@@ -194,6 +200,15 @@ export default function AtelierSettingsPage() {
                   icon={ListOrdered}
                   label="Stage templates"
                   description="How your orders move from fabric to ready"
+                  chevron
+                />
+              )}
+              {canSeeInsights && (
+                <MenuItem
+                  href={`/ateliers/${atelier.id}/insights`}
+                  icon={ChartNoAxesColumn}
+                  label="Insights"
+                  description="Workload, speed and on-time work per member"
                   chevron
                 />
               )}

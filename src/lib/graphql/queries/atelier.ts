@@ -100,3 +100,18 @@ export const ATELIER_MEMBERS = gql`
     }
   }
 `;
+
+export const ATELIER_INSIGHTS = gql`
+  query AtelierInsights($atelierId: ID!, $from: Date!, $to: Date!) {
+    atelierInsights(atelierId: $atelierId, from: $from, to: $to) {
+      userId
+      name
+      started
+      openNow
+      finished
+      avgStepHours
+      onTimeRate
+      changesRequested
+    }
+  }
+`;
