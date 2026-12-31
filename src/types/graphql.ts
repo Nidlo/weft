@@ -2139,3 +2139,22 @@ export interface GqlAtelierShowroom {
   totalReviews: number;
   reviews: GqlReview[];
 }
+
+export interface GqlSavedAtelier {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl: string | null;
+  city: string | null;
+}
+
+export interface SavedProfileIdsData {
+  savedProfileIds: string[];
+}
+
+export interface SavedProfilesData {
+  savedProfiles: {
+    designers: DesignerCard[];
+    ateliers: GqlSavedAtelier[];
+  };
+}

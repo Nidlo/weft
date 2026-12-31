@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   Coins,
+  Heart,
   LifeBuoy,
   LogOut,
   Mail,
@@ -59,6 +60,12 @@ const QUICK_LINKS: QuickLink[] = [
     icon: Ruler,
     label: "Body Vault",
     description: "Saved measurements + Fitscan AI",
+  },
+  {
+    href: "/saved",
+    icon: Heart,
+    label: "Saved",
+    description: "Designers and ateliers you want to come back to",
   },
   {
     href: "/earnings",

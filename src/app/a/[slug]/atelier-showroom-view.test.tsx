@@ -16,6 +16,12 @@ vi.mock("next/image", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+vi.mock("@/components/shared/save-button", () => ({
+  SaveButton: ({ kind, id }: { kind: string; id: string }) => (
+    <div data-testid="save-button">{`${kind}:${id}`}</div>
+  ),
+}));
+
 import { AtelierShowroomView } from "./atelier-showroom-view";
 
 const atelier: GqlAtelierShowroom = {
@@ -95,6 +101,12 @@ describe("AtelierShowroomView", () => {
     expect(
       screen.getByRole("link", { name: "Start an order" })
     ).toHaveAttribute("href", "/blueprint?designer=ama&atelier=a1");
+  });
+
+  it("offers to save the atelier", () => {
+    render(<AtelierShowroomView atelier={atelier} />);
+
+    expect(screen.getByTestId("save-button")).toHaveTextContent("atelier:a1");
   });
 
   it("says when the atelier is not taking orders", () => {

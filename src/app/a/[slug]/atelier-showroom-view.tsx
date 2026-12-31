@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { ThreadDivider } from "@/components/ui/thread-divider";
 import { ReviewCard } from "@/components/reviews/review-card";
+import { SaveButton } from "@/components/shared/save-button";
 import { ShareButtons } from "@/components/shared/share-buttons";
 import { APP_URL } from "@/lib/config";
 import type { GqlAtelierShowroom } from "@/types/graphql";
@@ -86,6 +87,12 @@ export function AtelierShowroomView({ atelier }: Props) {
                 Not taking new orders right now.
               </p>
             )}
+            <SaveButton
+              kind="atelier"
+              id={atelier.id}
+              name={atelier.name}
+              variant="outline"
+            />
             <ShareButtons
               url={`${APP_URL}/a/${atelier.slug}`}
               title={atelier.name}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowUpRight, Star, MapPin } from "lucide-react";
 
+import { SaveButton } from "@/components/shared/save-button";
 import { Badge } from "@/components/ui/badge";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -98,72 +99,85 @@ function MiniDesignerCard({ designer }: { designer: DesignerCard }) {
   const designerAvatar = useImageThumbnail(designer.avatarUrl, 112);
 
   return (
-    <Link
-      href={`/designer/${designer.slug}`}
-      className="group focus-visible:ring-ring focus-visible:ring-offset-background block shrink-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-    >
-      <GlassCard variant="solid" interactive glow="copper" className="w-55 p-4">
-        <div className="flex items-center gap-3">
-          <Avatar className="ring-border h-11 w-11 ring-1">
-            <AvatarImage src={designerAvatar} alt={name} />
-            <AvatarFallback className="bg-secondary text-p2 font-medium">
-              {getInitials(designer.displayName ?? designer.fullName)}
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0 flex-1">
-            <p className="text-p1 truncate font-semibold">{name}</p>
-            {designer.city && (
-              <p className="text-p2 text-muted-foreground flex items-center gap-1 truncate">
-                <MapPin className="h-3 w-3" aria-hidden />
-                <span className="truncate">
-                  {designer.city}
-                  {designer.distance != null && (
-                    <span className="text-muted-foreground/70">
-                      {" · "}
-                      {designer.distance.toFixed(1)} km
-                    </span>
-                  )}
-                </span>
-              </p>
-            )}
-          </div>
-        </div>
-
-        {specs.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-1">
-            {specs.slice(0, 2).map((s: string) => (
-              <Badge key={s} variant="neutral" className="text-p4 capitalize">
-                {s.replace(/-/g, " ")}
-              </Badge>
-            ))}
-            {specs.length > 2 && (
-              <Badge variant="neutral" className="text-p4">
-                +{specs.length - 2}
-              </Badge>
-            )}
-          </div>
-        )}
-
-        <div className="border-border/60 text-p2 mt-3 flex items-center justify-between border-t pt-2.5">
-          <div className="flex items-center gap-1">
-            <Star
-              className={cn(
-                "fill-copper text-copper h-3.5 w-3.5 transition-transform",
-                "group-hover:rotate-12"
+    <div className="relative shrink-0">
+      <Link
+        href={`/designer/${designer.slug}`}
+        className="group focus-visible:ring-ring focus-visible:ring-offset-background block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+      >
+        <GlassCard
+          variant="solid"
+          interactive
+          glow="copper"
+          className="w-55 p-4"
+        >
+          <div className="flex items-center gap-3">
+            <Avatar className="ring-border h-11 w-11 ring-1">
+              <AvatarImage src={designerAvatar} alt={name} />
+              <AvatarFallback className="bg-secondary text-p2 font-medium">
+                {getInitials(designer.displayName ?? designer.fullName)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1 pr-8">
+              <p className="text-p1 truncate font-semibold">{name}</p>
+              {designer.city && (
+                <p className="text-p2 text-muted-foreground flex items-center gap-1 truncate">
+                  <MapPin className="h-3 w-3" aria-hidden />
+                  <span className="truncate">
+                    {designer.city}
+                    {designer.distance != null && (
+                      <span className="text-muted-foreground/70">
+                        {" · "}
+                        {designer.distance.toFixed(1)} km
+                      </span>
+                    )}
+                  </span>
+                </p>
               )}
-              aria-hidden
-            />
-            <span className="font-semibold tabular-nums">
-              {designer.ratingAvg.toFixed(1)}
-            </span>
+            </div>
           </div>
-          {designer.pricingMin != null && designer.pricingMax != null && (
-            <span className="text-muted-foreground tabular-nums">
-              {formatPesewasShort(designer.pricingMin)}+
-            </span>
+
+          {specs.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-1">
+              {specs.slice(0, 2).map((s: string) => (
+                <Badge key={s} variant="neutral" className="text-p4 capitalize">
+                  {s.replace(/-/g, " ")}
+                </Badge>
+              ))}
+              {specs.length > 2 && (
+                <Badge variant="neutral" className="text-p4">
+                  +{specs.length - 2}
+                </Badge>
+              )}
+            </div>
           )}
-        </div>
-      </GlassCard>
-    </Link>
+
+          <div className="border-border/60 text-p2 mt-3 flex items-center justify-between border-t pt-2.5">
+            <div className="flex items-center gap-1">
+              <Star
+                className={cn(
+                  "fill-copper text-copper h-3.5 w-3.5 transition-transform",
+                  "group-hover:rotate-12"
+                )}
+                aria-hidden
+              />
+              <span className="font-semibold tabular-nums">
+                {designer.ratingAvg.toFixed(1)}
+              </span>
+            </div>
+            {designer.pricingMin != null && designer.pricingMax != null && (
+              <span className="text-muted-foreground tabular-nums">
+                {formatPesewasShort(designer.pricingMin)}+
+              </span>
+            )}
+          </div>
+        </GlassCard>
+      </Link>
+      <SaveButton
+        kind="designer"
+        id={designer.id}
+        name={name}
+        className="absolute top-1 right-1"
+      />
+    </div>
   );
 }

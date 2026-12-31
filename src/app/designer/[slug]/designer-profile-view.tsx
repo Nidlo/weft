@@ -26,6 +26,7 @@ import { ThreadDivider } from "@/components/ui/thread-divider";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { ReviewsSection } from "@/components/reviews/reviews-section";
 import { SocialLinksSection } from "@/components/designer-profile/social-links-section";
+import { SaveButton } from "@/components/shared/save-button";
 import { ShareButtons } from "@/components/shared/share-buttons";
 import { parseStringList } from "@/lib/utils/parse-list";
 import { formatPesewasShort } from "@/lib/utils/order";
@@ -233,11 +234,19 @@ export function DesignerProfileView({ designer, initialItem = null }: Props) {
               <MessageSquare className="size-4" aria-hidden />
               Message
             </Button>
-            <ShareButtons
-              url={`${typeof window !== "undefined" ? window.location.origin : ""}/designer/${profile?.slug ?? ""}`}
-              title={displayName}
-              specializations={specs}
-            />
+            <div className="flex items-center gap-2">
+              <SaveButton
+                kind="designer"
+                id={designer.id}
+                name={displayName}
+                variant="outline"
+              />
+              <ShareButtons
+                url={`${typeof window !== "undefined" ? window.location.origin : ""}/designer/${profile?.slug ?? ""}`}
+                title={displayName}
+                specializations={specs}
+              />
+            </div>
           </GlassCard>
         </div>
       </section>
