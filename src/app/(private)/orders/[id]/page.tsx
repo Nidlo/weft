@@ -57,6 +57,7 @@ import { OrderProgressBar } from "@/components/order/order-progress-bar";
 import { OrderTeamCard } from "@/components/order/order-team-card";
 import { CheckInCard } from "@/components/order/check-in-card";
 import { OrderActivity } from "@/components/order/order-activity";
+import { OrderAgainButton } from "@/components/order/order-again-button";
 import { OrderOffers } from "@/components/order/order-offers";
 import { OrderTimeline } from "@/components/order/order-timeline";
 import { TransitionPhotoPicker } from "@/components/order/transition-photo-picker";
@@ -911,6 +912,10 @@ export default function OrderDetailPage({
               )}
             </GlassCard>
           </SectionBlock>
+        )}
+
+        {order.status === "delivered" && isClient && (
+          <OrderAgainButton order={order} />
         )}
 
         {/* Leave a review CTA */}

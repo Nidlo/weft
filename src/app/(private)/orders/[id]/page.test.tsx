@@ -101,6 +101,9 @@ vi.mock("@/components/order/cost-book-panel", () => ({
 vi.mock("@/components/order/member-access-sheet", () => ({
   MemberAccessSheet: () => <button type="button">Who sees what</button>,
 }));
+vi.mock("@/components/order/order-again-button", () => ({
+  OrderAgainButton: () => <button type="button">Order again</button>,
+}));
 vi.mock("@/components/orders/order-edit-sheet", () => ({
   OrderEditSheet: () => <div data-testid="order-edit-sheet" />,
 }));
@@ -475,5 +478,32 @@ describe("OrderDetailPage", () => {
     expect(
       screen.queryByRole("button", { name: /team chat/i })
     ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["the client of a delivered order", "u-client", "delivered", true],
+    ["the client of a ready order", "u-client", "ready", false],
+    ["the client of a cancelled order", "u-client", "cancelled", false],
+    ["the designer", "u-designer", "delivered", false],
+  ])("offers to order again: %s", async (_, userId, status, offered) => {
+    useAuthGuardSpy.mockReturnValue({
+      user: { id: userId, isOnboarded: true },
+      isReady: true,
+    });
+    useOrderSpy.mockReturnValue({
+      order: { ...ORDER_FIXTURE, status },
+      loading: false,
+      refetch: vi.fn(),
+    });
+    renderWithSuspense(
+      <MockedProvider mocks={[]}>
+        <OrderDetailPage params={makePromise({ id: "order-abcdef12" })} />
+      </MockedProvider>
+    );
+
+    await screen.findByRole("heading", { level: 1, name: /kaba and slit/i });
+    expect(
+      screen.queryAllByRole("button", { name: "Order again" })
+    ).toHaveLength(offered ? 1 : 0);
   });
 });

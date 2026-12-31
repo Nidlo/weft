@@ -908,6 +908,8 @@ export interface GqlOrderOffer {
 }
 
 export interface GqlOrderDetail extends GqlOrder {
+  /** Null for a personal order, or once the atelier has closed. */
+  atelierId?: string | null;
   /** Oldest first; empty when the viewer's atelier role hides the price. */
   offers: GqlOrderOffer[];
   client: GqlUser | null;

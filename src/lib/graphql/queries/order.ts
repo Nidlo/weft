@@ -73,6 +73,7 @@ export const GET_ORDER = gql`
       id
       clientId
       designerId
+      atelierId
       measurementId
       blueprint
       status
@@ -120,6 +121,7 @@ export const GET_ORDER = gql`
         designerProfile {
           displayName
           slug
+          isAcceptingOrders
         }
       }
       measurement {

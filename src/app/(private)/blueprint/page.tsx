@@ -14,6 +14,7 @@ import {
   useReviseBlueprintDraft,
 } from "@/lib/hooks/use-blueprint-drafts";
 import { useSearchClients } from "@/lib/hooks/use-orders";
+import { isStepComplete } from "@/lib/utils/blueprint-steps";
 import { draftToStoreFields } from "@/lib/utils/draft-to-store";
 import type {
   CreateOrderData,
@@ -183,42 +184,6 @@ function BlueprintWizard() {
   const handleBack = () => {
     if (step > 0) {
       setStep(step - 1);
-    }
-  };
-
-  const canProceed = (): boolean => {
-    switch (step) {
-      case 0: // Garment & Occasion
-        return (
-          store.garmentType !== "" &&
-          (store.garmentType !== "other" ||
-            store.garmentTypeOther.trim().length > 0) &&
-          store.occasion !== ""
-        );
-      case 1: // Design Details
-        return (
-          Object.keys(store.designDetails).length > 0 ||
-          store.additionalDetails.length > 0 ||
-          store.freeText.trim().length > 0
-        );
-      case 2: // Reference Images (optional)
-        return true;
-      case 3: // Fabric
-        return (
-          store.fabricType !== "" &&
-          (store.fabricType !== "other" ||
-            store.fabricTypeOther.trim().length > 0)
-        );
-      case 4: // Measurements
-        return store.measurementId !== "";
-      case 5: // Budget & Timeline
-        return (
-          Number(store.budgetMin) > 0 &&
-          Number(store.budgetMax) >= Number(store.budgetMin) &&
-          store.deadline !== ""
-        );
-      default:
-        return true;
     }
   };
 
@@ -451,7 +416,7 @@ function BlueprintWizard() {
           onStepSelect={(i) => {
             if (i < step) setStep(i);
           }}
-          canProceed={canProceed()}
+          canProceed={isStepComplete(step, store)}
           saving={reviseDraftId ? revising : submitting}
           completeLabel={reviseDraftId ? "Send revision" : "Confirm & submit"}
           tourPrefix="newOrder"
