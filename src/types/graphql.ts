@@ -1756,6 +1756,7 @@ export type NotificationCategoryKey =
   | "PAYMENTS"
   | "MESSAGES"
   | "REMINDERS"
+  | "TEAM"
   | "MARKETING";
 
 export type NotificationChannelKey =
