@@ -2097,6 +2097,39 @@ export interface GqlAtelierMemberInsight {
   changesRequested: number;
 }
 
+export type AtelierFinanceList =
+  | "PAYMENTS"
+  | "OFFLINE"
+  | "REFUNDS"
+  | "PAID_OUT"
+  | "PAYOUTS_WAITING"
+  | "COSTS";
+
+export interface GqlAtelierFinanceTotal {
+  list: AtelierFinanceList;
+  count: number;
+  totalPesewas: number;
+}
+
+export interface GqlAtelierFinanceEntry {
+  id: string;
+  orderId: string;
+  orderReference: string | null;
+  /** The garment, or the item's name for a cost. */
+  label: string;
+  amountPesewas: number;
+  /** The platform fee already taken off a payout; null on other lists. */
+  feePesewas: number | null;
+  /** Why a payout isn't there yet; null on other lists. */
+  status: string | null;
+  date: string;
+}
+
+export interface GqlAtelierFinanceEntryPage {
+  entries: GqlAtelierFinanceEntry[];
+  hasMore: boolean;
+}
+
 export type AtelierInvitationStatus =
   | "pending"
   | "used"

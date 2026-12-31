@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   UserPlus,
   Users,
+  Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -59,6 +60,7 @@ export default function AtelierSettingsPage() {
   const enabled = useFeature("ateliers");
   const rolesOn = useFeature("atelier_roles");
   const teamProductionOn = useFeature("team_production");
+  const financeOn = useFeature("atelier_finance");
   const { data, loading, error } = useQuery<{ atelier: GqlAtelier }>(ATELIER, {
     variables: { id },
     skip: !isReady || !enabled,
@@ -85,6 +87,12 @@ export default function AtelierSettingsPage() {
     !!atelier &&
     (atelier.isOwner ||
       (atelier.viewerPermissions ?? []).includes("see_insights"));
+
+  const canSeeFinance =
+    financeOn &&
+    !!atelier &&
+    (atelier.isOwner ||
+      (atelier.viewerPermissions ?? []).includes("manage_finance"));
 
   const save = async (input: AtelierInput) => {
     try {
@@ -209,6 +217,15 @@ export default function AtelierSettingsPage() {
                   icon={ChartNoAxesColumn}
                   label="Insights"
                   description="Workload, speed and on-time work per member"
+                  chevron
+                />
+              )}
+              {canSeeFinance && (
+                <MenuItem
+                  href={`/ateliers/${atelier.id}/finance`}
+                  icon={Wallet}
+                  label="Finance"
+                  description="Payments, payouts and costs"
                   chevron
                 />
               )}

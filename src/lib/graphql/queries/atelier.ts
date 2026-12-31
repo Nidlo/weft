@@ -115,3 +115,43 @@ export const ATELIER_INSIGHTS = gql`
     }
   }
 `;
+
+export const ATELIER_FINANCE = gql`
+  query AtelierFinance($atelierId: ID!, $from: Date!, $to: Date!) {
+    atelierFinance(atelierId: $atelierId, from: $from, to: $to) {
+      list
+      count
+      totalPesewas
+    }
+  }
+`;
+
+export const ATELIER_FINANCE_ENTRIES = gql`
+  query AtelierFinanceEntries(
+    $atelierId: ID!
+    $from: Date!
+    $to: Date!
+    $list: AtelierFinanceList!
+    $page: Int!
+  ) {
+    atelierFinanceEntries(
+      atelierId: $atelierId
+      from: $from
+      to: $to
+      list: $list
+      page: $page
+    ) {
+      hasMore
+      entries {
+        id
+        orderId
+        orderReference
+        label
+        amountPesewas
+        feePesewas
+        status
+        date
+      }
+    }
+  }
+`;

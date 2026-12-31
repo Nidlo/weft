@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@apollo/client/react";
-import { format, subDays } from "date-fns";
 import { ArrowLeft } from "lucide-react";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
@@ -12,23 +11,13 @@ import { useFeature } from "@/lib/features";
 import { ATELIER, ATELIER_INSIGHTS } from "@/lib/graphql/queries/atelier";
 import { serverErrorMessage } from "@/lib/graphql/error-code";
 import type { GqlAtelier, GqlAtelierMemberInsight } from "@/types/graphql";
+import {
+  DateRangePicker,
+  lastDays,
+} from "@/components/atelier/date-range-picker";
 import { AppShell } from "@/components/layout/app-shell";
-import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-
-const PRESETS = [7, 30, 90];
-
-/** The last `days` days, today included. */
-function lastDays(days: number) {
-  const today = new Date();
-  return {
-    from: format(subDays(today, days - 1), "yyyy-MM-dd"),
-    to: format(today, "yyyy-MM-dd"),
-  };
-}
 
 export default function AtelierInsightsPage() {
   const { id } = useParams<{ id: string }>();
@@ -73,48 +62,7 @@ export default function AtelierInsightsPage() {
           </p>
         </div>
 
-        {allowed && (
-          <div className="space-y-3">
-            <div className="flex flex-wrap gap-2">
-              {PRESETS.map((days) => {
-                const preset = lastDays(days);
-                const active =
-                  preset.from === range.from && preset.to === range.to;
-                return (
-                  <Button
-                    key={days}
-                    size="sm"
-                    variant={active ? "default" : "outline"}
-                    aria-pressed={active}
-                    onClick={() => setRange(preset)}
-                  >
-                    Last {days} days
-                  </Button>
-                );
-              })}
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label htmlFor="insights-from">From</Label>
-                <Input
-                  id="insights-from"
-                  type="date"
-                  value={range.from}
-                  onChange={(e) => setRange({ ...range, from: e.target.value })}
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="insights-to">To</Label>
-                <Input
-                  id="insights-to"
-                  type="date"
-                  value={range.to}
-                  onChange={(e) => setRange({ ...range, to: e.target.value })}
-                />
-              </div>
-            </div>
-          </div>
-        )}
+        {allowed && <DateRangePicker value={range} onChange={setRange} />}
 
         {error ? (
           <GlassCard variant="solid" className="p-6" role="alert">

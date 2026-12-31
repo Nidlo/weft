@@ -235,4 +235,30 @@ describe("AtelierSettingsPage", () => {
       screen.queryByRole("link", { name: /insights/i })
     ).not.toBeInTheDocument();
   });
+
+  it.each([
+    ["manage_finance", ["ateliers", "atelier_finance"], true],
+    ["view_orders", ["ateliers", "atelier_finance"], false],
+    ["manage_finance", ["ateliers"], false],
+  ])(
+    "offers Finance with %s and switches %j: %s",
+    (permission, features, offered) => {
+      useAuthStore.setState({ user: { ...user, features } });
+      queryResult.current = {
+        data: {
+          atelier: {
+            ...atelier,
+            isOwner: false,
+            viewerPermissions: [permission],
+          },
+        },
+        loading: false,
+      };
+      render(<AtelierSettingsPage />);
+
+      expect(screen.queryAllByRole("link", { name: /finance/i })).toHaveLength(
+        offered ? 1 : 0
+      );
+    }
+  );
 });
