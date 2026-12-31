@@ -28,6 +28,8 @@ import type {
 import { ShareButtons } from "@/components/shared/share-buttons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useSpecializations } from "@/lib/hooks/use-specializations";
+import { memberStatus, skillNames } from "@/lib/utils/member-status";
 import { Field } from "@/components/ui/field";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Input } from "@/components/ui/input";
@@ -350,6 +352,7 @@ function AssignForm({
     { variables: { atelierId } }
   );
   const [assignOrder, { loading }] = useMutation(ASSIGN_ORDER);
+  const { specializations } = useSpecializations();
   const members = (data?.atelierMembers ?? []).filter(
     (m) => !onItUserIds.includes(m.userId)
   );
@@ -387,12 +390,19 @@ function AssignForm({
 
       <Select value={userId} onValueChange={setUserId}>
         <SelectTrigger aria-label="Member" className="h-11 w-full">
-          <SelectValue placeholder="Pick a member" />
+          <SelectValue placeholder="Pick a member">
+            {members.find((m) => m.userId === userId)?.name}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
           {members.map((m) => (
             <SelectItem key={m.userId} value={m.userId}>
-              {m.isYou ? `${m.name} (you)` : m.name}
+              <span className="flex flex-col items-start">
+                <span>{m.isYou ? `${m.name} (you)` : m.name}</span>
+                <span className="text-muted-foreground text-p2">
+                  {memberLine(m, skillNames(m.skills, specializations))}
+                </span>
+              </span>
             </SelectItem>
           ))}
         </SelectContent>
@@ -692,4 +702,14 @@ function HandOffForm({
       </DialogFooter>
     </form>
   );
+}
+
+function memberLine(member: GqlAtelierMember, skills: string[]): string {
+  return [
+    skills.slice(0, 3).join(", "),
+    `${member.openWork} open`,
+    memberStatus(member),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }

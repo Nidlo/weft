@@ -26,6 +26,18 @@ vi.mock("@apollo/client/react", async () => {
   };
 });
 vi.mock("@/lib/graphql/client", () => ({ apolloClient: { clearStore } }));
+vi.mock("@/lib/hooks/use-specializations", () => ({
+  useSpecializations: () => ({
+    specializations: [
+      { slug: "beading", name: "Beading" },
+      { slug: "kente", name: "Kente" },
+    ],
+  }),
+}));
+vi.mock("@/components/atelier/member-details-dialog", () => ({
+  MemberDetailsDialog: ({ member }: { member: { name: string } | null }) =>
+    member ? <div role="dialog">Editing {member.name}</div> : null,
+}));
 vi.mock("@/lib/hooks/use-auth-guard", () => ({
   useAuthGuard: () => ({ isReady: true }),
 }));
@@ -90,6 +102,10 @@ const owner = {
   isOwner: true,
   isYou: true,
   joinedAt: null,
+  skills: [],
+  availability: "available",
+  awayUntil: null,
+  openWork: 0,
 };
 const kojo = {
   userId: "u-kojo",
@@ -100,6 +116,10 @@ const kojo = {
   isOwner: false,
   isYou: false,
   joinedAt: null,
+  skills: ["beading", "kente"],
+  availability: "busy",
+  awayUntil: null,
+  openWork: 1,
 };
 
 const assign = vi.fn<(url: string) => void>();
@@ -213,6 +233,32 @@ describe("AtelierMembersPage", () => {
 
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.getByText("Designer")).toBeInTheDocument();
+  });
+
+  it("shows skills and availability, and Edit only on your own row without the permission", () => {
+    atelierResult.current = {
+      data: { atelier: { ...atelier, viewerPermissions: ["view_orders"] } },
+    };
+    render(<AtelierMembersPage />);
+
+    expect(screen.getByText("Busy")).toBeInTheDocument();
+    expect(screen.getByText("Beading, Kente")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Edit your details" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Edit Kojo" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("lets a member who manages members edit anyone", () => {
+    atelierResult.current = {
+      data: { atelier: { ...atelier, viewerPermissions: ["manage_members"] } },
+    };
+    render(<AtelierMembersPage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit Kojo" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Editing Kojo");
   });
 
   it("shows the access message to someone removed from the atelier", () => {

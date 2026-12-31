@@ -93,6 +93,10 @@ export const ATELIER_MEMBERS = gql`
       isOwner
       isYou
       joinedAt
+      skills
+      availability
+      awayUntil
+      openWork
     }
   }
 `;

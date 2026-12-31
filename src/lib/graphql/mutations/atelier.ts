@@ -146,3 +146,27 @@ export const SET_ORDER_MEMBER_PERMISSION = gql`
     )
   }
 `;
+
+export const UPDATE_ATELIER_MEMBER = gql`
+  mutation UpdateAtelierMember(
+    $atelierId: ID!
+    $userId: ID!
+    $skills: [String!]!
+    $availability: String!
+    $awayUntil: Date
+  ) {
+    updateAtelierMember(
+      atelierId: $atelierId
+      userId: $userId
+      skills: $skills
+      availability: $availability
+      awayUntil: $awayUntil
+    ) {
+      userId
+      skills
+      availability
+      awayUntil
+      openWork
+    }
+  }
+`;

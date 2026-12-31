@@ -22,12 +22,15 @@ import {
   TRANSFER_ATELIER,
 } from "@/lib/graphql/mutations/atelier";
 import { serverErrorMessage } from "@/lib/graphql/error-code";
+import { useSpecializations } from "@/lib/hooks/use-specializations";
+import { memberStatus, skillNames } from "@/lib/utils/member-status";
 import type {
   GqlAtelier,
   GqlAtelierMember,
   GqlAtelierRole,
 } from "@/types/graphql";
 import { AppShell } from "@/components/layout/app-shell";
+import { MemberDetailsDialog } from "@/components/atelier/member-details-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -79,11 +82,12 @@ export default function AtelierMembersPage() {
     refetchQueries: [{ query: ATELIER_MEMBERS, variables: { atelierId: id } }],
   });
   const rolesOn = useFeature("atelier_roles");
-  const canSetRoles =
-    rolesOn &&
-    (atelierQuery.data?.atelier?.viewerPermissions ?? []).includes(
-      "manage_members"
-    );
+  const canManageMembers = (
+    atelierQuery.data?.atelier?.viewerPermissions ?? []
+  ).includes("manage_members");
+  const canSetRoles = rolesOn && canManageMembers;
+  const { specializations } = useSpecializations();
+  const [editing, setEditing] = useState<GqlAtelierMember | null>(null);
   const rolesQuery = useQuery<{ atelierRoles: GqlAtelierRole[] }>(
     ATELIER_ROLES,
     { variables: { atelierId: id }, skip: skip || !canSetRoles }
@@ -233,7 +237,21 @@ export default function AtelierMembersPage() {
                         <Badge variant="outline">{member.roleName}</Badge>
                       )
                     )}
+                    <MemberSummary
+                      member={member}
+                      names={skillNames(member.skills, specializations)}
+                    />
                   </div>
+                  {(member.isYou || canManageMembers) && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setEditing(member)}
+                      aria-label={`Edit ${member.isYou ? "your details" : member.name}`}
+                    >
+                      Edit
+                    </Button>
+                  )}
                   {atelier.isOwner && !member.isOwner && (
                     <>
                       <Button
@@ -270,6 +288,12 @@ export default function AtelierMembersPage() {
           </ul>
         )}
 
+        <MemberDetailsDialog
+          atelierId={id}
+          member={editing}
+          onClose={() => setEditing(null)}
+        />
+
         <Dialog
           open={!!pending}
           onOpenChange={(open) => !open && setPending(null)}
@@ -298,5 +322,29 @@ export default function AtelierMembersPage() {
         </Dialog>
       </div>
     </AppShell>
+  );
+}
+
+function MemberSummary({
+  member,
+  names,
+}: {
+  member: GqlAtelierMember;
+  names: string[];
+}) {
+  const status = memberStatus(member);
+  if (names.length === 0 && !status) return null;
+  const shown = names.slice(0, 3).join(", ");
+  const more = names.length > 3 ? ` +${names.length - 3}` : "";
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-2">
+      {status && <Badge variant="secondary">{status}</Badge>}
+      {names.length > 0 && (
+        <span className="text-muted-foreground text-p2">
+          {shown}
+          {more}
+        </span>
+      )}
+    </div>
   );
 }

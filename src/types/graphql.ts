@@ -2066,7 +2066,13 @@ export interface GqlAtelierMember {
   isOwner: boolean;
   isYou: boolean;
   joinedAt: string | null;
+  skills: string[];
+  availability: MemberAvailability;
+  awayUntil: string | null;
+  openWork: number;
 }
+
+export type MemberAvailability = "available" | "busy" | "away";
 
 export type AtelierInvitationStatus =
   | "pending"

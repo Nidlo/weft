@@ -19,6 +19,11 @@ import type {
 import { OrderTeamCard } from "./order-team-card";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/lib/hooks/use-specializations", () => ({
+  useSpecializations: () => ({
+    specializations: [{ slug: "beading", name: "Beading" }],
+  }),
+}));
 
 beforeAll(() => {
   // jsdom lacks the pointer-capture and scroll APIs Radix Select calls.
@@ -84,6 +89,10 @@ const MEMBERS = {
           isOwner: false,
           isYou: false,
           joinedAt: null,
+          skills: ["beading"],
+          availability: "away",
+          awayUntil: "2027-01-05",
+          openWork: 2,
         },
       ],
     },
@@ -247,7 +256,9 @@ describe("OrderTeamCard", () => {
 
     await user.click(screen.getByRole("button", { name: "Assign someone" }));
     await user.click(screen.getByRole("combobox", { name: "Member" }));
-    await user.click(await screen.findByRole("option", { name: "Esi" }));
+    const option = await screen.findByRole("option", { name: /Esi/ });
+    expect(option).toHaveTextContent("Beading · 2 open · Away until 5 Jan");
+    await user.click(option);
     await user.type(screen.getByLabelText(/Instructions/), "Bead it");
     await user.click(screen.getByRole("button", { name: "Assign" }));
 
