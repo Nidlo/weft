@@ -59,6 +59,10 @@ export function OrderTimeline({ updates, steps = [] }: OrderTimelineProps) {
               ? `Started at ${stageName}`
               : stageName;
 
+          const actorName = update.updatedBy
+            ? update.updatedBy.fullName
+            : "Nidlo";
+
           return (
             <li key={update.id} className="flex gap-3">
               <div className="flex flex-col items-center pt-1.5">
@@ -126,11 +130,11 @@ export function OrderTimeline({ updates, steps = [] }: OrderTimelineProps) {
                 <div className="mt-1.5 flex items-center gap-1.5">
                   <Avatar className="size-5">
                     <AvatarFallback className="text-p4">
-                      {update.updatedBy.fullName?.charAt(0) ?? "?"}
+                      {actorName?.charAt(0) ?? "?"}
                     </AvatarFallback>
                   </Avatar>
                   <span className="text-muted-foreground text-p2">
-                    {update.updatedBy.fullName}
+                    {actorName}
                   </span>
                 </div>
               </div>

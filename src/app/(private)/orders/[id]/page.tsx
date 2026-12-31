@@ -367,8 +367,8 @@ export default function OrderDetailPage({
                 </span>
               </span>
             )}
-            {order.status === "pending" && (
-              <ResponseCountdown createdAt={order.createdAt} />
+            {order.respondBy && (
+              <ResponseCountdown respondBy={order.respondBy} />
             )}
           </div>
         </header>

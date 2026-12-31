@@ -90,6 +90,7 @@ export const GET_ORDER = gql`
         createdAt
       }
       declineReason
+      respondBy
       confirmedPrice
       deadline
       deadlineStart

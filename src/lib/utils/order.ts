@@ -242,13 +242,6 @@ export function getDaysUntilDeadline(
 }
 
 /**
- * Designer-response window for newly-placed pending orders. After this
- * elapses without a designer response, BE-NIDLO-ORDER-09 auto-cancels the
- * order. Keep in sync with the backend constant. (FE-NIDLO-ORDER-02)
- */
-export const ORDER_RESPONSE_WINDOW_HOURS = 24;
-
-/**
  * Human-friendly remaining-time string for the pending-order response
  * window. Returns:
  *   - "Designer has 23h left" when >= 1h
@@ -259,13 +252,10 @@ export const ORDER_RESPONSE_WINDOW_HOURS = 24;
  * via setInterval). Returning a string keeps the call site declarative.
  */
 export function getResponseTimeLeft(
-  createdAt: string,
-  windowHours: number = ORDER_RESPONSE_WINDOW_HOURS,
+  respondBy: string,
   now: Date = new Date()
 ): string {
-  const created = new Date(createdAt).getTime();
-  const cutoff = created + windowHours * 60 * 60 * 1000;
-  const remainingMs = cutoff - now.getTime();
+  const remainingMs = new Date(respondBy).getTime() - now.getTime();
 
   if (remainingMs <= 0) return "Response window expired";
 
@@ -283,13 +273,10 @@ export function getResponseTimeLeft(
  * mid-window, red close to expiry / past it.
  */
 export function getResponseTimeColor(
-  createdAt: string,
-  windowHours: number = ORDER_RESPONSE_WINDOW_HOURS,
+  respondBy: string,
   now: Date = new Date()
 ): string {
-  const created = new Date(createdAt).getTime();
-  const cutoff = created + windowHours * 60 * 60 * 1000;
-  const remainingMs = cutoff - now.getTime();
+  const remainingMs = new Date(respondBy).getTime() - now.getTime();
   const oneHour = 60 * 60 * 1000;
 
   if (remainingMs <= 0) return "text-status-error-fg";

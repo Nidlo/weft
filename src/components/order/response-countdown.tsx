@@ -2,25 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { Clock } from "lucide-react";
-import {
-  getResponseTimeColor,
-  getResponseTimeLeft,
-  ORDER_RESPONSE_WINDOW_HOURS,
-} from "@/lib/utils/order";
+import { getResponseTimeColor, getResponseTimeLeft } from "@/lib/utils/order";
 
 /**
  * Pending-order response-window countdown ("Designer has 23h left").
- * Backend cancels the order if no response inside the window
- * (BE-NIDLO-ORDER-09 / FE-NIDLO-ORDER-02). Re-renders every minute so
- * the chip stays accurate without surrounding refetches.
+ * The order is declined automatically once `respondBy` passes without an
+ * answer. Re-renders every minute so the chip stays accurate without
+ * surrounding refetches.
  */
-export function ResponseCountdown({
-  createdAt,
-  windowHours = ORDER_RESPONSE_WINDOW_HOURS,
-}: {
-  createdAt: string;
-  windowHours?: number;
-}) {
+export function ResponseCountdown({ respondBy }: { respondBy: string }) {
   const [now, setNow] = useState<Date>(() => new Date());
 
   useEffect(() => {
@@ -28,8 +18,8 @@ export function ResponseCountdown({
     return () => clearInterval(id);
   }, []);
 
-  const text = getResponseTimeLeft(createdAt, windowHours, now);
-  const color = getResponseTimeColor(createdAt, windowHours, now);
+  const text = getResponseTimeLeft(respondBy, now);
+  const color = getResponseTimeColor(respondBy, now);
 
   return (
     <span

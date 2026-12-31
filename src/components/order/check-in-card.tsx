@@ -69,7 +69,7 @@ export function CheckInCard({
       {pending ? (
         <div>
           <p className="text-p1 font-semibold">
-            Check-in from {pending.updatedBy.fullName}
+            Check-in from {pending.updatedBy?.fullName ?? "a team member"}
           </p>
           {pending.notes && (
             <p className="text-p1 mt-1 whitespace-pre-line">{pending.notes}</p>

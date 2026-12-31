@@ -506,4 +506,24 @@ describe("OrderDetailPage", () => {
       screen.queryAllByRole("button", { name: "Order again" })
     ).toHaveLength(offered ? 1 : 0);
   });
+
+  it.each([
+    ["the designer still has to answer", "2026-12-31T10:00:00Z", 1],
+    ["the designer has answered", null, 0],
+  ])("counts down only while %s", async (_, respondBy, shown) => {
+    useAuthGuardSpy.mockReturnValue({ user: CLIENT_USER, isReady: true });
+    useOrderSpy.mockReturnValue({
+      order: { ...ORDER_FIXTURE, status: "pending", respondBy },
+      loading: false,
+      refetch: vi.fn(),
+    });
+    renderWithSuspense(
+      <MockedProvider mocks={[]}>
+        <OrderDetailPage params={makePromise({ id: "order-abcdef12" })} />
+      </MockedProvider>
+    );
+
+    await screen.findByRole("heading", { level: 1, name: /kaba and slit/i });
+    expect(screen.queryAllByTestId("response-countdown")).toHaveLength(shown);
+  });
 });

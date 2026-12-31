@@ -2,6 +2,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import { ResponseCountdown } from "./response-countdown";
 
+const inMinutes = (minutes: number): string =>
+  new Date(Date.now() + minutes * 60 * 1000).toISOString();
+
 /**
  * The component renders a chip whose text + color refreshes every minute
  * as the response window narrows. These tests pin both the initial paint
@@ -21,27 +24,24 @@ describe("<ResponseCountdown />", () => {
   });
 
   it("renders the initial remaining-time text on first paint", () => {
-    // Created 1 hour ago, default 24h window → 23h left.
-    const createdAt = new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString();
+    const respondBy = inMinutes(23 * 60);
 
-    render(<ResponseCountdown createdAt={createdAt} />);
+    render(<ResponseCountdown respondBy={respondBy} />);
 
     expect(screen.getByText("Designer has 23h left")).toBeInTheDocument();
   });
 
   it("uses the muted tone when more than 1h remains", () => {
-    const createdAt = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(); // 19h left
-    const { container } = render(<ResponseCountdown createdAt={createdAt} />);
+    const respondBy = inMinutes(19 * 60);
+    const { container } = render(<ResponseCountdown respondBy={respondBy} />);
 
     const span = container.querySelector("span[role='status']");
     expect(span?.className).toContain("text-muted-foreground");
   });
 
   it("escalates to warning tone in the last hour", () => {
-    const createdAt = new Date(
-      Date.now() - 23 * 60 * 60 * 1000 - 30 * 60 * 1000
-    ).toISOString(); // 30m left
-    const { container } = render(<ResponseCountdown createdAt={createdAt} />);
+    const respondBy = inMinutes(30);
+    const { container } = render(<ResponseCountdown respondBy={respondBy} />);
 
     const span = container.querySelector("span[role='status']");
     expect(span?.className).toContain("text-status-warning-fg");
@@ -49,8 +49,8 @@ describe("<ResponseCountdown />", () => {
   });
 
   it("renders the expired sentinel + error tone past cutoff", () => {
-    const createdAt = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(); // expired 1h ago
-    const { container } = render(<ResponseCountdown createdAt={createdAt} />);
+    const respondBy = inMinutes(-60);
+    const { container } = render(<ResponseCountdown respondBy={respondBy} />);
 
     expect(screen.getByText("Response window expired")).toBeInTheDocument();
     const span = container.querySelector("span[role='status']");
@@ -61,10 +61,8 @@ describe("<ResponseCountdown />", () => {
     // 58m 59s remaining → ceil(58.98m) = "59m left". After 1 minute the
     // component's setInterval fires, the chip recomputes against the new
     // wall-clock, and the label drops to "58m left".
-    const createdAt = new Date(
-      Date.now() - 23 * 60 * 60 * 1000 - 1 * 60 * 1000 - 1 * 1000
-    ).toISOString();
-    const { container } = render(<ResponseCountdown createdAt={createdAt} />);
+    const respondBy = inMinutes(59 - 1 / 60);
+    const { container } = render(<ResponseCountdown respondBy={respondBy} />);
 
     expect(container.textContent).toContain("Designer has 59m left");
 
@@ -79,8 +77,8 @@ describe("<ResponseCountdown />", () => {
   });
 
   it("declares aria-live polite + role=status for screen readers", () => {
-    const createdAt = new Date().toISOString();
-    const { container } = render(<ResponseCountdown createdAt={createdAt} />);
+    const respondBy = inMinutes(24 * 60);
+    const { container } = render(<ResponseCountdown respondBy={respondBy} />);
 
     const span = container.querySelector("span[role='status']");
     expect(span).not.toBeNull();
@@ -89,19 +87,11 @@ describe("<ResponseCountdown />", () => {
 
   it("clears the interval on unmount (no leak on route change)", () => {
     const clearSpy = vi.spyOn(globalThis, "clearInterval");
-    const createdAt = new Date().toISOString();
-    const { unmount } = render(<ResponseCountdown createdAt={createdAt} />);
+    const respondBy = inMinutes(24 * 60);
+    const { unmount } = render(<ResponseCountdown respondBy={respondBy} />);
 
     unmount();
     expect(clearSpy).toHaveBeenCalled();
     clearSpy.mockRestore();
-  });
-
-  it("respects a custom windowHours override", () => {
-    // 2h window, created 30m ago → 1.5h remaining → "2h left" (Math.ceil).
-    const createdAt = new Date(Date.now() - 30 * 60 * 1000).toISOString();
-    render(<ResponseCountdown createdAt={createdAt} windowHours={2} />);
-
-    expect(screen.getByText("Designer has 2h left")).toBeInTheDocument();
   });
 });

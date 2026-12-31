@@ -183,51 +183,44 @@ describe("getDaysUntilDeadline / getDeadlineColor", () => {
 describe("getResponseTimeLeft / getResponseTimeColor", () => {
   // Pin "now" to a deterministic instant so the math is verifiable.
   const NOW = new Date("2026-05-03T12:00:00Z");
-  // Helper: a `createdAt` such that the response window cuts off at NOW + offset.
-  const createdAtCutoff = (msFromNow: number): string =>
-    new Date(NOW.getTime() - 24 * 60 * 60 * 1000 + msFromNow).toISOString();
+  const fromNow = (ms: number): string =>
+    new Date(NOW.getTime() + ms).toISOString();
 
   it("formats hours-remaining when more than 1h is left", () => {
-    expect(
-      getResponseTimeLeft(createdAtCutoff(5 * 60 * 60 * 1000), 24, NOW)
-    ).toBe("Designer has 5h left");
+    expect(getResponseTimeLeft(fromNow(5 * 60 * 60 * 1000), NOW)).toBe(
+      "Designer has 5h left"
+    );
   });
 
   it("formats minutes-remaining when less than 1h is left", () => {
-    expect(getResponseTimeLeft(createdAtCutoff(45 * 60 * 1000), 24, NOW)).toBe(
+    expect(getResponseTimeLeft(fromNow(45 * 60 * 1000), NOW)).toBe(
       "Designer has 45m left"
     );
   });
 
   it("returns expired text when the cutoff has passed", () => {
-    expect(getResponseTimeLeft(createdAtCutoff(-60 * 1000), 24, NOW)).toBe(
+    expect(getResponseTimeLeft(fromNow(-60 * 1000), NOW)).toBe(
       "Response window expired"
     );
   });
 
   it("expired exactly at cutoff (boundary)", () => {
-    expect(getResponseTimeLeft(createdAtCutoff(0), 24, NOW)).toBe(
+    expect(getResponseTimeLeft(fromNow(0), NOW)).toBe(
       "Response window expired"
     );
   });
 
-  it("uses a custom window length when supplied", () => {
-    // 12-hour window, 6 hours remaining
-    const created = new Date(NOW.getTime() - 6 * 60 * 60 * 1000).toISOString();
-    expect(getResponseTimeLeft(created, 12, NOW)).toBe("Designer has 6h left");
-  });
-
   it("color escalates as the window narrows", () => {
     // > 1h: muted
-    expect(
-      getResponseTimeColor(createdAtCutoff(5 * 60 * 60 * 1000), 24, NOW)
-    ).toBe("text-muted-foreground");
+    expect(getResponseTimeColor(fromNow(5 * 60 * 60 * 1000), NOW)).toBe(
+      "text-muted-foreground"
+    );
     // <= 1h, > 0: warning
-    expect(getResponseTimeColor(createdAtCutoff(30 * 60 * 1000), 24, NOW)).toBe(
+    expect(getResponseTimeColor(fromNow(30 * 60 * 1000), NOW)).toBe(
       "text-status-warning-fg"
     );
     // <= 0: error
-    expect(getResponseTimeColor(createdAtCutoff(-60 * 1000), 24, NOW)).toBe(
+    expect(getResponseTimeColor(fromNow(-60 * 1000), NOW)).toBe(
       "text-status-error-fg"
     );
   });

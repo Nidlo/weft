@@ -684,6 +684,8 @@ export interface GqlOrder {
   /** The open offer's price, for order cards. */
   counterPrice: number | null;
   declineReason: string | null;
+  /** When the designer has to answer by; null once they have, or the order moved on. */
+  respondBy?: string | null;
   confirmedPrice: number | null;
   deadline: string;
   deadlineStart: string | null;
@@ -1012,7 +1014,8 @@ export interface GqlOrderUpdate {
   skipped?: string[];
   /** check_in, approval or change_request for the team's check-ins; null for a status move. */
   kind?: "check_in" | "approval" | "change_request" | null;
-  updatedBy: GqlUser;
+  /** Null when Nidlo made the change itself. */
+  updatedBy: GqlUser | null;
   createdAt: string;
 }
 

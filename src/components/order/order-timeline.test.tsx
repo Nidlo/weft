@@ -62,6 +62,23 @@ describe("OrderTimeline", () => {
     );
   });
 
+  it("credits Nidlo for a change nobody made", () => {
+    render(
+      <OrderTimeline
+        updates={[
+          makeUpdate("u1", "declined", {
+            notes: "No response within 24 hours.",
+            updatedBy: null,
+          }),
+        ]}
+      />
+    );
+
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      /Declined.*No response within 24 hours\..*Nidlo/
+    );
+  });
+
   it("names the order's own stage when an update has one", () => {
     render(
       <OrderTimeline
