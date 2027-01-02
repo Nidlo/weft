@@ -231,6 +231,30 @@ describe("OrderDetailPage", () => {
     ).toBeInTheDocument();
   });
 
+  it.each([true, false])(
+    "offers to report a problem only when the server allows it: %s",
+    async (allowed) => {
+      useAuthGuardSpy.mockReturnValue({ user: CLIENT_USER, isReady: true });
+      useOrderSpy.mockReturnValue({
+        order: {
+          ...ORDER_FIXTURE,
+          viewerCanReportProblem: allowed,
+          dispute: null,
+        },
+        loading: false,
+        refetch: vi.fn(),
+      });
+      renderWithSuspense(
+        <OrderDetailPage params={makePromise({ id: "order-abcdef12" })} />
+      );
+      await screen.findByRole("heading", { level: 1 });
+
+      expect(
+        screen.queryAllByRole("button", { name: "Report a problem" })
+      ).toHaveLength(allowed ? 1 : 0);
+    }
+  );
+
   it("renders the editorial header with garment type + status pill", async () => {
     useAuthGuardSpy.mockReturnValue({ user: CLIENT_USER, isReady: true });
     useOrderSpy.mockReturnValue({

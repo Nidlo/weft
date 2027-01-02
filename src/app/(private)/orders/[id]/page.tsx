@@ -58,6 +58,7 @@ import { OrderTeamCard } from "@/components/order/order-team-card";
 import { CheckInCard } from "@/components/order/check-in-card";
 import { OrderActivity } from "@/components/order/order-activity";
 import { OrderAgainButton } from "@/components/order/order-again-button";
+import { OrderDispute } from "@/components/order/order-dispute";
 import { OrderOffers } from "@/components/order/order-offers";
 import { OrderTimeline } from "@/components/order/order-timeline";
 import { TransitionPhotoPicker } from "@/components/order/transition-photo-picker";
@@ -911,6 +912,17 @@ export default function OrderDetailPage({
                 </div>
               )}
             </GlassCard>
+          </SectionBlock>
+        )}
+
+        {(order.viewerCanReportProblem || order.dispute) && (
+          <SectionBlock eyebrow="Help" title="Problem with this order">
+            <OrderDispute
+              orderId={order.id}
+              dispute={order.dispute ?? null}
+              canReport={order.viewerCanReportProblem ?? false}
+              onChanged={refetch}
+            />
           </SectionBlock>
         )}
 

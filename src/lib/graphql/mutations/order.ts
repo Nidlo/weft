@@ -421,3 +421,23 @@ export const ACCEPT_ORDER_COLLABORATOR_INVITE = gql`
     }
   }
 `;
+
+export const OPEN_DISPUTE = gql`
+  mutation OpenDispute($orderId: ID!, $reason: String!, $photos: [Upload!]) {
+    openDispute(orderId: $orderId, reason: $reason, photos: $photos) {
+      id
+    }
+  }
+`;
+
+export const ADD_DISPUTE_EVIDENCE = gql`
+  mutation AddDisputeEvidence(
+    $disputeId: ID!
+    $photos: [Upload!]!
+    $note: String
+  ) {
+    addDisputeEvidence(disputeId: $disputeId, photos: $photos, note: $note) {
+      id
+    }
+  }
+`;

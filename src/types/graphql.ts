@@ -909,7 +909,40 @@ export interface GqlOrderOffer {
   createdAt: string;
 }
 
+export interface GqlOrderDisputeEvidence {
+  id: string;
+  url: string;
+  note: string | null;
+  uploadedByName: string | null;
+}
+
+/** A problem reported on a delivered order; Nidlo decides the outcome. */
+export interface GqlOrderDispute {
+  id: string;
+  status: "open" | "investigating" | "resolved" | "closed";
+  /** Null until Nidlo decides. */
+  resolution:
+    | "refund"
+    | "partial_refund"
+    | "no_action"
+    | "favor_designer"
+    | "favor_client"
+    | null;
+  /** In pesewas; only for a partial refund. */
+  amount: number | null;
+  /** Null when Nidlo support opened it, as is openedByName. */
+  reason: string | null;
+  openedByName: string | null;
+  openedAt: string;
+  canAddEvidence: boolean;
+  /** Oldest first. */
+  evidence: GqlOrderDisputeEvidence[];
+}
+
 export interface GqlOrderDetail extends GqlOrder {
+  viewerCanReportProblem?: boolean;
+  /** The latest problem reported; null for anyone but the client, the designer and the atelier owner. */
+  dispute?: GqlOrderDispute | null;
   /** Null for a personal order, or once the atelier has closed. */
   atelierId?: string | null;
   /** Oldest first; empty when the viewer's atelier role hides the price. */

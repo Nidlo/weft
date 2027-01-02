@@ -165,6 +165,23 @@ export const GET_ORDER = gql`
         createdAt
       }
       viewerCanCheckIn
+      viewerCanReportProblem
+      dispute {
+        id
+        status
+        resolution
+        amount
+        reason
+        openedByName
+        openedAt
+        canAddEvidence
+        evidence {
+          id
+          url
+          note
+          uploadedByName
+        }
+      }
       activity {
         id
         kind
