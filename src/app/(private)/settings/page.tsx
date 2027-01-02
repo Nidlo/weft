@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Bell,
+  Download,
   Info,
   ListOrdered,
   Scissors,
@@ -82,10 +83,18 @@ const SET_UP_CLIENT_TILE: Tile = {
   description: "Order from other designers, same login",
 };
 
+const DATA_EXPORT_TILE: Tile = {
+  href: "/settings/privacy#export-data",
+  icon: Download,
+  label: "Export my data",
+  description: "Get a copy of your data by email",
+};
+
 export default function SettingsPage() {
   const { user, isReady } = useAuthGuard({ requireOnboarded: true });
   const switcherOn = useFeature("account_switcher");
   const teamProductionOn = useFeature("team_production");
+  const dataExportOn = useFeature("data_export");
 
   if (!isReady || !user) {
     return (
@@ -107,6 +116,7 @@ export default function SettingsPage() {
       : []),
     ...(teamProductionOn && user.isDesigner ? [STAGE_TEMPLATES_TILE] : []),
     ...TILES.filter((t) => !t.designerOnly || user.isDesigner),
+    ...(dataExportOn ? [DATA_EXPORT_TILE] : []),
   ];
 
   return (

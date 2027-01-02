@@ -4,8 +4,10 @@ import Link from "next/link";
 import { ArrowLeft, Check, Cookie, ShieldCheck, X } from "lucide-react";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
+import { useFeature } from "@/lib/features";
 import { useConsent } from "@/lib/consent/use-consent";
 import { AppShell } from "@/components/layout/app-shell";
+import { DataExportCard } from "@/components/settings/data-export-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
@@ -17,6 +19,7 @@ export default function PrivacySettingsPage() {
   // routes too.
   const { user, isReady } = useAuthGuard({ requireOnboarded: false });
   const { hasDecided, analytics, decidedAt, reset } = useConsent();
+  const dataExportOn = useFeature("data_export");
 
   if (!isReady || !user) {
     return (
@@ -123,6 +126,8 @@ export default function PrivacySettingsPage() {
             </Button>
           </div>
         </GlassCard>
+
+        {dataExportOn && <DataExportCard email={user.email} />}
 
         {/* Policy links */}
         <GlassCard variant="solid" className="space-y-2 p-5 sm:p-6">

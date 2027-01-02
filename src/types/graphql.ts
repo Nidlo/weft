@@ -126,6 +126,10 @@ export interface DeclineRestoreData {
   declineRestore: boolean;
 }
 
+export interface RequestDataExportData {
+  requestDataExport: boolean;
+}
+
 export interface DeleteMyAccountData {
   deleteMyAccount: {
     success: boolean;

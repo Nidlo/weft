@@ -150,6 +150,12 @@ export const SIGN_OUT_ALL_DEVICES = gql`
   }
 `;
 
+export const REQUEST_DATA_EXPORT = gql`
+  mutation RequestDataExport {
+    requestDataExport
+  }
+`;
+
 export const DELETE_MY_ACCOUNT = gql`
   mutation DeleteMyAccount($immediate: Boolean) {
     deleteMyAccount(immediate: $immediate) {
