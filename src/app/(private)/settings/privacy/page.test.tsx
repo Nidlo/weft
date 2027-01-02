@@ -13,6 +13,14 @@ vi.mock("@/components/layout/app-shell", () => ({
   ),
 }));
 
+let features: string[] = [];
+vi.mock("@/lib/features", () => ({
+  useFeature: (key: string) => features.includes(key),
+}));
+vi.mock("@/components/settings/data-export-card", () => ({
+  DataExportCard: () => <div data-testid="data-export-card" />,
+}));
+
 import PrivacySettingsPage from "./page";
 import {
   CONSENT_VERSION,
@@ -30,6 +38,7 @@ const USER = {
 };
 
 beforeEach(() => {
+  features = [];
   window.localStorage.clear();
   __resetConsentCacheForTests();
   useAuthGuardSpy.mockReset();
@@ -43,6 +52,16 @@ describe("PrivacySettingsPage", () => {
     expect(
       container.querySelectorAll("[data-slot=skeleton]").length
     ).toBeGreaterThan(0);
+  });
+
+  it("shows the data export card only while the feature is on", () => {
+    const { unmount } = render(<PrivacySettingsPage />);
+    expect(screen.queryByTestId("data-export-card")).not.toBeInTheDocument();
+    unmount();
+
+    features = ["data_export"];
+    render(<PrivacySettingsPage />);
+    expect(screen.getByTestId("data-export-card")).toBeInTheDocument();
   });
 
   it("tells the user they haven't decided yet when no consent record exists", () => {

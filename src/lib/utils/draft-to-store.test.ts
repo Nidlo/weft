@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { draftToStoreFields } from "./draft-to-store";
+import { blueprintToStoreFields, draftToStoreFields } from "./draft-to-store";
 import type { GqlBlueprintDraft } from "@/types/graphql";
 
 function makeDraft(
@@ -131,5 +131,19 @@ describe("draftToStoreFields", () => {
     expect(f.referenceImages).toEqual([]);
     expect(f.budgetMin).toBeUndefined();
     expect(f.deadline).toBeUndefined();
+  });
+});
+
+describe("blueprintToStoreFields", () => {
+  it("reads an order the designer entered for a client", () => {
+    const f = blueprintToStoreFields({
+      garment_type: "kaba",
+      description: "Knee length",
+      fabric_types: ["lace", "ankara"],
+    });
+
+    expect(f.freeText).toBe("Knee length");
+    expect(f.fabricType).toBe("lace");
+    expect(f.occasion).toBe("");
   });
 });

@@ -43,6 +43,7 @@ const GET_DESIGNER_SSR = `
         onTimeRate
         responseTimeAvg
         isAcceptingOrders
+        backOn
         workshopName
         workshopAddress
         workshopLat

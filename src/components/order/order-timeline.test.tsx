@@ -61,4 +61,96 @@ describe("OrderTimeline", () => {
       "success"
     );
   });
+
+  it("credits Nidlo for a change nobody made", () => {
+    render(
+      <OrderTimeline
+        updates={[
+          makeUpdate("u1", "declined", {
+            notes: "No response within 24 hours.",
+            updatedBy: null,
+          }),
+        ]}
+      />
+    );
+
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      /Declined.*No response within 24 hours\..*Nidlo/
+    );
+  });
+
+  it("names the order's own stage when an update has one", () => {
+    render(
+      <OrderTimeline
+        updates={[makeUpdate("u1", "finishing", { step: { name: "Bead" } })]}
+      />
+    );
+
+    expect(screen.getByText("Bead")).toBeInTheDocument();
+    expect(screen.queryByText("Finishing")).toBeNull();
+  });
+
+  it("names where production started and the stages it skipped", () => {
+    render(
+      <OrderTimeline
+        updates={[
+          makeUpdate("u1", "sewing", { skipped: ["fabric_ready", "cutting"] }),
+        ]}
+      />
+    );
+
+    expect(screen.getByText("Started at Sewing")).toBeInTheDocument();
+    expect(
+      screen.getByText("Skipped: Fabric Ready, Cutting")
+    ).toBeInTheDocument();
+  });
+
+  it("names skipped stages of the order's own stages", () => {
+    render(
+      <OrderTimeline
+        steps={[
+          { id: "s1", name: "Fabric" },
+          { id: "s2", name: "Cut" },
+        ]}
+        updates={[
+          makeUpdate("u1", "sewing", {
+            step: { name: "Sew" },
+            skipped: ["s1", "s2"],
+          }),
+        ]}
+      />
+    );
+
+    expect(screen.getByText("Started at Sew")).toBeInTheDocument();
+    expect(screen.getByText("Skipped: Fabric, Cut")).toBeInTheDocument();
+  });
+
+  it("labels the team's check-ins and their reviews", () => {
+    render(
+      <OrderTimeline
+        updates={[
+          makeUpdate("c1", "finishing", {
+            fromStatus: "finishing",
+            kind: "check_in",
+            step: { name: "Bead" },
+            notes: "Beading done",
+          }),
+          makeUpdate("c2", "finishing", {
+            fromStatus: "finishing",
+            kind: "change_request",
+            notes: "Tighten the hem",
+          }),
+          makeUpdate("c3", "finishing", {
+            fromStatus: "finishing",
+            kind: "approval",
+          }),
+        ]}
+      />
+    );
+
+    expect(screen.getByText("Check-in: Bead")).toBeInTheDocument();
+    expect(screen.getByText("Changes requested")).toBeInTheDocument();
+    expect(screen.getByText("Tighten the hem")).toBeInTheDocument();
+    expect(screen.getByText("Approved")).toBeInTheDocument();
+  });
 });

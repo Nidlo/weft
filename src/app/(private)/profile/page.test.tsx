@@ -118,6 +118,10 @@ describe("ProfilePage", () => {
     expect(
       screen.getByRole("link", { name: /body vault/i })
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^saved/i })).toHaveAttribute(
+      "href",
+      "/saved"
+    );
     expect(
       screen.getByRole("link", { name: /help & support/i })
     ).toBeInTheDocument();

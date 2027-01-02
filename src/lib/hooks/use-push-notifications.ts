@@ -157,9 +157,14 @@ export function usePushNotifications(enabled: boolean) {
   const quietHoursEnd = prefsData?.notificationMatrix?.quietHoursEnd ?? null;
 
   // If the user already granted permission in a prior session, register the
-  // device token silently - no prompt UI needed.
+  // device token silently - no prompt UI needed. Signing out removes the
+  // device on the server, so the next sign-in has to register it again.
   useEffect(() => {
-    if (!enabled || registered.current) return;
+    if (!enabled) {
+      registered.current = false;
+      return;
+    }
+    if (registered.current) return;
     if (readPermissionState() !== "granted") return;
     registered.current = true;
     registerForPushImpl(registerToken);

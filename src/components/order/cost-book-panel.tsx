@@ -336,8 +336,14 @@ export function CostBookPanel({ orderId, items }: CostBookPanelProps) {
                         )}
                       </div>
                       <p className="text-muted-foreground text-p2">
-                        {formatPesewas(m.unitCost)} x {m.quantity} ={" "}
-                        {formatPesewas(m.totalCost)}
+                        {m.unitCost != null && m.totalCost != null ? (
+                          <>
+                            {formatPesewas(m.unitCost)} x {m.quantity} ={" "}
+                            {formatPesewas(m.totalCost)}
+                          </>
+                        ) : (
+                          <>Quantity {m.quantity}</>
+                        )}
                       </p>
                     </div>
                     {hasDetails && (

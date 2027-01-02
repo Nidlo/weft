@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ImageIcon, Package } from "lucide-react";
+import { ImageIcon, Package, Users } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -44,6 +44,7 @@ export function ConversationListItem({
   conversation,
 }: ConversationListItemProps) {
   const userId = useAuthStore((s) => s.user?.id);
+  const isTeam = conversation.kind === "team";
   const other =
     conversation.designerId === userId
       ? conversation.client
@@ -53,6 +54,10 @@ export function ConversationListItem({
   const garmentType = (
     conversation.order.blueprint as Record<string, unknown> | null
   )?.garment_type as string | undefined;
+  const garmentLabel = garmentType?.replace(/_/g, " ");
+  const title = isTeam
+    ? (garmentLabel ?? "Order")
+    : (other?.fullName ?? "Unknown");
 
   let preview = "";
   if (latest) {
@@ -79,28 +84,40 @@ export function ConversationListItem({
       )}
     >
       <Avatar className="ring-border size-12 shrink-0 ring-1">
-        {other.avatarUrl && (
+        {!isTeam && other?.avatarUrl && (
           <AvatarImage
             src={getImageKitThumbnail(other.avatarUrl, 100)}
             alt={other.fullName ?? ""}
           />
         )}
         <AvatarFallback className="bg-secondary font-medium">
-          {getInitials(other.fullName)}
+          {isTeam ? (
+            <Users className="size-5" aria-hidden />
+          ) : (
+            getInitials(other?.fullName ?? null)
+          )}
         </AvatarFallback>
       </Avatar>
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <span
-            className={cn(
-              "text-p3 truncate tracking-tight",
-              isUnread
-                ? "text-foreground font-semibold"
-                : "text-foreground/90 font-medium"
+          <span className="flex min-w-0 items-center gap-2">
+            <span
+              className={cn(
+                "text-p3 truncate tracking-tight",
+                isTeam && "capitalize",
+                isUnread
+                  ? "text-foreground font-semibold"
+                  : "text-foreground/90 font-medium"
+              )}
+            >
+              {title}
+            </span>
+            {isTeam && (
+              <Badge variant="secondary" className="shrink-0">
+                Team
+              </Badge>
             )}
-          >
-            {other.fullName}
           </span>
           <span
             className={cn(
@@ -132,10 +149,10 @@ export function ConversationListItem({
           )}
         </div>
 
-        {garmentType && (
+        {garmentLabel && !isTeam && (
           <span className="text-muted-foreground/80 text-p4 mt-1 inline-flex items-center gap-1 tracking-[0.14em] uppercase">
             <Package className="text-copper size-3" aria-hidden />
-            <span className="capitalize">{garmentType.replace(/_/g, " ")}</span>
+            <span className="capitalize">{garmentLabel}</span>
           </span>
         )}
       </div>

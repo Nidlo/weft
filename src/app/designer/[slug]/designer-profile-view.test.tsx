@@ -253,4 +253,24 @@ describe("DesignerProfileView", () => {
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
+
+  it("shows the return date and blocks ordering during a vacation", () => {
+    render(
+      <DesignerProfileView
+        designer={{
+          ...DESIGNER,
+          designerProfile: {
+            ...DESIGNER.designerProfile!,
+            isAcceptingOrders: true,
+            backOn: "2027-01-12",
+          },
+        }}
+      />
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Back on 12 Jan" })
+    ).toBeDisabled();
+    expect(screen.queryByText("Request a quote")).not.toBeInTheDocument();
+  });
 });

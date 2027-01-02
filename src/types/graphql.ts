@@ -126,6 +126,23 @@ export interface DeclineRestoreData {
   declineRestore: boolean;
 }
 
+export interface GqlVacation {
+  backOn: string | null;
+  waitingOrders: number;
+}
+
+export interface MyVacationData {
+  myVacation: GqlVacation;
+}
+
+export interface SetVacationData {
+  setVacation: GqlVacation;
+}
+
+export interface RequestDataExportData {
+  requestDataExport: boolean;
+}
+
 export interface DeleteMyAccountData {
   deleteMyAccount: {
     success: boolean;
@@ -196,6 +213,8 @@ export interface GqlDesignerProfile {
   onTimeRate: number;
   responseTimeAvg: number | null;
   isAcceptingOrders: boolean;
+  /** The day orders open again while on vacation, else null. */
+  backOn?: string | null;
   workshopName: string | null;
   workshopAddress: string | null;
   workshopLat: number | null;
@@ -249,6 +268,7 @@ export interface DesignerCard {
   totalReviews: number;
   ordersCompleted: number;
   isAcceptingOrders: boolean;
+  backOn?: string | null;
   profileCompleteness: number;
   distance: number | null;
 }
@@ -283,6 +303,11 @@ export interface FashionInterest {
   slug: string;
   category: string | null;
   isDefault: boolean;
+}
+
+export interface AtelierRoleInput {
+  name: string;
+  permissions: string[];
 }
 
 export interface GqlCountry {
@@ -673,18 +698,14 @@ export interface GqlOrder {
   measurementId: string | null;
   blueprint: BlueprintData;
   status: string;
-  budgetMin: number;
-  budgetMax: number;
+  /** Null when the viewer's atelier role hides the price. */
+  budgetMin: number | null;
+  budgetMax: number | null;
+  /** The open offer's price, for order cards. */
   counterPrice: number | null;
-  counterMessage: string | null;
-  counterPriceBy?: {
-    id: string;
-    firstName?: string | null;
-    lastName?: string | null;
-    fullName?: string | null;
-  } | null;
-  counterPriceAt?: string | null;
   declineReason: string | null;
+  /** When the designer has to answer by; null once they have, or the order moved on. */
+  respondBy?: string | null;
   confirmedPrice: number | null;
   deadline: string;
   deadlineStart: string | null;
@@ -703,6 +724,24 @@ export interface GqlOrder {
   createdAt: string;
   paymentSummary?: GqlPaymentSummary | null;
   paymentSchedule?: GqlPaymentScheduleItem[];
+  /** Which of see_price, see_cost_book, see_materials, see_comments the viewer holds. */
+  viewerCan?: OrderViewerKey[];
+  /** Per-member access on an atelier order; empty unless the viewer manages roles. */
+  memberAccess?: GqlOrderMemberAccess[];
+}
+
+export type OrderViewerKey =
+  | "see_price"
+  | "see_cost_book"
+  | "see_materials"
+  | "see_comments";
+
+export interface GqlOrderMemberAccess {
+  userId: string;
+  name: string;
+  roleName: string | null;
+  permissions: OrderViewerKey[];
+  overrides: { permission: OrderViewerKey; allowed: boolean }[];
 }
 
 export type PaymentScheduleStage =
@@ -807,11 +846,146 @@ export interface VerifyPaymentLinkPaymentData {
   verifyPaymentLinkPayment: GqlPaymentLink | null;
 }
 
+/** A member given an atelier order; the row with no releasedAt is the current one. */
+export interface GqlOrderAssignment {
+  id: string;
+  assigneeId: string;
+  assigneeName: string;
+  assignedByName: string | null;
+  instructions: string;
+  createdAt: string;
+  releasedAt: string | null;
+  /** Someone from outside the order's atelier, or on an order outside any atelier. */
+  external: boolean;
+  /** The order's own stage this covers; with a null stage, the whole order. */
+  stepId?: string | null;
+  /** The production status this covers, on an order using Nidlo's stages. */
+  stage?: string | null;
+  /** The assignment this was handed off from; its instructions are the note. */
+  handedFromId?: string | null;
+}
+
+/**
+ * One line of an order's team timeline. Amounts, item names and notes the
+ * viewer may not see come back null; money is pesewas as digits, dates
+ * YYYY-MM-DD, a budget "min, max".
+ */
+export interface GqlOrderActivityEntry {
+  id: string;
+  kind: string;
+  actorName: string | null;
+  createdAt: string;
+  subject: string | null;
+  before: string | null;
+  after: string | null;
+  note: string | null;
+  hidden: boolean;
+}
+
+/** A member the viewer can hand the next stage to. */
+export interface GqlHandOffCandidate {
+  userId: string;
+  name: string;
+}
+
+/** A pending invite for a designer from outside to work on one order. */
+export interface GqlOrderCollaboratorInvite {
+  id: string;
+  contact: string;
+  instructions: string;
+  expiresAt: string;
+  /** Only in the reply that creates the invite. */
+  link: string | null;
+}
+
+/** What the invitee sees before accepting an order invite. */
+export interface GqlOrderCollaboratorInvitePreview {
+  inviterName: string;
+  garment: string;
+  instructions: string;
+  atelierName: string | null;
+}
+
+export interface GqlMyWorkItem extends GqlOrderAssignment {
+  order: Pick<GqlOrder, "id" | "status" | "blueprint" | "deadline">;
+}
+
+export type OrderOfferState =
+  | "open"
+  | "accepted"
+  | "declined"
+  | "countered"
+  | "closed";
+
+export interface GqlOrderOffer {
+  id: string;
+  /** Null on old offers, which all came from the designer. */
+  authorId: string | null;
+  amount: number;
+  /** Null when the offer keeps the order's deadline. */
+  deadline: string | null;
+  message: string | null;
+  state: OrderOfferState;
+  createdAt: string;
+}
+
+export interface GqlOrderDisputeEvidence {
+  id: string;
+  url: string;
+  note: string | null;
+  uploadedByName: string | null;
+}
+
+/** A problem reported on a delivered order; Nidlo decides the outcome. */
+export interface GqlOrderDispute {
+  id: string;
+  status: "open" | "investigating" | "resolved" | "closed";
+  /** Null until Nidlo decides. */
+  resolution:
+    | "refund"
+    | "partial_refund"
+    | "no_action"
+    | "favor_designer"
+    | "favor_client"
+    | null;
+  /** In pesewas; only for a partial refund. */
+  amount: number | null;
+  /** Null when Nidlo support opened it, as is openedByName. */
+  reason: string | null;
+  openedByName: string | null;
+  openedAt: string;
+  canAddEvidence: boolean;
+  /** Oldest first. */
+  evidence: GqlOrderDisputeEvidence[];
+}
+
 export interface GqlOrderDetail extends GqlOrder {
+  viewerCanReportProblem?: boolean;
+  /** The latest problem reported; null for anyone but the client, the designer and the atelier owner. */
+  dispute?: GqlOrderDispute | null;
+  /** Null for a personal order, or once the atelier has closed. */
+  atelierId?: string | null;
+  /** Oldest first; empty when the viewer's atelier role hides the price. */
+  offers: GqlOrderOffer[];
   client: GqlUser | null;
   designer: GqlUserWithProfile;
   measurement: GqlMeasurement | null;
   updates: GqlOrderUpdate[];
+  /** The order's own stages; empty for orders on Nidlo's stages. */
+  steps?: GqlOrderStep[];
+  currentStepId?: string | null;
+  /** Who has worked on this order, oldest first; null for anyone outside its team. */
+  assignments?: GqlOrderAssignment[] | null;
+  /** True when the viewer may put people on this order or take them off. */
+  viewerCanAssign?: boolean;
+  handOffTo?: GqlHandOffCandidate[];
+  /** The check-in on the current stage waiting for review; the order can't move on until it is reviewed. */
+  pendingCheckIn?: GqlOrderUpdate | null;
+  viewerCanCheckIn?: boolean;
+  /** Every change and logged call, newest first; null unless the viewer is on the order's team. */
+  activity?: GqlOrderActivityEntry[] | null;
+  /** Pending outside invites; null unless the viewer may put people on the order. */
+  collaboratorInvites?: GqlOrderCollaboratorInvite[] | null;
   items: GqlOrderItem[];
   /** @deprecated alias for items, kept for one release. */
   materials: GqlOrderItem[];
@@ -859,6 +1033,27 @@ export interface ClearOrderGarmentEaseData {
   clearOrderGarmentEase: boolean;
 }
 
+/** One of an order's own production stages, or of a stage template. */
+export interface GqlOrderStep {
+  id: string;
+  name: string;
+  position: number;
+  /** The production status the stage counts as. */
+  mapsTo: string;
+}
+
+export interface GqlStageTemplate {
+  id: string;
+  name: string;
+  isDefault: boolean;
+  steps: GqlOrderStep[];
+}
+
+export interface StageTemplateInput {
+  name: string;
+  steps: { name: string; mapsTo: string }[];
+}
+
 export interface GqlOrderUpdate {
   id: string;
   orderId: string;
@@ -866,7 +1061,14 @@ export interface GqlOrderUpdate {
   toStatus: string;
   notes: string | null;
   photos: string[] | null;
-  updatedBy: GqlUser;
+  /** The stage this update moved to, for orders on their own stages. */
+  step?: { name: string } | null;
+  /** Stages a production start jumped over: status values, or step ids on the order's own stages. */
+  skipped?: string[];
+  /** check_in, approval or change_request for the team's check-ins; null for a status move. */
+  kind?: "check_in" | "approval" | "change_request" | null;
+  /** Null when Nidlo made the change itself. */
+  updatedBy: GqlUser | null;
   createdAt: string;
 }
 
@@ -882,9 +1084,10 @@ export interface GqlOrderItem {
   name: string;
   description: string | null;
   metadata: GqlOrderItemMetadata[] | null;
-  unitCost: number;
+  /** Null when the viewer's atelier role hides the cost book. */
+  unitCost: number | null;
   quantity: number;
-  totalCost: number;
+  totalCost: number | null;
   isPurchased: boolean;
   createdAt: string;
 }
@@ -917,6 +1120,8 @@ export interface OrderConnection {
 
 export interface CreateOrderInput {
   designerId: string;
+  /** Order from this atelier; the order then belongs to the atelier. */
+  atelierId?: string;
   measurementId?: string;
   blueprint: BlueprintData;
   budgetMin: number;
@@ -961,17 +1166,17 @@ export interface OrderProfitSummaryData {
 
 export interface RespondToOrderInput {
   orderId: string;
-  action: "accept" | "counter" | "decline";
+  action: "accept" | "decline";
   /** Required when action = "accept". The amount the designer is agreeing to charge. */
   acceptedPrice?: number;
-  counterPrice?: number;
-  counterMessage?: string;
   declineReason?: string;
 }
 
 export interface ProposeOrderPriceInput {
   orderId: string;
   amount: number;
+  /** ISO date. Left out to keep the order's deadline. */
+  deadline?: string;
   message?: string;
 }
 
@@ -979,13 +1184,11 @@ export interface ProposeOrderPriceData {
   proposeOrderPrice: GqlOrder;
 }
 
-export interface AcceptProposedPriceData {
-  acceptProposedPrice: GqlOrder;
-}
-
 export interface UpdateOrderStatusInput {
   orderId: string;
   status: string;
+  /** For an order on its own stages: the stage being moved to. */
+  stepId?: string;
   notes?: string;
   /** Up to 5 progress photos. Apollo's UploadHttpLink ships them as multipart; the backend caps at 5 and rejects mime mismatches. */
   photos?: File[];
@@ -1007,10 +1210,6 @@ export interface AddMaterialInput {
 
 export interface RespondToOrderData {
   respondToOrder: GqlOrder;
-}
-
-export interface ConfirmOrderData {
-  confirmOrder: GqlOrder;
 }
 
 export interface UpdateOrderStatusData {
@@ -1154,11 +1353,14 @@ export interface GqlConversationParticipant {
   avatarUrl: string | null;
 }
 
+export type GqlConversationKind = "client" | "team";
+
 export interface GqlConversation {
   id: string;
   orderId: string;
+  kind: GqlConversationKind;
   designerId: string;
-  clientId: string;
+  clientId: string | null;
   lastMessageAt: string | null;
   order: {
     id: string;
@@ -1166,7 +1368,9 @@ export interface GqlConversation {
     status: string;
   };
   designer: GqlConversationParticipant;
-  client: GqlConversationParticipant;
+  /** The designer's return date while on vacation. Null in a team chat. */
+  designerBackOn?: string | null;
+  client: GqlConversationParticipant | null;
   latestMessage: GqlMessage | null;
   unreadCount: number;
 }
@@ -1218,6 +1422,10 @@ export interface UnreadMessagesCountData {
 
 export interface StartConversationData {
   startConversation: { id: string };
+}
+
+export interface StartTeamConversationData {
+  startTeamConversation: { id: string };
 }
 
 // --- Sprint 6: Payments ---
@@ -1439,7 +1647,8 @@ export type MomoNetworkValue = "mtn" | "telecel" | "at";
 
 export interface GqlWalletAccount {
   id: string;
-  userId: string;
+  /** Null for an atelier's payout account. */
+  userId: string | null;
   type: string;
   accountNumber: string;
   accountName: string;
@@ -1613,6 +1822,7 @@ export type NotificationCategoryKey =
   | "PAYMENTS"
   | "MESSAGES"
   | "REMINDERS"
+  | "TEAM"
   | "MARKETING";
 
 export type NotificationChannelKey =
@@ -1858,4 +2068,187 @@ export interface GqlContextOption {
 
 export interface MyContextsData {
   myContexts: GqlContextOption[];
+}
+
+export interface GqlAtelier {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  logoUrl: string | null;
+  city: string | null;
+  countryCode: string;
+  isOwner: boolean;
+  /** Permission keys the viewer holds; only the single-atelier query asks for it. */
+  viewerPermissions?: string[];
+}
+
+export interface AtelierInput {
+  name: string;
+  description?: string | null;
+  city?: string | null;
+  countryCode?: string | null;
+}
+
+export interface GqlAtelierRole {
+  id: string;
+  name: string;
+  permissions: string[];
+  isDefault: boolean;
+}
+
+/** One change to roles, permissions or membership in an atelier. */
+export interface GqlAtelierActivity {
+  id: string;
+  action:
+    | "member_role_changed"
+    | "role_created"
+    | "role_updated"
+    | "role_deleted"
+    | "order_permission_changed"
+    | "ownership_transferred"
+    | "member_invited"
+    | "member_joined"
+    | "member_removed"
+    | "member_left";
+  actorName: string | null;
+  memberName: string | null;
+  oldRole: string | null;
+  newRole: string | null;
+  roleName: string | null;
+  permission: string | null;
+  allowed: boolean | null;
+  orderId: string | null;
+  createdAt: string;
+}
+
+/** A person in an atelier, as the other members see them. */
+export interface GqlAtelierMember {
+  userId: string;
+  name: string;
+  avatarUrl: string | null;
+  roleId: string | null;
+  roleName: string | null;
+  isOwner: boolean;
+  isYou: boolean;
+  joinedAt: string | null;
+  skills: string[];
+  availability: MemberAvailability;
+  awayUntil: string | null;
+  openWork: number;
+}
+
+export type MemberAvailability = "available" | "busy" | "away";
+
+export interface GqlAtelierMemberInsight {
+  userId: string;
+  name: string;
+  started: number;
+  openNow: number;
+  finished: number;
+  avgStepHours: number | null;
+  /** 0 to 1; null when nothing finished in the range. */
+  onTimeRate: number | null;
+  changesRequested: number;
+}
+
+export type AtelierFinanceList =
+  | "PAYMENTS"
+  | "OFFLINE"
+  | "REFUNDS"
+  | "PAID_OUT"
+  | "PAYOUTS_WAITING"
+  | "COSTS";
+
+export interface GqlAtelierFinanceTotal {
+  list: AtelierFinanceList;
+  count: number;
+  totalPesewas: number;
+}
+
+export interface GqlAtelierFinanceEntry {
+  id: string;
+  orderId: string;
+  orderReference: string | null;
+  /** The garment, or the item's name for a cost. */
+  label: string;
+  amountPesewas: number;
+  /** The platform fee already taken off a payout; null on other lists. */
+  feePesewas: number | null;
+  /** Why a payout isn't there yet; null on other lists. */
+  status: string | null;
+  date: string;
+}
+
+export interface GqlAtelierFinanceEntryPage {
+  entries: GqlAtelierFinanceEntry[];
+  hasMore: boolean;
+}
+
+export type AtelierInvitationStatus =
+  | "pending"
+  | "used"
+  | "revoked"
+  | "expired";
+
+export interface GqlAtelierInvitation {
+  id: string;
+  /** The email or phone it was sent to; null for an open link. */
+  contact: string | null;
+  roleName: string;
+  status: AtelierInvitationStatus;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface GqlAtelierInvitePreview {
+  atelierName: string;
+  atelierLogoUrl: string | null;
+  roleName: string;
+}
+
+/** An atelier's public page: only what anyone may see. */
+export interface GqlAtelierShowroom {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  logoUrl: string | null;
+  city: string | null;
+  countryCode: string;
+  isAcceptingOrders: boolean;
+  backOn?: string | null;
+  members: {
+    displayName: string;
+    avatarUrl: string | null;
+    designerSlug: string;
+    isOwner: boolean;
+  }[];
+  portfolio: {
+    url: string;
+    thumbnailUrl: string | null;
+    caption: string | null;
+  }[];
+  ratingAvg: number;
+  totalReviews: number;
+  reviews: GqlReview[];
+}
+
+export interface GqlSavedAtelier {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl: string | null;
+  city: string | null;
+}
+
+export interface SavedProfileIdsData {
+  savedProfileIds: string[];
+}
+
+export interface SavedProfilesData {
+  savedProfiles: {
+    designers: DesignerCard[];
+    ateliers: GqlSavedAtelier[];
+  };
 }

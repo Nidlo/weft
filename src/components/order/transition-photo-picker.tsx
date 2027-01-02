@@ -14,6 +14,8 @@ interface TransitionPhotoPickerProps {
   files: File[];
   onChange: (files: File[]) => void;
   disabled?: boolean;
+  /** Says whether photos are needed and who sees them. */
+  hint?: string;
 }
 
 /**
@@ -28,6 +30,7 @@ export function TransitionPhotoPicker({
   files,
   onChange,
   disabled = false,
+  hint = "Optional. The client sees these on the order timeline.",
 }: TransitionPhotoPickerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -52,7 +55,7 @@ export function TransitionPhotoPicker({
 
       const combined = [...files, ...validated].slice(0, MAX_PHOTOS);
       if (files.length + validated.length > MAX_PHOTOS) {
-        toast.error(`You can attach up to ${MAX_PHOTOS} progress photos.`);
+        toast.error(`You can attach up to ${MAX_PHOTOS} photos at a time.`);
       }
       onChange(combined);
     },
@@ -74,14 +77,14 @@ export function TransitionPhotoPicker({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={URL.createObjectURL(file)}
-              alt={`Progress photo ${i + 1}`}
+              alt={`Photo ${i + 1}`}
               className="h-full w-full object-cover"
             />
             <button
               type="button"
               onClick={() => handleRemove(i)}
               disabled={disabled}
-              aria-label={`Remove progress photo ${i + 1}`}
+              aria-label={`Remove photo ${i + 1}`}
               className="absolute top-0.5 right-0.5 rounded-full bg-black/60 p-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100 disabled:cursor-not-allowed"
             >
               <X className="size-3" />
@@ -96,7 +99,7 @@ export function TransitionPhotoPicker({
             className="size-20 shrink-0"
             onClick={() => inputRef.current?.click()}
             disabled={disabled}
-            aria-label="Add progress photo"
+            aria-label="Add photo"
           >
             <ImagePlus className="text-muted-foreground size-5" />
           </Button>
@@ -116,8 +119,7 @@ export function TransitionPhotoPicker({
       />
 
       <p className="text-muted-foreground text-p2">
-        {files.length}/{MAX_PHOTOS} progress photos (optional). The client sees
-        these on the order timeline.
+        {files.length}/{MAX_PHOTOS} photos. {hint}
       </p>
     </div>
   );

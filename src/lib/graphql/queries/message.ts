@@ -5,6 +5,7 @@ export const MY_CONVERSATIONS = gql`
     myConversations {
       id
       orderId
+      kind
       designerId
       clientId
       lastMessageAt
@@ -20,6 +21,7 @@ export const MY_CONVERSATIONS = gql`
         fullName
         avatarUrl
       }
+      designerBackOn
       client {
         id
         firstName

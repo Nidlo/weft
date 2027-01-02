@@ -26,10 +26,12 @@ import { ThreadDivider } from "@/components/ui/thread-divider";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { ReviewsSection } from "@/components/reviews/reviews-section";
 import { SocialLinksSection } from "@/components/designer-profile/social-links-section";
+import { SaveButton } from "@/components/shared/save-button";
 import { ShareButtons } from "@/components/shared/share-buttons";
 import { parseStringList } from "@/lib/utils/parse-list";
 import { formatPesewasShort } from "@/lib/utils/order";
 import { useImageThumbnail } from "@/lib/utils/imagekit";
+import { backOnLabel } from "@/lib/utils/vacation";
 import { cn } from "@/lib/utils";
 import type { GqlUserWithProfile, PortfolioImage } from "@/types/graphql";
 
@@ -103,6 +105,10 @@ export function DesignerProfileView({ designer, initialItem = null }: Props) {
   // 0 / 0% / - block). Missing map (older API) -> treat as all-visible.
   const vis = profile?.publicVisibility;
   const showStats = vis?.stats !== false;
+  const canOrder = !!profile?.isAcceptingOrders && !profile.backOn;
+  const closedLabel = profile?.backOn
+    ? backOnLabel(profile.backOn)
+    : "Not accepting orders";
   const hasWorkshop = !!(profile?.workshopName || profile?.workshopAddress);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const hasHydrated = useAuthStore((s) => s._hasHydrated);
@@ -158,8 +164,8 @@ export function DesignerProfileView({ designer, initialItem = null }: Props) {
                     Verified
                   </Badge>
                 )}
-                {profile?.isAcceptingOrders === false && (
-                  <Badge variant="neutral">Not accepting orders</Badge>
+                {profile && !canOrder && (
+                  <Badge variant="neutral">{closedLabel}</Badge>
                 )}
               </div>
 
@@ -211,17 +217,13 @@ export function DesignerProfileView({ designer, initialItem = null }: Props) {
                   : "bottom-[calc(env(safe-area-inset-bottom)+0.75rem)]",
                 "sm:static sm:inset-x-auto sm:z-auto sm:flex-1 sm:shadow-none"
               )}
-              disabled={!profile?.isAcceptingOrders}
+              disabled={!canOrder}
               onClick={() =>
                 router.push(`/blueprint?designer=${profile?.slug ?? ""}`)
               }
             >
-              {profile?.isAcceptingOrders
-                ? "Request a quote"
-                : "Not accepting orders"}
-              {profile?.isAcceptingOrders && (
-                <ArrowRight className="h-4 w-4" aria-hidden />
-              )}
+              {canOrder ? "Request a quote" : closedLabel}
+              {canOrder && <ArrowRight className="h-4 w-4" aria-hidden />}
             </Button>
             <Button
               type="button"
@@ -233,11 +235,19 @@ export function DesignerProfileView({ designer, initialItem = null }: Props) {
               <MessageSquare className="size-4" aria-hidden />
               Message
             </Button>
-            <ShareButtons
-              url={`${typeof window !== "undefined" ? window.location.origin : ""}/designer/${profile?.slug ?? ""}`}
-              title={displayName}
-              specializations={specs}
-            />
+            <div className="flex items-center gap-2">
+              <SaveButton
+                kind="designer"
+                id={designer.id}
+                name={displayName}
+                variant="outline"
+              />
+              <ShareButtons
+                url={`${typeof window !== "undefined" ? window.location.origin : ""}/designer/${profile?.slug ?? ""}`}
+                title={displayName}
+                specializations={specs}
+              />
+            </div>
           </GlassCard>
         </div>
       </section>

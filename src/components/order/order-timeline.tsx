@@ -11,9 +11,17 @@ import type { GqlOrderUpdate } from "@/types/graphql";
 
 interface OrderTimelineProps {
   updates: GqlOrderUpdate[];
+  /** The order's own stages, to name the ones a production start skipped. */
+  steps?: { id: string; name: string }[];
 }
 
-export function OrderTimeline({ updates }: OrderTimelineProps) {
+/** Badges for the team's check-in reviews. */
+const KIND_LABEL = {
+  approval: "Approved",
+  change_request: "Changes requested",
+} as const;
+
+export function OrderTimeline({ updates, steps = [] }: OrderTimelineProps) {
   const [lightbox, setLightbox] = useState<{
     photos: string[];
     index: number;
@@ -37,6 +45,23 @@ export function OrderTimeline({ updates }: OrderTimelineProps) {
           const isLatest = index === 0;
           const isLast = index === sorted.length - 1;
           const photos = update.photos ?? [];
+          const skipped = (update.skipped ?? []).map(
+            (key) =>
+              steps.find((step) => step.id === key)?.name ??
+              getStatusConfig(key).label
+          );
+          const stageName = update.step?.name ?? toConfig.label;
+          const label = update.kind
+            ? update.kind === "check_in"
+              ? `Check-in: ${stageName}`
+              : KIND_LABEL[update.kind]
+            : skipped.length > 0
+              ? `Started at ${stageName}`
+              : stageName;
+
+          const actorName = update.updatedBy
+            ? update.updatedBy.fullName
+            : "Nidlo";
 
           return (
             <li key={update.id} className="flex gap-3">
@@ -54,7 +79,9 @@ export function OrderTimeline({ updates }: OrderTimelineProps) {
 
               <div className={cn("min-w-0 flex-1", !isLast && "pb-6")}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={toConfig.tone}>{toConfig.label}</Badge>
+                  <Badge variant={update.kind ? "neutral" : toConfig.tone}>
+                    {label}
+                  </Badge>
                   <span className="text-muted-foreground text-p2">
                     {new Date(update.createdAt).toLocaleDateString("en-GH", {
                       month: "short",
@@ -64,6 +91,12 @@ export function OrderTimeline({ updates }: OrderTimelineProps) {
                     })}
                   </span>
                 </div>
+
+                {skipped.length > 0 && (
+                  <p className="text-muted-foreground text-p2 mt-1.5">
+                    Skipped: {skipped.join(", ")}
+                  </p>
+                )}
 
                 {update.notes && (
                   <p className="text-muted-foreground text-p1 mt-1.5">
@@ -97,11 +130,11 @@ export function OrderTimeline({ updates }: OrderTimelineProps) {
                 <div className="mt-1.5 flex items-center gap-1.5">
                   <Avatar className="size-5">
                     <AvatarFallback className="text-p4">
-                      {update.updatedBy.fullName?.charAt(0) ?? "?"}
+                      {actorName?.charAt(0) ?? "?"}
                     </AvatarFallback>
                   </Avatar>
                   <span className="text-muted-foreground text-p2">
-                    {update.updatedBy.fullName}
+                    {actorName}
                   </span>
                 </div>
               </div>

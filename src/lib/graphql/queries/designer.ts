@@ -23,6 +23,7 @@ export const SEARCH_DESIGNERS = gql`
         totalReviews
         ordersCompleted
         isAcceptingOrders
+        backOn
         profileCompleteness
         distance
       }
@@ -157,6 +158,15 @@ export const GET_COUNTRIES = gql`
       phoneDigits
       phoneStartsWithZero
       phonePlaceholder
+    }
+  }
+`;
+
+export const MY_VACATION = gql`
+  query MyVacation {
+    myVacation {
+      backOn
+      waitingOrders
     }
   }
 `;

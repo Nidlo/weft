@@ -27,6 +27,21 @@ export function isPausableStatus(status: string | null | undefined): boolean {
   );
 }
 
+/** Statuses at which either side may still offer a new price or deadline. */
+const NEGOTIABLE_STATUSES: OrderStatusKey[] = [
+  "pending",
+  "confirmed",
+  "fabric_ready",
+  "cutting",
+  "sewing",
+  "finishing",
+  "ready",
+];
+
+export function isNegotiableStatus(status: string): boolean {
+  return (NEGOTIABLE_STATUSES as readonly string[]).includes(status);
+}
+
 export type OrderStatusTone =
   | "neutral"
   | "info"
@@ -227,13 +242,6 @@ export function getDaysUntilDeadline(
 }
 
 /**
- * Designer-response window for newly-placed pending orders. After this
- * elapses without a designer response, BE-NIDLO-ORDER-09 auto-cancels the
- * order. Keep in sync with the backend constant. (FE-NIDLO-ORDER-02)
- */
-export const ORDER_RESPONSE_WINDOW_HOURS = 24;
-
-/**
  * Human-friendly remaining-time string for the pending-order response
  * window. Returns:
  *   - "Designer has 23h left" when >= 1h
@@ -244,13 +252,10 @@ export const ORDER_RESPONSE_WINDOW_HOURS = 24;
  * via setInterval). Returning a string keeps the call site declarative.
  */
 export function getResponseTimeLeft(
-  createdAt: string,
-  windowHours: number = ORDER_RESPONSE_WINDOW_HOURS,
+  respondBy: string,
   now: Date = new Date()
 ): string {
-  const created = new Date(createdAt).getTime();
-  const cutoff = created + windowHours * 60 * 60 * 1000;
-  const remainingMs = cutoff - now.getTime();
+  const remainingMs = new Date(respondBy).getTime() - now.getTime();
 
   if (remainingMs <= 0) return "Response window expired";
 
@@ -268,13 +273,10 @@ export function getResponseTimeLeft(
  * mid-window, red close to expiry / past it.
  */
 export function getResponseTimeColor(
-  createdAt: string,
-  windowHours: number = ORDER_RESPONSE_WINDOW_HOURS,
+  respondBy: string,
   now: Date = new Date()
 ): string {
-  const created = new Date(createdAt).getTime();
-  const cutoff = created + windowHours * 60 * 60 * 1000;
-  const remainingMs = cutoff - now.getTime();
+  const remainingMs = new Date(respondBy).getTime() - now.getTime();
   const oneHour = 60 * 60 * 1000;
 
   if (remainingMs <= 0) return "text-status-error-fg";
@@ -317,4 +319,91 @@ export function getReviewDeadlineLabel(
     month: "short",
   });
   return `Review by ${formatted}`;
+}
+
+/** The production statuses a custom stage can count as, in order. */
+export const STEP_STATUSES: OrderStatusKey[] = [
+  "fabric_ready",
+  "cutting",
+  "sewing",
+  "finishing",
+  "ready",
+];
+
+/**
+ * For an order on its own stages, the stage the designer moves to next:
+ * the first stage while the order is confirmed, else the one after the
+ * current stage. Null at the last stage or outside production.
+ */
+export function nextOrderStep<T extends { id: string }>(
+  steps: T[],
+  currentStepId: string | null | undefined,
+  status: string
+): T | null {
+  if (status === "confirmed" && !currentStepId) return steps[0] ?? null;
+  if (!(STEP_STATUSES as string[]).includes(status)) return null;
+  const index = steps.findIndex((step) => step.id === currentStepId);
+  return index >= 0 ? (steps[index + 1] ?? null) : null;
+}
+
+/** A stage production can start at: a status on Nidlo's stages, or one of the order's own. */
+export interface StartOption {
+  key: string;
+  label: string;
+  status: string;
+  stepId?: string;
+}
+
+/** An order's production stages: its own, else Nidlo's. */
+export function stageOptions(
+  steps: { id: string; name: string; mapsTo: string }[]
+): StartOption[] {
+  if (steps.length > 0) {
+    return steps.map((step) => ({
+      key: step.id,
+      label: step.name,
+      status: step.mapsTo,
+      stepId: step.id,
+    }));
+  }
+  return STEP_STATUSES.map((stage) => ({
+    key: stage,
+    label: getStatusConfig(stage).label,
+    status: stage,
+  }));
+}
+
+/**
+ * Where a confirmed order's production may start: any of its stages.
+ * Empty once production started.
+ */
+export function startOptions(
+  steps: { id: string; name: string; mapsTo: string }[],
+  status: string
+): StartOption[] {
+  return status === "confirmed" ? stageOptions(steps) : [];
+}
+
+/** The name of the stage an assignment covers, or null for the whole order. */
+export function stageName(
+  assignment: { stepId?: string | null; stage?: string | null },
+  steps: { id: string; name: string }[]
+): string | null {
+  if (assignment.stepId) {
+    return steps.find((step) => step.id === assignment.stepId)?.name ?? null;
+  }
+  return assignment.stage ? getStatusConfig(assignment.stage).label : null;
+}
+
+/**
+ * The stages the latest production start jumped over, as progress-bar
+ * keys: status values on Nidlo's stages, step ids on the order's own.
+ */
+export function skippedStages(
+  updates: { fromStatus: string; skipped?: string[] }[]
+): string[] {
+  const start = [...updates]
+    .reverse()
+    .find((update) => update.fromStatus === "confirmed");
+  return start?.skipped ?? [];
 }

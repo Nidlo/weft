@@ -24,6 +24,21 @@ vi.mock("@/components/order/order-card", () => ({
   ),
 }));
 
+vi.mock("@/components/order/my-work-section", () => ({
+  MyWorkSection: () => <div data-testid="my-work" />,
+}));
+
+const atelierPermissionSpy = vi.fn();
+vi.mock("@/lib/hooks/use-atelier-permission", () => ({
+  useAtelierPermission: () => atelierPermissionSpy(),
+}));
+const NO_ATELIER = {
+  atelierId: null,
+  atelier: null,
+  allowed: false,
+  loading: false,
+};
+
 import OrdersPage from "./page";
 
 const CLIENT_USER = {
@@ -41,6 +56,7 @@ const DESIGNER_USER = {
 };
 
 beforeEach(() => {
+  atelierPermissionSpy.mockReturnValue(NO_ATELIER);
   useAuthGuardSpy.mockReset();
   useOrdersSpy.mockReset();
   useOrdersSpy.mockReturnValue({
@@ -117,5 +133,40 @@ describe("OrdersPage", () => {
     });
     render(<OrdersPage />);
     expect(screen.getByText(/couldn.t load your orders/i)).toBeInTheDocument();
+  });
+
+  it("offers New order in an atelier to a member who can create orders", () => {
+    useAuthGuardSpy.mockReturnValue({ user: CLIENT_USER, isReady: true });
+    atelierPermissionSpy.mockReturnValue({
+      ...NO_ATELIER,
+      atelierId: "a1",
+      allowed: true,
+    });
+    render(<OrdersPage />);
+    expect(screen.getByRole("link", { name: /new order/i })).toHaveAttribute(
+      "href",
+      "/orders/new"
+    );
+  });
+
+  it("hides New order in an atelier from a role without create_orders", () => {
+    useAuthGuardSpy.mockReturnValue({ user: DESIGNER_USER, isReady: true });
+    atelierPermissionSpy.mockReturnValue({ ...NO_ATELIER, atelierId: "a1" });
+    render(<OrdersPage />);
+    expect(
+      screen.queryByRole("link", { name: /new order/i })
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows My work in an atelier and outside one", () => {
+    useAuthGuardSpy.mockReturnValue({ user: DESIGNER_USER, isReady: true });
+    atelierPermissionSpy.mockReturnValue({ ...NO_ATELIER, atelierId: "a1" });
+    const { unmount } = render(<OrdersPage />);
+    expect(screen.getByTestId("my-work")).toBeInTheDocument();
+    unmount();
+
+    atelierPermissionSpy.mockReturnValue(NO_ATELIER);
+    render(<OrdersPage />);
+    expect(screen.getByTestId("my-work")).toBeInTheDocument();
   });
 });

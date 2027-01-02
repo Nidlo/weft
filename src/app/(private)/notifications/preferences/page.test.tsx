@@ -22,6 +22,19 @@ const MATRIX = {
           { channel: "WHATSAPP", enabled: false, available: false },
         ],
       },
+      {
+        category: "TEAM",
+        label: "Team",
+        types: ["order_check_in", "stage_finished", "order_late"],
+        cells: [
+          { channel: "IN_APP", enabled: true, available: true },
+          { channel: "PUSH", enabled: true, available: true },
+          { channel: "EMAIL", enabled: false, available: true },
+          { channel: "SMS", enabled: false, available: false },
+          { channel: "TELEGRAM", enabled: false, available: true },
+          { channel: "WHATSAPP", enabled: false, available: false },
+        ],
+      },
     ],
   },
 };
@@ -81,6 +94,10 @@ describe("NotificationPreferencesPage", () => {
     expect(
       screen.getByRole("switch", { name: "Orders by Telegram" })
     ).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Team by Push" })).toBeChecked();
+    expect(
+      screen.getByRole("switch", { name: "Team by Email" })
+    ).not.toBeChecked();
     expect(screen.getByLabelText("Start")).toHaveValue("22:00");
     expect(screen.getByLabelText("End")).toHaveValue("07:00");
   });

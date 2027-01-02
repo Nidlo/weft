@@ -78,8 +78,8 @@ export function OrderEditSheet({
     setReferenceImagePublicIds(
       (bp?.reference_image_public_ids as string[] | undefined) ?? []
     );
-    setBudgetMinGhs(pesewasToGhs(order.budgetMin));
-    setBudgetMaxGhs(pesewasToGhs(order.budgetMax));
+    setBudgetMinGhs(pesewasToGhs(order.budgetMin ?? 0));
+    setBudgetMaxGhs(pesewasToGhs(order.budgetMax ?? 0));
     setConfirmedPriceGhs(
       order.confirmedPrice !== null ? pesewasToGhs(order.confirmedPrice) : ""
     );

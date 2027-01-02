@@ -10,6 +10,7 @@ import {
   SEND_MESSAGE,
   MARK_MESSAGES_READ,
   START_CONVERSATION,
+  START_TEAM_CONVERSATION,
 } from "@/lib/graphql/mutations/message";
 import type {
   MyConversationsData,
@@ -18,6 +19,7 @@ import type {
   SendMessageInput,
   MarkMessagesReadData,
   StartConversationData,
+  StartTeamConversationData,
   GqlMessage,
 } from "@/types/graphql";
 
@@ -144,4 +146,19 @@ export function useStartConversation() {
   };
 
   return { startConversation, loading, error };
+}
+
+export function useStartTeamConversation() {
+  const [mutate, { loading, error }] = useMutation<StartTeamConversationData>(
+    START_TEAM_CONVERSATION
+  );
+
+  const startTeamConversation = async (
+    orderId: string
+  ): Promise<string | null> => {
+    const result = await mutate({ variables: { orderId } });
+    return result.data?.startTeamConversation.id ?? null;
+  };
+
+  return { startTeamConversation, loading, error };
 }

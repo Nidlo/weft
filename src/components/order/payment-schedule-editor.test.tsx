@@ -26,7 +26,6 @@ function makeOrder(overrides: Partial<GqlOrderDetail> = {}): GqlOrderDetail {
     budgetMin: 50_000,
     budgetMax: 200_000,
     counterPrice: null,
-    counterMessage: null,
     declineReason: null,
     confirmedPrice: 100_000,
     deadline: "2026-07-01T00:00:00Z",

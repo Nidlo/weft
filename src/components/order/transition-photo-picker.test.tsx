@@ -23,7 +23,7 @@ describe("TransitionPhotoPicker", () => {
     render(<TransitionPhotoPicker files={[]} onChange={vi.fn()} />);
 
     expect(
-      screen.getByRole("button", { name: /add progress photo/i })
+      screen.getByRole("button", { name: /add photo/i })
     ).toBeInTheDocument();
     expect(screen.getByText(/0\/5/)).toBeInTheDocument();
   });
@@ -79,7 +79,7 @@ describe("TransitionPhotoPicker", () => {
     );
 
     expect(
-      screen.queryByRole("button", { name: /add progress photo/i })
+      screen.queryByRole("button", { name: /add photo/i })
     ).not.toBeInTheDocument();
     expect(screen.getByText(/5\/5/)).toBeInTheDocument();
   });
@@ -89,9 +89,7 @@ describe("TransitionPhotoPicker", () => {
     const onChange = vi.fn();
     render(<TransitionPhotoPicker files={files} onChange={onChange} />);
 
-    fireEvent.click(
-      screen.getByRole("button", { name: /remove progress photo 1/i })
-    );
+    fireEvent.click(screen.getByRole("button", { name: /remove photo 1/i }));
 
     expect(onChange).toHaveBeenCalledWith([files[1]]);
   });

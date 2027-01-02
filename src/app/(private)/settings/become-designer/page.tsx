@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
 import { useFeature } from "@/lib/features";
 import { AppShell } from "@/components/layout/app-shell";
-import { DesignerInviteForm } from "@/components/profile/designer-invite-form";
+import { BecomeDesignerCard } from "@/components/profile/become-designer";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function BecomeDesignerPage() {
@@ -25,7 +25,7 @@ export default function BecomeDesignerPage() {
     <AppShell>
       <div className="mx-auto max-w-lg">
         {allowed ? (
-          <DesignerInviteForm onBack={() => router.push("/settings")} />
+          <BecomeDesignerCard onBack={() => router.push("/settings")} />
         ) : (
           <Skeleton className="h-72 w-full rounded-2xl" />
         )}

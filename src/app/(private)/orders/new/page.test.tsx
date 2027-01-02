@@ -5,6 +5,7 @@ const useAuthGuardSpy = vi.fn();
 const useBlueprintOptionsSpy = vi.fn();
 const createInternalOrderSpy = vi.fn();
 const searchClientsSpy = vi.fn();
+const replaceSpy = vi.fn();
 
 vi.mock("@/lib/hooks/use-auth-guard", () => ({
   useAuthGuard: (...args: unknown[]) => useAuthGuardSpy(...args),
@@ -27,7 +28,7 @@ vi.mock("@/lib/hooks/use-orders", () => ({
 }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), back: vi.fn(), replace: replaceSpy }),
 }));
 
 vi.mock("@/components/layout/app-shell", () => ({
@@ -96,9 +97,24 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
+const atelierPermissionSpy = vi.fn();
+vi.mock("@/lib/hooks/use-atelier-permission", () => ({
+  useAtelierPermission: () => atelierPermissionSpy(),
+}));
+const NO_ATELIER = {
+  atelierId: null,
+  atelier: null,
+  allowed: false,
+  loading: false,
+};
+
+import { useAuthStore, type User } from "@/lib/stores/auth";
 import NewOrderPage from "./page";
 
 beforeEach(() => {
+  atelierPermissionSpy.mockReturnValue(NO_ATELIER);
+  replaceSpy.mockReset();
+  useAuthStore.setState({ user: null });
   useAuthGuardSpy.mockReset();
   useBlueprintOptionsSpy.mockReset();
   createInternalOrderSpy.mockReset();
@@ -192,5 +208,52 @@ describe("NewOrderPage", () => {
     expect(garment).toHaveAttribute("aria-invalid", "true");
     expect(garment).toHaveFocus();
     expect(createInternalOrderSpy).not.toHaveBeenCalled();
+  });
+
+  describe("in an atelier", () => {
+    const member = {
+      id: "u-pa",
+      isDesigner: false,
+      isOnboarded: true,
+      activeContext: "organization:a1",
+    };
+
+    beforeEach(() => {
+      useAuthStore.setState({ user: member as unknown as User });
+      useAuthGuardSpy.mockReturnValue({ user: member, isReady: true });
+    });
+
+    it("takes only the client's contact and names the atelier", () => {
+      atelierPermissionSpy.mockReturnValue({
+        atelierId: "a1",
+        atelier: { id: "a1", name: "Kente House" },
+        allowed: true,
+        loading: false,
+      });
+      render(<NewOrderPage />);
+
+      expect(useAuthGuardSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ requireDesigner: false })
+      );
+      expect(
+        screen.queryByRole("button", { name: /find existing/i })
+      ).not.toBeInTheDocument();
+      expect(screen.queryByTestId("measurement-selector")).toBeNull();
+      expect(
+        screen.getByText(/this order goes to kente house/i)
+      ).toBeInTheDocument();
+    });
+
+    it("sends a member without create_orders back to the orders list", () => {
+      atelierPermissionSpy.mockReturnValue({
+        atelierId: "a1",
+        atelier: { id: "a1", name: "Kente House" },
+        allowed: false,
+        loading: false,
+      });
+      render(<NewOrderPage />);
+
+      expect(replaceSpy).toHaveBeenCalledWith("/orders");
+    });
   });
 });

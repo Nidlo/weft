@@ -73,21 +73,24 @@ export const GET_ORDER = gql`
       id
       clientId
       designerId
+      atelierId
       measurementId
       blueprint
       status
       budgetMin
       budgetMax
       counterPrice
-      counterMessage
-      counterPriceBy {
+      offers {
         id
-        firstName
-        lastName
-        fullName
+        authorId
+        amount
+        deadline
+        message
+        state
+        createdAt
       }
-      counterPriceAt
       declineReason
+      respondBy
       confirmedPrice
       deadline
       deadlineStart
@@ -119,6 +122,8 @@ export const GET_ORDER = gql`
         designerProfile {
           displayName
           slug
+          isAcceptingOrders
+          backOn
         }
       }
       measurement {
@@ -139,12 +144,63 @@ export const GET_ORDER = gql`
         toStatus
         notes
         photos
+        step {
+          name
+        }
+        skipped
+        kind
         updatedBy {
           id
           fullName
         }
         createdAt
       }
+      pendingCheckIn {
+        id
+        notes
+        photos
+        updatedBy {
+          id
+          fullName
+        }
+        createdAt
+      }
+      viewerCanCheckIn
+      viewerCanReportProblem
+      dispute {
+        id
+        status
+        resolution
+        amount
+        reason
+        openedByName
+        openedAt
+        canAddEvidence
+        evidence {
+          id
+          url
+          note
+          uploadedByName
+        }
+      }
+      activity {
+        id
+        kind
+        actorName
+        createdAt
+        subject
+        before
+        after
+        note
+        hidden
+      }
+      steps {
+        id
+        name
+        position
+        mapsTo
+      }
+      currentStepId
       items {
         id
         orderId
@@ -287,6 +343,42 @@ export const GET_ORDER = gql`
           avatarUrl
         }
       }
+      viewerCan
+      assignments {
+        id
+        assigneeId
+        assigneeName
+        assignedByName
+        instructions
+        createdAt
+        releasedAt
+        external
+        stepId
+        stage
+        handedFromId
+      }
+      viewerCanAssign
+      handOffTo {
+        userId
+        name
+      }
+      collaboratorInvites {
+        id
+        contact
+        instructions
+        expiresAt
+        link
+      }
+      memberAccess {
+        userId
+        name
+        roleName
+        permissions
+        overrides {
+          permission
+          allowed
+        }
+      }
     }
   }
 `;
@@ -372,6 +464,38 @@ export const PAYMENT_LINK_BY_TOKEN = gql`
       usedAt
       createdAt
       paymentId
+    }
+  }
+`;
+
+export const MY_WORK = gql`
+  query MyWork {
+    myWork {
+      id
+      assigneeId
+      assigneeName
+      assignedByName
+      instructions
+      createdAt
+      releasedAt
+      external
+      order {
+        id
+        status
+        blueprint
+        deadline
+      }
+    }
+  }
+`;
+
+export const ORDER_COLLABORATOR_INVITE = gql`
+  query OrderCollaboratorInvite($token: String!) {
+    orderCollaboratorInvite(token: $token) {
+      inviterName
+      garment
+      instructions
+      atelierName
     }
   }
 `;

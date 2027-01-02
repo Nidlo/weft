@@ -114,3 +114,13 @@ export const CONFIRM_CONTACT_CHANGE = gql`
     }
   }
 `;
+
+/** A null date ends the vacation. */
+export const SET_VACATION = gql`
+  mutation SetVacation($backOn: Date) {
+    setVacation(backOn: $backOn) {
+      backOn
+      waitingOrders
+    }
+  }
+`;

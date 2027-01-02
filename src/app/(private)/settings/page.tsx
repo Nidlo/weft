@@ -4,7 +4,10 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Bell,
+  Download,
   Info,
+  ListOrdered,
+  Palmtree,
   Scissors,
   Shirt,
   ShieldCheck,
@@ -64,7 +67,21 @@ const BECOME_DESIGNER_TILE: Tile = {
   href: "/settings/become-designer",
   icon: Scissors,
   label: "Become a designer",
-  description: "Take orders with your invite code, same login",
+  description: "Take orders, same login",
+};
+
+const STAGE_TEMPLATES_TILE: Tile = {
+  href: "/settings/stage-templates",
+  icon: ListOrdered,
+  label: "Stage templates",
+  description: "How your orders move from fabric to ready",
+};
+
+const VACATION_TILE: Tile = {
+  href: "/settings/vacation",
+  icon: Palmtree,
+  label: "Vacation mode",
+  description: "Pause new orders until you're back",
 };
 
 const SET_UP_CLIENT_TILE: Tile = {
@@ -74,9 +91,19 @@ const SET_UP_CLIENT_TILE: Tile = {
   description: "Order from other designers, same login",
 };
 
+const DATA_EXPORT_TILE: Tile = {
+  href: "/settings/privacy#export-data",
+  icon: Download,
+  label: "Export my data",
+  description: "Get a copy of your data by email",
+};
+
 export default function SettingsPage() {
   const { user, isReady } = useAuthGuard({ requireOnboarded: true });
   const switcherOn = useFeature("account_switcher");
+  const teamProductionOn = useFeature("team_production");
+  const vacationOn = useFeature("vacation_mode");
+  const dataExportOn = useFeature("data_export");
 
   if (!isReady || !user) {
     return (
@@ -96,7 +123,10 @@ export default function SettingsPage() {
     ...(switcherOn && user.isDesigner && user.isClient === false
       ? [SET_UP_CLIENT_TILE]
       : []),
+    ...(teamProductionOn && user.isDesigner ? [STAGE_TEMPLATES_TILE] : []),
+    ...(vacationOn && user.isDesigner ? [VACATION_TILE] : []),
     ...TILES.filter((t) => !t.designerOnly || user.isDesigner),
+    ...(dataExportOn ? [DATA_EXPORT_TILE] : []),
   ];
 
   return (

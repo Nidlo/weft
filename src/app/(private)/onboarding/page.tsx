@@ -6,6 +6,7 @@ import { useMutation } from "@apollo/client/react";
 import { toast } from "sonner";
 
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
+import { nextAfterOnboarding } from "@/lib/auth/next-after-onboarding";
 import { useOnboardingStore } from "@/lib/stores/onboarding";
 import { useUpdateProfile } from "@/lib/hooks/use-profile-mutations";
 import { useAuthStore } from "@/lib/stores/auth";
@@ -140,7 +141,7 @@ export default function OnboardingPage() {
       });
       reset();
       toast.success("Profile set up successfully!");
-      router.push("/dashboard");
+      router.push(nextAfterOnboarding(window.location.search));
     } catch {
       toast.error("Failed to save profile. Please try again.");
       // Release the guard on failure so the user can retry. On success we

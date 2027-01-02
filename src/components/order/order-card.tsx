@@ -80,9 +80,11 @@ export function OrderCard({ order, viewAs }: OrderCardProps) {
           </p>
 
           <div className="text-p2 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="text-foreground text-p1 font-semibold tabular-nums">
-              {formatPesewas(price)}
-            </span>
+            {price != null && (
+              <span className="text-foreground text-p1 font-semibold tabular-nums">
+                {formatPesewas(price)}
+              </span>
+            )}
             {order.status === "ready" && (
               <>
                 <span className="text-muted-foreground/40" aria-hidden>

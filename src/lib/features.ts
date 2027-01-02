@@ -7,7 +7,9 @@ export type FeatureKey =
   | "team_production"
   | "team_thread"
   | "atelier_insights"
-  | "atelier_finance";
+  | "atelier_finance"
+  | "data_export"
+  | "vacation_mode";
 
 /**
  * Whether a feature is switched on for the signed-in user. Reads the

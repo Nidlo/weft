@@ -35,3 +35,11 @@ export const START_CONVERSATION = gql`
     }
   }
 `;
+
+export const START_TEAM_CONVERSATION = gql`
+  mutation StartTeamConversation($orderId: ID!) {
+    startTeamConversation(orderId: $orderId) {
+      id
+    }
+  }
+`;

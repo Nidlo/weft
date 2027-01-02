@@ -98,19 +98,8 @@ export const RESPOND_TO_ORDER = gql`
       id
       status
       counterPrice
-      counterMessage
       confirmedPrice
       declineReason
-    }
-  }
-`;
-
-export const CONFIRM_ORDER = gql`
-  mutation ConfirmOrder($orderId: ID!) {
-    confirmOrder(orderId: $orderId) {
-      id
-      status
-      confirmedPrice
     }
   }
 `;
@@ -119,31 +108,28 @@ export const PROPOSE_ORDER_PRICE = gql`
   mutation ProposeOrderPrice($input: ProposeOrderPriceInput!) {
     proposeOrderPrice(input: $input) {
       id
-      status
       counterPrice
-      counterMessage
-      counterPriceBy {
-        id
-        firstName
-        lastName
-        fullName
-      }
-      counterPriceAt
     }
   }
 `;
 
-export const ACCEPT_PROPOSED_PRICE = gql`
-  mutation AcceptProposedPrice($orderId: ID!) {
-    acceptProposedPrice(orderId: $orderId) {
+export const ACCEPT_OFFER = gql`
+  mutation AcceptOffer($offerId: ID!) {
+    acceptOffer(offerId: $offerId) {
       id
       status
       confirmedPrice
       counterPrice
-      counterMessage
-      counterPriceBy {
-        id
-      }
+      deadline
+    }
+  }
+`;
+
+export const DECLINE_OFFER = gql`
+  mutation DeclineOffer($offerId: ID!) {
+    declineOffer(offerId: $offerId) {
+      id
+      counterPrice
     }
   }
 `;
@@ -153,6 +139,38 @@ export const UPDATE_ORDER_STATUS = gql`
     updateOrderStatus(input: $input) {
       id
       status
+    }
+  }
+`;
+
+export const POST_CHECK_IN = gql`
+  mutation PostCheckIn($orderId: ID!, $note: String!, $photos: [Upload!]) {
+    postCheckIn(orderId: $orderId, note: $note, photos: $photos) {
+      id
+    }
+  }
+`;
+
+export const APPROVE_CHECK_IN = gql`
+  mutation ApproveCheckIn($orderId: ID!) {
+    approveCheckIn(orderId: $orderId) {
+      id
+    }
+  }
+`;
+
+export const REQUEST_CHECK_IN_CHANGES = gql`
+  mutation RequestCheckInChanges($orderId: ID!, $note: String!) {
+    requestCheckInChanges(orderId: $orderId, note: $note) {
+      id
+    }
+  }
+`;
+
+export const LOG_ORDER_CALL = gql`
+  mutation LogOrderCall($orderId: ID!, $note: String!) {
+    logOrderCall(orderId: $orderId, note: $note) {
+      id
     }
   }
 `;
@@ -333,5 +351,93 @@ export const REVOKE_PAYMENT_LINK = gql`
 export const LOG_MANUAL_WHATSAPP_SEND = gql`
   mutation LogManualWhatsappSend($orderId: ID!) {
     logManualWhatsappSend(orderId: $orderId)
+  }
+`;
+
+export const ASSIGN_ORDER = gql`
+  mutation AssignOrder(
+    $orderId: ID!
+    $userId: ID!
+    $instructions: String!
+    $stepId: ID
+    $stage: String
+  ) {
+    assignOrder(
+      orderId: $orderId
+      userId: $userId
+      instructions: $instructions
+      stepId: $stepId
+      stage: $stage
+    ) {
+      id
+    }
+  }
+`;
+
+export const HAND_OFF_ORDER_ASSIGNMENT = gql`
+  mutation HandOffOrderAssignment($id: ID!, $toUserId: ID!, $note: String!) {
+    handOffOrderAssignment(id: $id, toUserId: $toUserId, note: $note) {
+      id
+    }
+  }
+`;
+
+export const RELEASE_ORDER_ASSIGNMENT = gql`
+  mutation ReleaseOrderAssignment($id: ID!) {
+    releaseOrderAssignment(id: $id)
+  }
+`;
+
+export const INVITE_ORDER_COLLABORATOR = gql`
+  mutation InviteOrderCollaborator(
+    $orderId: ID!
+    $contact: String!
+    $instructions: String!
+  ) {
+    inviteOrderCollaborator(
+      orderId: $orderId
+      contact: $contact
+      instructions: $instructions
+    ) {
+      id
+      link
+    }
+  }
+`;
+
+export const REVOKE_ORDER_COLLABORATOR_INVITE = gql`
+  mutation RevokeOrderCollaboratorInvite($id: ID!) {
+    revokeOrderCollaboratorInvite(id: $id)
+  }
+`;
+
+export const ACCEPT_ORDER_COLLABORATOR_INVITE = gql`
+  mutation AcceptOrderCollaboratorInvite($token: String!) {
+    acceptOrderCollaboratorInvite(token: $token) {
+      id
+      order {
+        id
+      }
+    }
+  }
+`;
+
+export const OPEN_DISPUTE = gql`
+  mutation OpenDispute($orderId: ID!, $reason: String!, $photos: [Upload!]) {
+    openDispute(orderId: $orderId, reason: $reason, photos: $photos) {
+      id
+    }
+  }
+`;
+
+export const ADD_DISPUTE_EVIDENCE = gql`
+  mutation AddDisputeEvidence(
+    $disputeId: ID!
+    $photos: [Upload!]!
+    $note: String
+  ) {
+    addDisputeEvidence(disputeId: $disputeId, photos: $photos, note: $note) {
+      id
+    }
   }
 `;

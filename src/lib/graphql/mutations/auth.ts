@@ -102,8 +102,8 @@ export const SOCIAL_LOGIN = gql`
 `;
 
 export const BECOME_DESIGNER = gql`
-  mutation BecomeDesigner($inviteCode: String) {
-    becomeDesigner(inviteCode: $inviteCode) {
+  mutation BecomeDesigner {
+    becomeDesigner {
       id
       isDesigner
       designerProfile {
@@ -147,6 +147,12 @@ export const LOGOUT = gql`
 export const SIGN_OUT_ALL_DEVICES = gql`
   mutation SignOutAllDevices {
     signOutAllDevices
+  }
+`;
+
+export const REQUEST_DATA_EXPORT = gql`
+  mutation RequestDataExport {
+    requestDataExport
   }
 `;
 

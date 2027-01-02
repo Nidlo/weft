@@ -4,6 +4,7 @@ import { use, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -17,21 +18,26 @@ import {
   Ruler,
   Star,
   User,
+  Users,
 } from "lucide-react";
 
+import { extractErrorMessage } from "@/lib/graphql/error-code";
 import { useAuthGuard } from "@/lib/hooks/use-auth-guard";
+import { useAtelierPermission } from "@/lib/hooks/use-atelier-permission";
+import { useFeature } from "@/lib/features";
 import { useRealtime } from "@/providers/realtime-context";
 import { useEchoReconnect } from "@/lib/hooks/use-echo-reconnect";
 import {
-  useAcceptProposedPrice,
   useCancelOrder,
   useConfirmDelivery,
-  useConfirmOrder,
   useOrder,
   usePauseOrder,
   useUpdateOrderStatus,
 } from "@/lib/hooks/use-orders";
-import { useStartConversation } from "@/lib/hooks/use-messages";
+import {
+  useStartConversation,
+  useStartTeamConversation,
+} from "@/lib/hooks/use-messages";
 import { AppShell } from "@/components/layout/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -48,12 +54,19 @@ import {
 } from "@/components/ui/select";
 import { Field } from "@/components/ui/field";
 import { OrderProgressBar } from "@/components/order/order-progress-bar";
+import { OrderTeamCard } from "@/components/order/order-team-card";
+import { CheckInCard } from "@/components/order/check-in-card";
+import { OrderActivity } from "@/components/order/order-activity";
+import { OrderAgainButton } from "@/components/order/order-again-button";
+import { OrderDispute } from "@/components/order/order-dispute";
+import { OrderOffers } from "@/components/order/order-offers";
 import { OrderTimeline } from "@/components/order/order-timeline";
 import { TransitionPhotoPicker } from "@/components/order/transition-photo-picker";
 import { ResponseCountdown } from "@/components/order/response-countdown";
 import { DesignerResponseSheet } from "@/components/order/designer-response-sheet";
 import { PriceProposalSheet } from "@/components/order/price-proposal-sheet";
 import { CostBookPanel } from "@/components/order/cost-book-panel";
+import { MemberAccessSheet } from "@/components/order/member-access-sheet";
 import { OrderEditSheet } from "@/components/orders/order-edit-sheet";
 import { GarmentEaseEditor } from "@/components/orders/garment-ease-editor";
 import { MeasurementSummary } from "@/components/shared/measurement-summary";
@@ -77,8 +90,12 @@ import {
   getReviewDeadlineLabel,
   getStatusConfig,
   isDesignerComplete,
+  isNegotiableStatus,
   orderReference,
   PRODUCTION_STAGES,
+  nextOrderStep,
+  skippedStages,
+  startOptions,
 } from "@/lib/utils/order";
 import { cn } from "@/lib/utils";
 
@@ -91,18 +108,19 @@ export default function OrderDetailPage({
   const { user, isReady } = useAuthGuard({ requireOnboarded: true });
   const router = useRouter();
   const { order, loading, refetch } = useOrder(id);
+  const teamProductionOn = useFeature("team_production");
+  const assignWork = useAtelierPermission(user, "assign_work");
   const { echo } = useRealtime();
   // Refetch the order when the WebSocket reconnects so any status / payment
   // events that fired while the socket was down don't leave the UI stale.
   useEchoReconnect(echo, refetch);
-  const { confirmOrder, loading: confirming } = useConfirmOrder();
-  const { acceptProposedPrice, loading: acceptingProposal } =
-    useAcceptProposedPrice(id);
   const { cancelOrder, loading: cancelling } = useCancelOrder();
   const { confirmDelivery, loading: delivering } = useConfirmDelivery();
   const { updateOrderStatus, loading: updating } = useUpdateOrderStatus();
   const { pauseOrder, loading: pausing } = usePauseOrder();
   const { startConversation, loading: startingChat } = useStartConversation();
+  const { startTeamConversation, loading: startingTeamChat } =
+    useStartTeamConversation();
 
   const [cancelReasonCategory, setCancelReasonCategory] = useState("");
   const [cancelReasonNotes, setCancelReasonNotes] = useState("");
@@ -112,6 +130,7 @@ export default function OrderDetailPage({
   const [updateNotes, setUpdateNotes] = useState("");
   const [progressPhotos, setProgressPhotos] = useState<File[]>([]);
   const [showUpdate, setShowUpdate] = useState(false);
+  const [startKey, setStartKey] = useState<string | null>(null);
   // Deep-link from the global PendingReviewsDialog: /orders/:id?review=1
   // opens the existing prompt sheet on mount so the client lands on the
   // review form without an extra click. Lazy initializer avoids a
@@ -164,6 +183,7 @@ export default function OrderDetailPage({
 
   const isClient = order.clientId !== null && order.clientId === user.id;
   const isDesigner = order.designerId === user.id;
+  const canSeePrice = order.viewerCan?.includes("see_price") ?? true;
   const statusConfig = getStatusConfig(order.status);
   const garmentType = order.blueprint?.garment_type ?? "Garment";
   const isActive = !["delivered", "cancelled", "declined"].includes(
@@ -183,11 +203,26 @@ export default function OrderDetailPage({
   const currentStageIndex = PRODUCTION_STAGES.indexOf(
     order.status as (typeof PRODUCTION_STAGES)[number]
   );
-  const nextStage =
-    currentStageIndex >= 0 && currentStageIndex < PRODUCTION_STAGES.length - 1
-      ? PRODUCTION_STAGES[currentStageIndex + 1]
+  const steps = order.steps ?? [];
+  const nextStep =
+    steps.length > 0
+      ? nextOrderStep(steps, order.currentStepId, order.status)
       : null;
-  const nextStageConfig = nextStage ? getStatusConfig(nextStage) : null;
+  const nextStage =
+    steps.length > 0
+      ? (nextStep?.mapsTo ?? null)
+      : currentStageIndex >= 0 &&
+          currentStageIndex < PRODUCTION_STAGES.length - 1
+        ? PRODUCTION_STAGES[currentStageIndex + 1]
+        : null;
+  const starts = startOptions(steps, order.status);
+  const start = starts.find((option) => option.key === startKey) ?? null;
+  const targetStage = start?.status ?? nextStage;
+  const targetStepId = start ? start.stepId : nextStep?.id;
+  const nextStageLabel =
+    start?.label ??
+    nextStep?.name ??
+    (nextStage ? getStatusConfig(nextStage).label : null);
 
   const handleCancel = async () => {
     const composedReason = cancelReasonCategory
@@ -220,16 +255,18 @@ export default function OrderDetailPage({
     (order.status === "confirmed" || order.status === "fabric_ready");
 
   const runStatusUpdate = async (acceptUnpaidDeposit: boolean) => {
-    if (!nextStage) return;
+    if (!targetStage) return;
     try {
       await updateOrderStatus({
         orderId: order.id,
-        status: nextStage,
+        status: targetStage,
+        stepId: targetStepId,
         notes: updateNotes || undefined,
         photos: progressPhotos.length > 0 ? progressPhotos : undefined,
         acceptUnpaidDeposit,
       });
       setShowUpdate(false);
+      setStartKey(null);
       setShowDepositConfirm(false);
       setDepositConfirmTarget(null);
       setUpdateNotes("");
@@ -240,7 +277,7 @@ export default function OrderDetailPage({
       // the confirm dialog and swallow the throw so it doesn't reach
       // the Apollo errorLink / Next dev overlay.
       if (extractErrorCode(err) === "DEPOSIT_NOT_PAID") {
-        setDepositConfirmTarget(nextStage);
+        setDepositConfirmTarget(nextStageLabel);
         setShowDepositConfirm(true);
         return;
       }
@@ -263,6 +300,17 @@ export default function OrderDetailPage({
     const conversationId = await startConversation(order.id);
     if (conversationId) {
       router.push(`/messages/${conversationId}`);
+    }
+  };
+
+  const handleTeamChat = async () => {
+    try {
+      const conversationId = await startTeamConversation(order.id);
+      if (conversationId) {
+        router.push(`/messages/${conversationId}`);
+      }
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
     }
   };
 
@@ -320,8 +368,8 @@ export default function OrderDetailPage({
                 </span>
               </span>
             )}
-            {order.status === "pending" && (
-              <ResponseCountdown createdAt={order.createdAt} />
+            {order.respondBy && (
+              <ResponseCountdown respondBy={order.respondBy} />
             )}
           </div>
         </header>
@@ -329,46 +377,101 @@ export default function OrderDetailPage({
         {/* Progress bar (for confirmed+ orders) */}
         {currentStageIndex >= 0 && (
           <div data-tour-id="orderDetail.progress">
-            <OrderProgressBar currentStatus={order.status} />
+            <OrderProgressBar
+              currentStatus={order.status}
+              steps={steps}
+              currentStepId={order.currentStepId}
+              skipped={skippedStages(order.updates)}
+            />
           </div>
         )}
 
-        {/* Price + budget */}
-        <SectionBlock eyebrow="Pricing" title="Budget & price">
-          <GlassCard
-            variant="solid"
-            className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-4 sm:p-6"
-          >
-            <PriceCell
-              label="Budget"
-              value={`${formatPesewas(order.budgetMin)} - ${formatPesewas(order.budgetMax)}`}
+        {teamProductionOn && order.assignments && (
+          <SectionBlock eyebrow="Team" title="Who's on it">
+            <OrderTeamCard
+              orderId={order.id}
+              assignments={order.assignments}
+              invites={order.collaboratorInvites ?? []}
+              atelierId={assignWork.atelierId}
+              canAssign={order.viewerCanAssign ?? false}
+              steps={steps}
+              viewerId={user?.id ?? null}
+              handOffTo={order.handOffTo ?? []}
+              onChanged={() => refetch()}
             />
-            {order.confirmedPrice && (
-              <PriceCell
-                label="Confirmed"
-                value={formatPesewas(order.confirmedPrice)}
-                emphasized
+          </SectionBlock>
+        )}
+
+        {teamProductionOn &&
+          (order.viewerCanCheckIn || order.pendingCheckIn) && (
+            <SectionBlock eyebrow="Check-in" title="Show the work">
+              <CheckInCard
+                orderId={order.id}
+                pending={order.pendingCheckIn ?? null}
+                canPost={order.viewerCanCheckIn ?? false}
+                canReview={order.viewerCanAssign ?? false}
+                onChanged={() => refetch()}
               />
-            )}
-            {order.counterPrice && !order.confirmedPrice && (
+            </SectionBlock>
+          )}
+
+        {order.activity && (
+          <SectionBlock eyebrow="Changes" title="Timeline">
+            <OrderActivity
+              orderId={order.id}
+              entries={order.activity}
+              onChanged={() => refetch()}
+            />
+          </SectionBlock>
+        )}
+
+        {canSeePrice && (
+          <SectionBlock eyebrow="Pricing" title="Budget & price">
+            <GlassCard
+              variant="solid"
+              className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-4 sm:p-6"
+            >
               <PriceCell
-                label="Counter offer"
-                value={formatPesewas(order.counterPrice)}
-                tone="warning"
+                label="Budget"
+                value={`${formatPesewas(order.budgetMin ?? 0)} - ${formatPesewas(order.budgetMax ?? 0)}`}
               />
-            )}
-            {order.isRush && (
-              <div>
-                <p className="text-muted-foreground text-p2 font-semibold tracking-[0.16em] uppercase">
-                  Priority
-                </p>
-                <Badge variant="warning" className="mt-2">
-                  Rush order
-                </Badge>
-              </div>
-            )}
-          </GlassCard>
-        </SectionBlock>
+              {order.confirmedPrice && (
+                <PriceCell
+                  label="Confirmed"
+                  value={formatPesewas(order.confirmedPrice)}
+                  emphasized
+                />
+              )}
+              {order.counterPrice && !order.confirmedPrice && (
+                <PriceCell
+                  label="Counter offer"
+                  value={formatPesewas(order.counterPrice)}
+                  tone="warning"
+                />
+              )}
+              {order.isRush && (
+                <div>
+                  <p className="text-muted-foreground text-p2 font-semibold tracking-[0.16em] uppercase">
+                    Priority
+                  </p>
+                  <Badge variant="warning" className="mt-2">
+                    Rush order
+                  </Badge>
+                </div>
+              )}
+            </GlassCard>
+          </SectionBlock>
+        )}
+
+        {order.offers.length > 0 && (
+          <SectionBlock eyebrow="Agreeing terms" title="Offers">
+            <OrderOffers
+              order={order}
+              viewerId={user.id}
+              onChanged={() => refetch()}
+            />
+          </SectionBlock>
+        )}
 
         {/* Internal-order client metadata */}
         {order.isInternal &&
@@ -394,24 +497,8 @@ export default function OrderDetailPage({
             </GlassCard>
           )}
 
-        {/* Counter-message warning */}
-        {order.counterMessage && !order.confirmedPrice && (
-          <GlassCard
-            variant="solid"
-            className="border-status-warning-soft bg-status-warning-soft/40 p-5"
-          >
-            <p className="text-status-warning-fg text-p2 flex items-center gap-1.5 font-semibold tracking-[0.16em] uppercase">
-              <AlertTriangle className="size-3" aria-hidden />
-              Counter offer message
-            </p>
-            <p className="text-status-warning-fg text-p1 mt-2">
-              {order.counterMessage}
-            </p>
-          </GlassCard>
-        )}
-
         {/* Action bar */}
-        {(order.clientId || isActive) && (
+        {(order.clientId || isActive || order.activity) && (
           <div
             data-tour-id="orderDetail.negotiate"
             className="flex flex-wrap gap-2"
@@ -431,6 +518,20 @@ export default function OrderDetailPage({
               </Button>
             )}
 
+            {order.activity && (
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={handleTeamChat}
+                loading={startingTeamChat}
+                loadingLabel="Opening..."
+                className="gap-1.5"
+              >
+                <Users className="size-4" aria-hidden />
+                Team chat
+              </Button>
+            )}
+
             {isActive && (
               <>
                 <OrderEditSheet
@@ -446,87 +547,30 @@ export default function OrderDetailPage({
                   />
                 )}
 
-                {/* Accept the other party's outstanding proposal.
-                    Visible whenever there's an outstanding counterPrice
-                    AND the viewer isn't the proposer. Legacy proposals
-                    with a null counterPriceBy were always designer-made,
-                    so the client is the accepting party. Works at any
-                    proposable status (Pending through Finishing), so
-                    mid-flight renegotiations get the same button. */}
-                {order.counterPrice != null &&
-                  (() => {
-                    const proposerId =
-                      order.counterPriceBy?.id ?? order.designerId;
-                    const viewerIsAccepter = proposerId !== user.id;
-                    const proposableStatuses = [
-                      "pending",
-                      "confirmed",
-                      "fabric_ready",
-                      "cutting",
-                      "sewing",
-                      "finishing",
-                    ];
-                    if (
-                      !viewerIsAccepter ||
-                      !proposableStatuses.includes(order.status)
-                    ) {
-                      return null;
+                {isClient && isNegotiableStatus(order.status) && (
+                  <PriceProposalSheet
+                    order={order}
+                    defaultAmountGhs={(
+                      (order.confirmedPrice ?? order.budgetMax ?? 0) / 100
+                    ).toFixed(2)}
+                    triggerLabel={
+                      order.counterPrice != null
+                        ? "Counter-propose"
+                        : "Propose price"
                     }
-                    return (
-                      <Button
-                        variant="default"
-                        size="lg"
-                        className="gap-1.5"
-                        onClick={async () => {
-                          // Pending uses the legacy confirmOrder mutation
-                          // for back-compat; renegotiations use the new
-                          // acceptProposedPrice. Both end up in the same
-                          // place server-side - confirmOrder is now a
-                          // thin alias.
-                          if (order.status === "pending") {
-                            await confirmOrder(order.id);
-                          } else {
-                            await acceptProposedPrice(order.id);
-                          }
-                          refetch();
-                        }}
-                        loading={confirming || acceptingProposal}
-                        loadingLabel="Accepting..."
-                      >
-                        Accept ({formatPesewas(order.counterPrice)})
-                        <ArrowRight className="size-4" aria-hidden />
-                      </Button>
-                    );
-                  })()}
-
-                {(() => {
-                  if (!isClient) return null;
-                  const proposableStatuses = [
-                    "pending",
-                    "confirmed",
-                    "fabric_ready",
-                    "cutting",
-                    "sewing",
-                    "finishing",
-                    "ready",
-                  ];
-                  if (!proposableStatuses.includes(order.status)) return null;
-                  const anchorPesewas = order.confirmedPrice ?? order.budgetMax;
-                  return (
-                    <PriceProposalSheet
-                      order={order}
-                      defaultAmountGhs={(anchorPesewas / 100).toFixed(2)}
-                      triggerLabel={
-                        order.counterPrice != null
-                          ? "Counter-propose"
-                          : "Propose price"
-                      }
-                      onSuccess={() => refetch()}
-                    />
-                  );
-                })()}
+                    onSuccess={() => refetch()}
+                  />
+                )}
 
                 {isDesigner && <WhatsappUpdateButton order={order} />}
+
+                {(order.memberAccess?.length ?? 0) > 0 && (
+                  <MemberAccessSheet
+                    orderId={order.id}
+                    members={order.memberAccess ?? []}
+                    onChanged={() => refetch()}
+                  />
+                )}
 
                 {isDesigner && nextStage && nextStage !== "delivered" && (
                   <>
@@ -537,14 +581,45 @@ export default function OrderDetailPage({
                         className="gap-1.5"
                         onClick={() => setShowUpdate(true)}
                       >
-                        Advance to {nextStageConfig?.label}
+                        Advance to {nextStageLabel}
                         <ArrowRight className="size-4" aria-hidden />
                       </Button>
                     ) : (
                       <GlassCard variant="solid" className="w-full p-5">
+                        {starts.length > 1 && (
+                          <Field
+                            htmlFor="start-at"
+                            label="Start at"
+                            hint="Picking up work done elsewhere? Start at a later stage; the ones before show as skipped."
+                            className="mb-4"
+                          >
+                            <Select
+                              value={start?.key ?? starts[0]?.key}
+                              onValueChange={setStartKey}
+                            >
+                              <SelectTrigger
+                                id="start-at"
+                                aria-label="Start at"
+                                className="h-11 w-full"
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {starts.map((option) => (
+                                  <SelectItem
+                                    key={option.key}
+                                    value={option.key}
+                                  >
+                                    {option.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </Field>
+                        )}
                         <Field
                           htmlFor="stage-notes"
-                          label={`Notes for ${nextStageConfig?.label ?? "this stage"}`}
+                          label={`Notes for ${nextStageLabel ?? "this stage"}`}
                         >
                           <Textarea
                             placeholder="Add a note about this stage..."
@@ -568,6 +643,11 @@ export default function OrderDetailPage({
                             disabled={updating}
                           />
                         </div>
+                        {order.pendingCheckIn && (
+                          <p className="text-muted-foreground text-p2 mt-3">
+                            Waiting for the check-in to be reviewed
+                          </p>
+                        )}
                         <div className="mt-3 flex flex-wrap gap-2">
                           <Button
                             variant="default"
@@ -575,14 +655,16 @@ export default function OrderDetailPage({
                             onClick={handleUpdateStatus}
                             loading={updating}
                             loadingLabel="Updating..."
+                            disabled={!!order.pendingCheckIn}
                           >
-                            Move to {nextStageConfig?.label}
+                            Move to {nextStageLabel}
                           </Button>
                           <Button
                             variant="ghost"
                             size="lg"
                             onClick={() => {
                               setShowUpdate(false);
+                              setStartKey(null);
                               setProgressPhotos([]);
                               setUpdateNotes("");
                             }}
@@ -833,6 +915,21 @@ export default function OrderDetailPage({
           </SectionBlock>
         )}
 
+        {(order.viewerCanReportProblem || order.dispute) && (
+          <SectionBlock eyebrow="Help" title="Problem with this order">
+            <OrderDispute
+              orderId={order.id}
+              dispute={order.dispute ?? null}
+              canReport={order.viewerCanReportProblem ?? false}
+              onChanged={refetch}
+            />
+          </SectionBlock>
+        )}
+
+        {order.status === "delivered" && isClient && (
+          <OrderAgainButton order={order} />
+        )}
+
         {/* Leave a review CTA */}
         {order.status === "delivered" && isClient && !order.review && (
           <div className="flex flex-wrap items-center gap-3">
@@ -873,7 +970,7 @@ export default function OrderDetailPage({
 
         <DepositUnpaidDialog
           open={showDepositConfirm}
-          targetLabel={depositConfirmTarget?.replace(/_/g, " ")}
+          targetLabel={depositConfirmTarget ?? undefined}
           loading={updating}
           onConfirm={handleDepositOverrideConfirm}
           onCancel={handleDepositOverrideCancel}
@@ -948,7 +1045,7 @@ export default function OrderDetailPage({
         <ThreadDivider tone="copper" label="Timeline" />
 
         <SectionBlock eyebrow="Production" title="Order timeline">
-          <OrderTimeline updates={order.updates} />
+          <OrderTimeline updates={order.updates} steps={steps} />
         </SectionBlock>
 
         {/* Cost Book - designer only, confirmed+ orders */}
