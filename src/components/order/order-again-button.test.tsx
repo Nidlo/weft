@@ -190,4 +190,22 @@ describe("OrderAgainButton", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
+
+  it("says when a designer on vacation is back", () => {
+    renderButton([], {
+      ...ORDER,
+      designer: {
+        ...ORDER.designer,
+        designerProfile: {
+          ...ORDER.designer.designerProfile!,
+          backOn: "2027-01-12",
+        },
+      },
+    });
+
+    expect(
+      screen.getByText("Ama Studio is away. Back on 12 Jan.")
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
 });

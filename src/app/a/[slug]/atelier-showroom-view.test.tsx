@@ -121,4 +121,19 @@ describe("AtelierShowroomView", () => {
       screen.getByText("Not taking new orders right now.")
     ).toBeInTheDocument();
   });
+
+  it("says when an atelier on vacation is back", () => {
+    render(
+      <AtelierShowroomView
+        atelier={{ ...atelier, isAcceptingOrders: false, backOn: "2027-01-12" }}
+      />
+    );
+
+    expect(
+      screen.getByText("Away right now. Back on 12 Jan.")
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Start an order" })
+    ).not.toBeInTheDocument();
+  });
 });

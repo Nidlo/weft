@@ -24,6 +24,7 @@ import { MessageBubble } from "@/components/messages/message-bubble";
 import { ChatInput } from "@/components/messages/chat-input";
 import { DateSeparator } from "@/components/messages/date-separator";
 import { getImageKitThumbnail } from "@/lib/utils/imagekit";
+import { backOnLabel } from "@/lib/utils/vacation";
 import { MY_CONVERSATIONS } from "@/lib/graphql/queries/message";
 import type { GqlMessage, MyConversationsData } from "@/types/graphql";
 
@@ -349,6 +350,18 @@ export default function ChatPage({
 
           <div ref={messagesEndRef} />
         </div>
+
+        {conversation?.designerBackOn &&
+          kind === "client" &&
+          user?.id === conversation.clientId && (
+            <p
+              role="status"
+              className="bg-muted text-muted-foreground text-p1 px-4 py-2 text-center"
+            >
+              {conversation.designer.firstName ?? "The designer"} is away.{" "}
+              {backOnLabel(conversation.designerBackOn)}. You can still write.
+            </p>
+          )}
 
         {/* Input area */}
         <ChatInput onSend={handleSend} sending={sending} />

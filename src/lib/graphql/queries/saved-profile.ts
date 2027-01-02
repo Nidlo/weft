@@ -25,6 +25,7 @@ export const SAVED_PROFILES = gql`
         totalReviews
         ordersCompleted
         isAcceptingOrders
+        backOn
         profileCompleteness
         distance
       }

@@ -332,7 +332,9 @@ function BlueprintWizard() {
       const raw = err instanceof Error ? err.message.toLowerCase() : "";
       let friendly =
         "We couldn't submit your order. Please review your details and try again.";
-      if (
+      if (err instanceof Error && raw.startsWith("this designer is away")) {
+        friendly = err.message;
+      } else if (
         raw.includes("not accepting") ||
         raw.includes("isacceptingorders") ||
         raw.includes("not available")

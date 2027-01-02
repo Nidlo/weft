@@ -7,6 +7,7 @@ import {
   Download,
   Info,
   ListOrdered,
+  Palmtree,
   Scissors,
   Shirt,
   ShieldCheck,
@@ -76,6 +77,13 @@ const STAGE_TEMPLATES_TILE: Tile = {
   description: "How your orders move from fabric to ready",
 };
 
+const VACATION_TILE: Tile = {
+  href: "/settings/vacation",
+  icon: Palmtree,
+  label: "Vacation mode",
+  description: "Pause new orders until you're back",
+};
+
 const SET_UP_CLIENT_TILE: Tile = {
   href: "/onboarding/client",
   icon: Shirt,
@@ -94,6 +102,7 @@ export default function SettingsPage() {
   const { user, isReady } = useAuthGuard({ requireOnboarded: true });
   const switcherOn = useFeature("account_switcher");
   const teamProductionOn = useFeature("team_production");
+  const vacationOn = useFeature("vacation_mode");
   const dataExportOn = useFeature("data_export");
 
   if (!isReady || !user) {
@@ -115,6 +124,7 @@ export default function SettingsPage() {
       ? [SET_UP_CLIENT_TILE]
       : []),
     ...(teamProductionOn && user.isDesigner ? [STAGE_TEMPLATES_TILE] : []),
+    ...(vacationOn && user.isDesigner ? [VACATION_TILE] : []),
     ...TILES.filter((t) => !t.designerOnly || user.isDesigner),
     ...(dataExportOn ? [DATA_EXPORT_TILE] : []),
   ];

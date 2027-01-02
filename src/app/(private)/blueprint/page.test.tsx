@@ -95,6 +95,7 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
+import { toast } from "sonner";
 import BlueprintPage from "./page";
 
 const USER = { id: "u-1", isOnboarded: true };
@@ -334,5 +335,25 @@ describe("BlueprintPage", () => {
         })
       )
     );
+  });
+
+  it("says when a designer on vacation is back and keeps the blueprint", async () => {
+    const reset = vi.fn();
+    const reason = "This designer is away. Back on 12 Jan.";
+    useAuthGuardSpy.mockReturnValue({ user: USER, isReady: true });
+    useBlueprintStoreSpy.mockReturnValue(
+      makeStore({ step: 6, designerSlug: "ama", garmentType: "dress", reset })
+    );
+    searchParamsSpy.mockImplementation((k: string) =>
+      k === "designer" ? "ama" : null
+    );
+    useQuerySpy.mockReturnValue({ data: { designer: { id: "designer-1" } } });
+    mutateSpy.mockRejectedValueOnce(new Error(reason));
+
+    render(<BlueprintPage />);
+    fireEvent.click(screen.getByRole("button", { name: /confirm & submit/i }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(reason));
+    expect(reset).not.toHaveBeenCalled();
   });
 });

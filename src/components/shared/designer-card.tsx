@@ -9,6 +9,7 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { formatPesewasShort } from "@/lib/utils/order";
 import { useImageThumbnail } from "@/lib/utils/imagekit";
+import { backOnLabel } from "@/lib/utils/vacation";
 import { cn } from "@/lib/utils";
 import type { DesignerCard as DesignerCardType } from "@/types/graphql";
 
@@ -59,7 +60,9 @@ export function DesignerCard({ designer }: Props) {
                     variant="neutral"
                     className="text-p4 shrink-0 tracking-wider uppercase"
                   >
-                    Unavailable
+                    {designer.backOn
+                      ? backOnLabel(designer.backOn)
+                      : "Unavailable"}
                   </Badge>
                 )}
               </div>

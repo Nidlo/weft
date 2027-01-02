@@ -13,6 +13,7 @@ import { ReviewCard } from "@/components/reviews/review-card";
 import { SaveButton } from "@/components/shared/save-button";
 import { ShareButtons } from "@/components/shared/share-buttons";
 import { APP_URL } from "@/lib/config";
+import { backOnLabel } from "@/lib/utils/vacation";
 import type { GqlAtelierShowroom } from "@/types/graphql";
 
 interface Props {
@@ -84,7 +85,9 @@ export function AtelierShowroomView({ atelier }: Props) {
               </Button>
             ) : (
               <p className="text-muted-foreground text-p1">
-                Not taking new orders right now.
+                {atelier.backOn
+                  ? `Away right now. ${backOnLabel(atelier.backOn)}.`
+                  : "Not taking new orders right now."}
               </p>
             )}
             <SaveButton

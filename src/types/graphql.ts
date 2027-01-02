@@ -126,6 +126,19 @@ export interface DeclineRestoreData {
   declineRestore: boolean;
 }
 
+export interface GqlVacation {
+  backOn: string | null;
+  waitingOrders: number;
+}
+
+export interface MyVacationData {
+  myVacation: GqlVacation;
+}
+
+export interface SetVacationData {
+  setVacation: GqlVacation;
+}
+
 export interface RequestDataExportData {
   requestDataExport: boolean;
 }
@@ -200,6 +213,8 @@ export interface GqlDesignerProfile {
   onTimeRate: number;
   responseTimeAvg: number | null;
   isAcceptingOrders: boolean;
+  /** The day orders open again while on vacation, else null. */
+  backOn?: string | null;
   workshopName: string | null;
   workshopAddress: string | null;
   workshopLat: number | null;
@@ -253,6 +268,7 @@ export interface DesignerCard {
   totalReviews: number;
   ordersCompleted: number;
   isAcceptingOrders: boolean;
+  backOn?: string | null;
   profileCompleteness: number;
   distance: number | null;
 }
@@ -1352,6 +1368,8 @@ export interface GqlConversation {
     status: string;
   };
   designer: GqlConversationParticipant;
+  /** The designer's return date while on vacation. Null in a team chat. */
+  designerBackOn?: string | null;
   client: GqlConversationParticipant | null;
   latestMessage: GqlMessage | null;
   unreadCount: number;
@@ -2199,6 +2217,7 @@ export interface GqlAtelierShowroom {
   city: string | null;
   countryCode: string;
   isAcceptingOrders: boolean;
+  backOn?: string | null;
   members: {
     displayName: string;
     avatarUrl: string | null;

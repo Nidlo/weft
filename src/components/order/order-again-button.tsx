@@ -18,6 +18,7 @@ import { MY_MEASUREMENTS } from "@/lib/graphql/queries/measurement";
 import { useBlueprintStore } from "@/lib/stores/blueprint";
 import { firstIncompleteStep } from "@/lib/utils/blueprint-steps";
 import { blueprintToStoreFields } from "@/lib/utils/draft-to-store";
+import { backOnLabel } from "@/lib/utils/vacation";
 import type {
   GqlMeasurement,
   GqlOrderDetail,
@@ -50,12 +51,14 @@ export function OrderAgainButton({
   const profile = order.designer.designerProfile;
   const slug = profile?.slug;
 
-  if (!slug || !profile.isAcceptingOrders) {
+  if (!slug || !profile.isAcceptingOrders || profile.backOn) {
     const name =
       profile?.displayName ?? order.designer.fullName ?? "This designer";
     return (
       <p className="text-muted-foreground text-p1">
-        {name} isn&apos;t taking new orders right now.
+        {profile?.backOn
+          ? `${name} is away. ${backOnLabel(profile.backOn)}.`
+          : `${name} isn't taking new orders right now.`}
       </p>
     );
   }

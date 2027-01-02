@@ -123,6 +123,7 @@ export const GET_ORDER = gql`
           displayName
           slug
           isAcceptingOrders
+          backOn
         }
       }
       measurement {

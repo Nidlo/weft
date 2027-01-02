@@ -120,3 +120,36 @@ describe("ChatPage team thread", () => {
     expect(echo.leave).not.toHaveBeenCalled();
   });
 });
+
+describe("ChatPage vacation notice", () => {
+  const openAs = (conversation: object) => {
+    conversations[0] = {
+      ...(conversations[0] as object),
+      kind: "client",
+      designerBackOn: "2027-01-12",
+      designer: { id: "u3", firstName: "Ama", fullName: "Ama Owusu" },
+      client: { id: "u1", firstName: "Efua", fullName: "Efua Asante" },
+      clientId: "u1",
+      ...conversation,
+    };
+    render(<ChatPage params={resolved({ conversationId: "team-1" })} />);
+  };
+
+  it("tells the client when the designer is back", () => {
+    openAs({});
+
+    expect(
+      screen.getByText("Ama is away. Back on 12 Jan. You can still write.")
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["the designer", { designerId: "u1", clientId: "u9" }],
+    ["a team chat", { kind: "team", clientId: null }],
+    ["a client whose designer is here", { designerBackOn: null }],
+  ])("shows nothing to %s", (_, conversation) => {
+    openAs(conversation);
+
+    expect(screen.queryByText(/is away/)).not.toBeInTheDocument();
+  });
+});

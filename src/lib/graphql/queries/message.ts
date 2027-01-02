@@ -21,6 +21,7 @@ export const MY_CONVERSATIONS = gql`
         fullName
         avatarUrl
       }
+      designerBackOn
       client {
         id
         firstName

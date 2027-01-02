@@ -21,6 +21,7 @@ const GET_ATELIER_SHOWROOM = `
       city
       countryCode
       isAcceptingOrders
+      backOn
       members { displayName avatarUrl designerSlug isOwner }
       portfolio { url thumbnailUrl caption }
       ratingAvg

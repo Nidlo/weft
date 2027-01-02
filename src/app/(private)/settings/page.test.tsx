@@ -223,4 +223,24 @@ describe("SettingsPage", () => {
     fireEvent.click(screen.getByRole("radio", { name: /high quality/i }));
     expect(usePreferencesStore.getState().imageQuality).toBe("high");
   });
+
+  it("offers Vacation mode to designers only while the feature is on", () => {
+    const designer = { ...CLIENT_USER, isDesigner: true };
+    const tile = () => screen.queryByRole("link", { name: /vacation mode/i });
+
+    switchOn([]);
+    useAuthGuardSpy.mockReturnValue({ user: designer, isReady: true });
+    const off = render(<SettingsPage />);
+    expect(tile()).not.toBeInTheDocument();
+    off.unmount();
+
+    switchOn(["vacation_mode"]);
+    const on = render(<SettingsPage />);
+    expect(tile()).toHaveAttribute("href", "/settings/vacation");
+    on.unmount();
+
+    useAuthGuardSpy.mockReturnValue({ user: CLIENT_USER, isReady: true });
+    render(<SettingsPage />);
+    expect(tile()).not.toBeInTheDocument();
+  });
 });

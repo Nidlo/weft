@@ -1,3 +1,4 @@
+import { dayAndMonth } from "@/lib/utils/vacation";
 import type { GqlAtelierMember } from "@/types/graphql";
 
 type Status = Pick<GqlAtelierMember, "availability" | "awayUntil">;
@@ -7,11 +8,7 @@ export function memberStatus(member: Status): string | null {
   if (member.availability === "busy") return "Busy";
   if (member.availability === "away") {
     if (!member.awayUntil) return "Away";
-    const date = new Date(`${member.awayUntil}T00:00:00`).toLocaleDateString(
-      "en-GB",
-      { day: "numeric", month: "short" }
-    );
-    return `Away until ${date}`;
+    return `Away until ${dayAndMonth(member.awayUntil)}`;
   }
   return null;
 }
